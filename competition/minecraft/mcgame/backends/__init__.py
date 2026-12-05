@@ -2,6 +2,7 @@
 
 from mcgame.backend import register_backend
 from mcgame.backends.fake import FakeBackend
+from mcgame.backends.mineflayer import MineflayerBackend
 
 _registered = False
 
@@ -12,4 +13,5 @@ def register_builtin_backends() -> None:
     if _registered:
         return
     register_backend("fake", FakeBackend)
+    register_backend("mineflayer", MineflayerBackend)
     _registered = True

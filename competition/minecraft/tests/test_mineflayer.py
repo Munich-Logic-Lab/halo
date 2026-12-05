@@ -1,0 +1,284 @@
+"""Tests for the Mineflayer backend.
+
+The adapter tests run everywhere, against a stub sidecar. The live tests need the stack of `mineflayer/`
+running and skip cleanly without it; the scripted `iron_age` game also needs MINEFLAYER_SCRIPTED=1, since it
+plays several minutes of real Minecraft.
+
+    cd competition/minecraft && python3 -m unittest tests.test_mineflayer
+    MINEFLAYER_SCRIPTED=1 python3 -m unittest tests.test_mineflayer.ScriptedIronAgeTests
+"""
+
+import json
+import os
+import threading
+import unittest
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from mcgame.actions import parse_action
+from mcgame.backend import EpisodeStart
+from mcgame.backends.mineflayer import MineflayerBackend, MineflayerError
+from mcgame.observation import Observation
+from mcgame.service import GameService
+from mcgame.tasks import get_task
+
+SIDECAR_URL = os.environ.get("MINEFLAYER_URL", "http://127.0.0.1:8780")
+
+_OBSERVATION = {
+    "result": {"ok": True, "message": "started task into_the_nether"},
+    "position": [10, 64, -3],
+    "dimension": "overworld",
+    "time_of_day": "day",
+    "health": 20,
+    "food": 20,
+    "held": None,
+    "armor": {},
+    "inventory": {"bread": 8},
+    "nearby_blocks": {"stone": 3.0},
+    "nearby_entities": [{"name": "zombie", "distance": 9.5, "hostile": True}],
+    "stats": {"obtained:bread": 8, "entered:overworld": 1, "deaths": 0},
+    "biome": None,
+}
+
+
+class _StubSidecar(BaseHTTPRequestHandler):
+    """Records every request and answers like the sidecar; an `act` for episode `broken` gets a 500."""
+
+    requests: list[tuple[str, str, dict | None]] = []
+
+    def do_POST(self) -> None:
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.requests.append(("POST", self.path, body))
+        if self.path == "/episodes/broken/act":
+            self._send(500, {"error": "bot hbroken is gone: socket closed"})
+        else:
+            self._send(200, _OBSERVATION)
+
+    def do_DELETE(self) -> None:
+        self.requests.append(("DELETE", self.path, None))
+        self._send(200, {"closed": self.path != "/episodes/unknown"})
+
+    def log_message(self, format: str, *args) -> None:  # noqa: A002 - BaseHTTPRequestHandler's signature
+        pass
+
+    def _send(self, status: int, payload: dict) -> None:
+        data = json.dumps(payload).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+class AdapterTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), _StubSidecar)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.backend = MineflayerBackend(url=f"http://127.0.0.1:{cls.server.server_port}", action_timeout=90)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+
+    def setUp(self):
+        _StubSidecar.requests.clear()
+
+    def test_reset_sends_the_task_start_and_reads_the_observation(self):
+        task = get_task("into_the_nether")
+        (observation,) = self.backend.reset([EpisodeStart("e1", task, 7)])
+        self.assertEqual(observation, Observation.from_dict(_OBSERVATION))
+        method, path, body = _StubSidecar.requests[0]
+        self.assertEqual((method, path), ("POST", "/episodes"))
+        self.assertEqual(body, {"episode_id": "e1", "seed": 7, "task": {
+            "id": "into_the_nether", "dimension": "overworld", "kit": task.kit, "armor": task.armor}})
+
+    def test_step_runs_a_batch_with_each_actions_budget(self):
+        moves = [("e1", parse_action("mine", {"block": "Oak Log", "count": 3})),
+                 ("e2", parse_action("wait", {"seconds": 300})),
+                 ("e3", parse_action("smelt", {"item": "iron_ingot", "count": 12}))]
+        observations = self.backend.step(moves)
+        self.assertEqual(len(observations), 3)
+        sent = {path: body for _, path, body in _StubSidecar.requests}
+        self.assertEqual(sent["/episodes/e1/act"], {"action": "mine", "args": {"block": "oak_log", "count": 3},
+                                                    "timeout_s": 90})
+        self.assertEqual(sent["/episodes/e2/act"]["timeout_s"], 315)
+        self.assertEqual(sent["/episodes/e3/act"]["timeout_s"], 150)
+
+    def test_a_sidecar_fault_raises_with_its_reason(self):
+        with self.assertRaisesRegex(MineflayerError, "500: bot hbroken is gone"):
+            self.backend.step([("broken", parse_action("eat", {}))])
+
+    def test_close_tolerates_unknown_ids(self):
+        self.backend.close(["e1", "unknown"])
+        self.assertEqual([path for _, path, _ in _StubSidecar.requests], ["/episodes/e1", "/episodes/unknown"])
+
+    def test_an_unreachable_sidecar_raises(self):
+        backend = MineflayerBackend(url="http://127.0.0.1:9", action_timeout=1)
+        with self.assertRaisesRegex(MineflayerError, "unreachable"):
+            backend.reset([EpisodeStart("e1", get_task("iron_age"), 0)])
+
+
+def _sidecar_up() -> bool:
+    try:
+        with urllib.request.urlopen(SIDECAR_URL + "/health", timeout=2) as response:
+            return json.loads(response.read()).get("ok") is True
+    except OSError:
+        return False
+
+
+@unittest.skipUnless(_sidecar_up(), f"no Mineflayer sidecar at {SIDECAR_URL}; start mineflayer/compose.yaml")
+class LiveTests(unittest.TestCase):
+    def setUp(self):
+        self.backend = MineflayerBackend(url=SIDECAR_URL)
+        self.ids: list[str] = []
+
+    def tearDown(self):
+        self.backend.close(self.ids)
+
+    def _start(self, task_id: str, seed: int) -> Observation:
+        episode_id = f"t{os.getpid()}{len(self.ids)}{task_id[:4]}"
+        self.ids.append(episode_id)
+        (observation,) = self.backend.reset([EpisodeStart(episode_id, get_task(task_id), seed)])
+        return observation
+
+    def test_start_fills_every_field_and_counts_the_kit(self):
+        task = get_task("pearl_hunt")
+        observation = self._start("pearl_hunt", 3)
+        self.assertTrue(observation.result.ok, observation.result.message)
+        self.assertEqual(observation.dimension, "overworld")
+        self.assertIn(observation.time_of_day, ("day", "night"))
+        self.assertEqual(observation.armor, task.armor)
+        for item, count in task.kit.items():
+            self.assertEqual(observation.inventory.get(item), count, item)
+            self.assertEqual(observation.stats.get(f"obtained:{item}"), count, item)
+        for item in task.armor.values():
+            self.assertEqual(observation.stats.get(f"obtained:{item}"), 1, item)
+        self.assertEqual(observation.stats["entered:overworld"], 1)
+        self.assertEqual(observation.stats["deaths"], 0)
+        self.assertTrue(observation.nearby_blocks)
+
+    def test_same_seed_same_start(self):
+        first = self._start("iron_age", 11).position
+        self.backend.close(self.ids)
+        self.ids.clear()
+        self.assertEqual(self._start("iron_age", 11).position, first)
+
+    def test_mistakes_fail_with_a_reason(self):
+        episode_id = (self._start("iron_age", 5), self.ids[0])[1]
+        cases = [("mine", {"block": "unobtainium"}, "not a block"),
+                 ("craft", {"item": "iron_pickaxe"}, "missing"),
+                 ("smelt", {"item": "iron_ingot"}, "needs one of"),
+                 ("equip", {"item": "diamond_sword"}, "no diamond_sword"),
+                 ("eat", {}, "not hungry")]
+        for tool, args, reason in cases:
+            (observation,) = self.backend.step([(episode_id, parse_action(tool, args))])
+            self.assertFalse(observation.result.ok, tool)
+            self.assertIn(reason, observation.result.message, tool)
+
+    def test_craft_counts_what_it_makes(self):
+        # The first seed that starts within sight of a tree: terrain is the world's, not the test's.
+        for seed in range(10):
+            start = self._start("into_the_nether", seed)
+            if any(name.endswith("_log") for name in start.nearby_blocks):
+                break
+            self.backend.close(self.ids)
+            self.ids.clear()
+        else:
+            self.skipTest("no seed in 0-9 starts within sight of a tree in this world")
+        episode_id = self.ids[0]
+        (observation,) = self.backend.step([(episode_id, parse_action("mine", {"block": "log", "count": 2}))])
+        self.assertTrue(observation.result.ok, observation.result.message)
+        log = next(name for name in observation.inventory if name.endswith("_log"))
+        planks = log.removesuffix("_log") + "_planks"
+        (observation,) = self.backend.step([(episode_id, parse_action("craft", {"item": planks, "count": 8}))])
+        self.assertTrue(observation.result.ok, observation.result.message)
+        self.assertGreaterEqual(observation.inventory.get(planks, 0), 8)
+        self.assertEqual(observation.stats[f"obtained:{planks}"], observation.inventory[planks])
+
+
+class _Died(Exception):
+    """The player died, which the script answers by starting over."""
+
+
+def iron_age_script(service: GameService, episode_id: str, first: dict) -> dict:
+    """Play `iron_age` from what each observation shows, starting over once after a death; return the last
+    reply. Raises AssertionError when a step fails in a way the script does not recover from."""
+    reply = first
+
+    def act(tool: str, **args) -> dict:
+        nonlocal reply
+        (reply,) = service.step([{"episode_id": episode_id, "tool": tool, "args": args}])
+        print(f"  {tool} {args}: {reply['observation']['result']['message']}", flush=True)
+        if reply["observation"]["result"]["message"].startswith("died"):
+            raise _Died(reply["observation"]["result"]["message"])
+        return reply["observation"]["result"]
+
+    def until_ok(tool: str, tries: int = 4, **args) -> None:
+        for _ in range(tries):
+            result = act(tool, **args)
+            if result["ok"]:
+                return
+            if "craft one first" in result["message"]:
+                station = "furnace" if tool == "smelt" else "crafting_table"
+                act("craft", item=station)
+            else:
+                act("explore", distance=48)
+        raise AssertionError(f"{tool} {args} kept failing: {result['message']}")
+
+    def logs_held() -> dict[str, int]:
+        return {name: count for name, count in reply["observation"]["inventory"].items() if name.endswith("_log")}
+
+    def play() -> dict:
+        # Gather 7 logs of any wood, a few at a time: an earlier episode of this seed may have felled the trees.
+        for _ in range(8):
+            missing = 7 - sum(logs_held().values())
+            if missing <= 0:
+                break
+            if not act("mine", block="log", count=missing)["ok"]:
+                act("explore", distance=48)
+        else:
+            raise AssertionError(f"found only {logs_held()} after 8 tries")
+        for log, count in logs_held().items():
+            until_ok("craft", item=log.removesuffix("_log") + "_planks", count=4 * count)
+        until_ok("craft", item="stick", count=8)
+        until_ok("craft", item="crafting_table")
+        until_ok("craft", item="wooden_pickaxe")
+        until_ok("mine", block="stone", count=11)
+        until_ok("craft", item="stone_pickaxe")
+        until_ok("craft", item="furnace")
+        until_ok("mine", block="iron_ore", count=3, tries=8)
+        until_ok("smelt", item="iron_ingot", count=3)
+        until_ok("craft", item="iron_pickaxe")
+        return reply
+
+    for attempt in range(2):
+        try:
+            return play()
+        except _Died:
+            if attempt == 1:
+                raise
+            print("  died; starting over from nothing", flush=True)
+    raise AssertionError("unreachable")
+
+
+@unittest.skipUnless(os.environ.get("MINEFLAYER_SCRIPTED") == "1" and _sidecar_up(),
+                     "set MINEFLAYER_SCRIPTED=1 with the Mineflayer stack running")
+class ScriptedIronAgeTests(unittest.TestCase):
+    def test_scripted_iron_age_reaches_every_milestone(self):
+        service = GameService(MineflayerBackend(url=SIDECAR_URL))
+        (first,) = service.reset([{"task": "iron_age", "seed": int(os.environ.get("MINEFLAYER_SEED", "1"))}])
+        try:
+            last = iron_age_script(service, first["episode_id"], first)
+        finally:
+            (score,) = service.close([first["episode_id"]])
+        print(json.dumps(score), flush=True)
+        self.assertTrue(last["done"])
+        self.assertTrue(score["root_reached"])
+        self.assertEqual(score["objective"], 1.0)
+        self.assertEqual(sorted(score["milestones_reached"]),
+                         sorted(["wooden_pickaxe", "stone_pickaxe", "iron_ingots", "iron_pickaxe"]))
+
+
+if __name__ == "__main__":
+    unittest.main()
