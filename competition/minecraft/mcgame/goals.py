@@ -56,6 +56,13 @@ class GoalTree:
             except ValueError as error:
                 raise GoalError(f"plan: {error}") from error
             built.append((spec["text"].strip()[:MAX_GOAL_TEXT], check))
+        open_siblings = {
+            (child.text.lower(), str(child.check)): child.id for child in parent.children if child.status == OPEN
+        }
+        for text, check in built:
+            twin = open_siblings.get((text.lower(), str(check)))
+            if twin is not None:
+                raise GoalError(f"plan: {twin} already holds '{text}' under {parent.id}; work on it or drop it first")
         ids = []
         for text, check in built:
             goal = Goal(id=f"{parent.id}.{len(parent.children) + 1}", text=text, check=check)

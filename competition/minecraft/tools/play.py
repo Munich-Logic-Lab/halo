@@ -13,6 +13,7 @@ import json
 import logging
 import os
 import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
@@ -32,6 +33,21 @@ def _chat(url: str, api_key: str | None, body: dict, timeout: float) -> dict:
         return json.loads(response.read())
 
 
+def _context(messages: list[dict], keep_last: int) -> list[dict]:
+    """The messages sent to the model: every tool result but the last `keep_last` shortened to its first line
+    (0 keeps them all), so a small context window lasts a whole episode."""
+    if keep_last <= 0:
+        return messages
+    tool_turns = [index for index, message in enumerate(messages) if message["role"] == "tool"]
+    old = set(tool_turns[:-keep_last])
+    return [
+        {**message, "content": message["content"].splitlines()[0] + " [older state omitted]"}
+        if index in old
+        else message
+        for index, message in enumerate(messages)
+    ]
+
+
 def play_episode(args: argparse.Namespace, client: GameClient, tools: list[dict], seed: int) -> dict:
     """Play one episode to its end; return the messages, the final score and timings."""
     (first,) = client.reset([{"task": args.task, "seed": seed}])
@@ -40,26 +56,35 @@ def play_episode(args: argparse.Namespace, client: GameClient, tools: list[dict]
         {"role": "system", "content": first["system_prompt"]},
         {"role": "user", "content": f"{first['task_prompt']}\n\n{first['text']}"},
     ]
-    started, done, turns = time.monotonic(), first["done"], 0
+    started, done, turns, stop_reason = time.monotonic(), first["done"], 0, None
     try:
         while not done and turns < args.max_turns:
             turns += 1
             body = {
                 "model": args.model,
-                "messages": messages,
+                "messages": _context(messages, args.keep_last),
                 "tools": tools,
                 "tool_choice": "auto",
                 "temperature": args.temperature,
                 "max_tokens": args.max_tokens,
             }
-            message = _chat(args.model_url, os.environ.get(args.api_key_env or "", None), body, args.request_timeout)[
-                "choices"
-            ][0]["message"]
+            if args.no_thinking:
+                body["chat_template_kwargs"] = {"enable_thinking": False}
+            try:
+                reply = _chat(args.model_url, os.environ.get(args.api_key_env or "", None), body, args.request_timeout)
+            except urllib.error.HTTPError as error:
+                stop_reason = f"model server {error.code}: {error.read().decode(errors='replace')[:300]}"
+                logger.warning("seed %d turn %d: %s", seed, turns, stop_reason)
+                break
+            message = reply["choices"][0]["message"]
             calls = message.get("tool_calls") or []
+            content = message.get("content") or ""
+            if content.lstrip().startswith("<think>"):
+                content = ""  # reasoning cut off by max_tokens: never fed back as if it were an answer
             messages.append(
                 {
                     "role": "assistant",
-                    "content": message.get("content") or "",
+                    "content": content,
                     **({"tool_calls": calls[:1]} if calls else {}),
                 }
             )
@@ -101,6 +126,7 @@ def play_episode(args: argparse.Namespace, client: GameClient, tools: list[dict]
         "model": args.model,
         "turns": turns,
         "seconds": round(time.monotonic() - started, 1),
+        "stop_reason": stop_reason,
         "score": score,
         "messages": messages,
     }
@@ -119,6 +145,12 @@ def main() -> None:
     parser.add_argument("--temperature", type=float, default=0.7)
     parser.add_argument("--request-timeout", type=float, default=300.0)
     parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument(
+        "--no-thinking", action="store_true", help="ask a Qwen3-style template to skip reasoning (enable_thinking)"
+    )
+    parser.add_argument(
+        "--keep-last", type=int, default=0, help="tool results kept in full in the model's context (0 = all)"
+    )
     parser.add_argument("--out", required=True)
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()

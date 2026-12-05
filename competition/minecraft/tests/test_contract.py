@@ -140,6 +140,16 @@ class GoalTreeTests(unittest.TestCase):
         self.assertIn("[-] g.2 b", tree.render())
         self.assertNotIn("g.2.1", tree.render())
 
+    def test_replanning_an_open_twin_is_refused_until_it_is_dropped(self):
+        tree = GoalTree("win", None)
+        tree.plan("g", [{"text": "Get iron", "check": {"has": {"iron_ingot": 3}}}])
+        with self.assertRaises(GoalError) as refused:
+            tree.plan("g", [{"text": "get iron", "check": {"has": {"iron_ingot": 3}}}])
+        self.assertIn("g.1 already holds", str(refused.exception))
+        self.assertEqual(tree.plan("g", [{"text": "get iron", "check": {"has": {"iron_ingot": 1}}}]), ["g.2"])
+        tree.drop("g.1", "other way")
+        self.assertEqual(tree.plan("g", [{"text": "Get iron", "check": {"has": {"iron_ingot": 3}}}]), ["g.3"])
+
 
 class TaskTests(unittest.TestCase):
     def test_tasks_validate(self):
@@ -213,7 +223,7 @@ class GameOverHttpTests(unittest.TestCase):
         episode = first["episode_id"]
         (reply,) = self.client.step([{"episode_id": episode, "tool": "mine", "args": {"block": "stone"}}])
         self.assertFalse(reply["observation"]["result"]["ok"])
-        self.assertIn("better pickaxe", reply["text"])
+        self.assertIn("stone needs one of wooden_pickaxe, stone_pickaxe", reply["text"])
         (reply,) = self.client.step([{"episode_id": episode, "tool": "teleport", "args": {}}])
         self.assertIn("unknown tool", reply["text"])
         (score,) = self.client.close([episode])

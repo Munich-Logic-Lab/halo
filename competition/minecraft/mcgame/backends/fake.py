@@ -152,7 +152,8 @@ class FakeBackend(BackendBase):
         drop, tier = _BLOCKS[block]
         best = max((_PICKAXE_TIER.get(item, 0) for item in world.inventory), default=0)
         if best < tier:
-            return ActionResult(False, f"{block} needs a better pickaxe")
+            tools = [pickaxe for pickaxe, level in _PICKAXE_TIER.items() if level >= tier]
+            return ActionResult(False, f"{block} needs one of {', '.join(tools)}")
         world.give(drop, count)
         world.stats[f"mined:{block}"] += count
         return ActionResult(True, f"mined {count} {block}, got {count} {drop}")
