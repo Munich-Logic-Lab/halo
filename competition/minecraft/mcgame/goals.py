@@ -113,8 +113,15 @@ class GoalTree:
 
     def to_dict(self) -> dict:
         def encode(goal: Goal) -> dict:
-            return {"id": goal.id, "text": goal.text, "check": goal.check, "status": goal.status,
-                    "verified": goal.verified, "note": goal.note, "children": [encode(c) for c in goal.children]}
+            return {
+                "id": goal.id,
+                "text": goal.text,
+                "check": goal.check,
+                "status": goal.status,
+                "verified": goal.verified,
+                "note": goal.note,
+                "children": [encode(c) for c in goal.children],
+            }
 
         return {"root": encode(self.root), "false_claims": self.false_claims}
 

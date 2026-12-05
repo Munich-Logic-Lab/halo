@@ -15,7 +15,9 @@ class EpisodeScore:
 
     def update(self, observation: Observation) -> list[str]:
         """Record milestones that hold in `observation`; return the names newly reached."""
-        new = [m.name for m in self.task.milestones if m.name not in self.reached and is_satisfied(m.check, observation)]
+        new = [
+            m.name for m in self.task.milestones if m.name not in self.reached and is_satisfied(m.check, observation)
+        ]
         self.reached.extend(new)
         self.deaths = observation.stats.get("deaths", 0)
         self.root_reached = self.root_reached or is_satisfied(self.task.check, observation)

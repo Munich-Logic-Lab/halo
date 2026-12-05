@@ -163,8 +163,9 @@ class FakeBackend(BackendBase):
         per_craft, ingredients = _RECIPES[item]
         crafts = -(-count // per_craft)
         needed = {name: amount * crafts for name, amount in ingredients.items()}
-        missing = {name: amount - world.inventory[name] for name, amount in needed.items()
-                   if world.inventory[name] < amount}
+        missing = {
+            name: amount - world.inventory[name] for name, amount in needed.items() if world.inventory[name] < amount
+        }
         if missing:
             return ActionResult(False, "missing " + ", ".join(f"{n} {a}" for n, a in missing.items()))
         world.take(needed)

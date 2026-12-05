@@ -67,18 +67,25 @@ class GameService:
         observations = self.backend.reset(starts)
         replies = []
         for start, observation in zip(starts, observations, strict=True):
-            episode = _Episode(start.episode_id, start.task, GoalTree(start.task.goal, start.task.check),
-                               EpisodeScore(start.task), observation)
+            episode = _Episode(
+                start.episode_id,
+                start.task,
+                GoalTree(start.task.goal, start.task.check),
+                EpisodeScore(start.task),
+                observation,
+            )
             episode.score.update(observation)
             episode.tree.update(observation)
             with self._registry_lock:
                 self._episodes[episode.id] = episode
-            replies.append({
-                "episode_id": episode.id,
-                "system_prompt": SYSTEM_PROMPT,
-                "task_prompt": f"Task: {start.task.goal}\nYou have at most {start.task.max_turns} turns.",
-                **self._reply(episode, []),
-            })
+            replies.append(
+                {
+                    "episode_id": episode.id,
+                    "system_prompt": SYSTEM_PROMPT,
+                    "task_prompt": f"Task: {start.task.goal}\nYou have at most {start.task.max_turns} turns.",
+                    **self._reply(episode, []),
+                }
+            )
         return replies
 
     def step(self, requests: list[dict]) -> list[dict]:

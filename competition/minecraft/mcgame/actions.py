@@ -26,45 +26,102 @@ def _tool(name: str, description: str, properties: dict, required: list[str]) ->
 
 
 WORLD_TOOL_SCHEMAS = [
-    _tool("goto", "Walk to coordinates (x, y, z) or to the nearest block or entity named by target.",
-          {**_XYZ, "target": _NAME}, []),
-    _tool("explore", "Walk about `distance` blocks in a direction, or a direction of the backend's choice, to find "
-          "new terrain.", {"direction": {"type": "string", "enum": list(DIRECTIONS)},
-                           "distance": {"type": "integer", "minimum": 8, "default": 64}}, []),
-    _tool("mine", "Find, walk to and break `count` blocks of a type, collecting the drops.",
-          {"block": _NAME, "count": _COUNT}, ["block"]),
-    _tool("craft", "Craft `count` of an item, using or placing a crafting table when the recipe needs one.",
-          {"item": _NAME, "count": _COUNT}, ["item"]),
-    _tool("smelt", "Smelt until `count` of the named output item is made, using or placing a furnace. Fuel is "
-          "picked from the inventory unless named.", {"item": _NAME, "count": _COUNT, "fuel": _NAME}, ["item"]),
-    _tool("place", "Place a block at (x, y, z), or next to the player when no position is given.",
-          {"block": _NAME, **_XYZ}, ["block"]),
-    _tool("use", "Use an item: on a block at (x, y, z), on the nearest entity named by target, or in the air "
-          "(flint_and_steel on a portal frame, ender_eye, bucket, bed).", {"item": _NAME, **_XYZ, "target": _NAME},
-          ["item"]),
-    _tool("equip", "Move an item to a slot: hand, offhand, head, chest, legs or feet.",
-          {"item": _NAME, "slot": {"type": "string", "enum": list(EQUIP_SLOTS), "default": "hand"}}, ["item"]),
-    _tool("attack", "Fight the nearest entities of a type until `count` are killed or the fight is lost.",
-          {"target": _NAME, "count": _COUNT}, ["target"]),
+    _tool(
+        "goto",
+        "Walk to coordinates (x, y, z) or to the nearest block or entity named by target.",
+        {**_XYZ, "target": _NAME},
+        [],
+    ),
+    _tool(
+        "explore",
+        "Walk about `distance` blocks in a direction, or a direction of the backend's choice, to find new terrain.",
+        {
+            "direction": {"type": "string", "enum": list(DIRECTIONS)},
+            "distance": {"type": "integer", "minimum": 8, "default": 64},
+        },
+        [],
+    ),
+    _tool(
+        "mine",
+        "Find, walk to and break `count` blocks of a type, collecting the drops.",
+        {"block": _NAME, "count": _COUNT},
+        ["block"],
+    ),
+    _tool(
+        "craft",
+        "Craft `count` of an item, using or placing a crafting table when the recipe needs one.",
+        {"item": _NAME, "count": _COUNT},
+        ["item"],
+    ),
+    _tool(
+        "smelt",
+        "Smelt until `count` of the named output item is made, using or placing a furnace. Fuel is "
+        "picked from the inventory unless named.",
+        {"item": _NAME, "count": _COUNT, "fuel": _NAME},
+        ["item"],
+    ),
+    _tool(
+        "place",
+        "Place a block at (x, y, z), or next to the player when no position is given.",
+        {"block": _NAME, **_XYZ},
+        ["block"],
+    ),
+    _tool(
+        "use",
+        "Use an item: on a block at (x, y, z), on the nearest entity named by target, or in the air "
+        "(flint_and_steel on a portal frame, ender_eye, bucket, bed).",
+        {"item": _NAME, **_XYZ, "target": _NAME},
+        ["item"],
+    ),
+    _tool(
+        "equip",
+        "Move an item to a slot: hand, offhand, head, chest, legs or feet.",
+        {"item": _NAME, "slot": {"type": "string", "enum": list(EQUIP_SLOTS), "default": "hand"}},
+        ["item"],
+    ),
+    _tool(
+        "attack",
+        "Fight the nearest entities of a type until `count` are killed or the fight is lost.",
+        {"target": _NAME, "count": _COUNT},
+        ["target"],
+    ),
     _tool("eat", "Eat a food item, or the best food in the inventory when none is named.", {"item": _NAME}, []),
-    _tool("wait", "Stand still for a number of seconds, for example to let night pass in a shelter.",
-          {"seconds": {"type": "integer", "minimum": 1, "maximum": 600}}, ["seconds"]),
+    _tool(
+        "wait",
+        "Stand still for a number of seconds, for example to let night pass in a shelter.",
+        {"seconds": {"type": "integer", "minimum": 1, "maximum": 600}},
+        ["seconds"],
+    ),
 ]
 
 _GOAL_SPEC = {
     "type": "object",
-    "properties": {"text": _NAME, "check": {"type": "object", "description": "Optional check; see the system prompt."}},
+    "properties": {
+        "text": _NAME,
+        "check": {"type": "object", "description": "Optional check; see the system prompt."},
+    },
     "required": ["text"],
 }
 
 GOAL_TOOL_SCHEMAS = [
-    _tool("plan", "Add subgoals under a goal in your goal tree, in the order you mean to do them.",
-          {"parent": _NAME, "subgoals": {"type": "array", "items": _GOAL_SPEC, "minItems": 1}},
-          ["parent", "subgoals"]),
-    _tool("done", "Mark a goal as finished. A goal with a check only counts once the game state confirms it.",
-          {"goal": _NAME}, ["goal"]),
-    _tool("drop", "Abandon a goal, with the reason, so you can plan another way.",
-          {"goal": _NAME, "reason": _NAME}, ["goal", "reason"]),
+    _tool(
+        "plan",
+        "Add subgoals under a goal in your goal tree, in the order you mean to do them.",
+        {"parent": _NAME, "subgoals": {"type": "array", "items": _GOAL_SPEC, "minItems": 1}},
+        ["parent", "subgoals"],
+    ),
+    _tool(
+        "done",
+        "Mark a goal as finished. A goal with a check only counts once the game state confirms it.",
+        {"goal": _NAME},
+        ["goal"],
+    ),
+    _tool(
+        "drop",
+        "Abandon a goal, with the reason, so you can plan another way.",
+        {"goal": _NAME, "reason": _NAME},
+        ["goal", "reason"],
+    ),
 ]
 
 TOOL_SCHEMAS = WORLD_TOOL_SCHEMAS + GOAL_TOOL_SCHEMAS

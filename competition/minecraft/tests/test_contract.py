@@ -1,6 +1,6 @@
 """Contract tests: actions, checks, the goal tree, scoring, and a full game over HTTP against the fake backend.
 
-    cd competition/minecraft && python3 -m unittest discover -s tests
+cd competition/minecraft && python3 -m unittest discover -s tests
 """
 
 import threading
@@ -56,8 +56,15 @@ WINNING_SCRIPT = [
 
 
 def _observation(**changes) -> Observation:
-    base = dict(result=ActionResult(True, "ok"), position=(0, 64, 0), dimension="overworld", time_of_day="day",
-                health=20.0, food=20, held=None)
+    base = {
+        "result": ActionResult(True, "ok"),
+        "position": (0, 64, 0),
+        "dimension": "overworld",
+        "time_of_day": "day",
+        "health": 20.0,
+        "food": 20,
+        "held": None,
+    }
     return Observation(**{**base, **changes})
 
 
@@ -68,8 +75,13 @@ class ActionTests(unittest.TestCase):
         self.assertTrue(action.is_world_action)
 
     def test_refuses_unknown_tool_extra_arg_and_bad_type(self):
-        for name, args in [("fly", {}), ("mine", {"block": "stone", "speed": 2}), ("mine", {"block": 3}),
-                           ("mine", {"block": "stone", "count": 0}), ("mine", {})]:
+        for name, args in [
+            ("fly", {}),
+            ("mine", {"block": "stone", "speed": 2}),
+            ("mine", {"block": 3}),
+            ("mine", {"block": "stone", "count": 0}),
+            ("mine", {}),
+        ]:
             with self.subTest(name=name, args=args), self.assertRaises(ActionError):
                 parse_action(name, args)
 
@@ -93,8 +105,15 @@ class CheckTests(unittest.TestCase):
         self.assertTrue(is_satisfied(validate_check(either), observation))
 
     def test_refuses_malformed_checks(self):
-        for check in [{}, {"has": {}}, {"has": {"x": 0}}, {"dimension": "moon"}, {"all": []}, {"near": "x"},
-                      {"has": {"x": 1}, "dimension": "end"}]:
+        for check in [
+            {},
+            {"has": {}},
+            {"has": {"x": 0}},
+            {"dimension": "moon"},
+            {"all": []},
+            {"near": "x"},
+            {"has": {"x": 1}, "dimension": "end"},
+        ]:
             with self.subTest(check=check), self.assertRaises(ValueError):
                 validate_check(check)
 
@@ -147,8 +166,18 @@ class GameOverHttpTests(unittest.TestCase):
         (first,) = self.client.reset([{"task": "beat_the_game", "seed": 7}])
         episode = first["episode_id"]
         self.assertIn("goals:", first["text"])
-        self.client.step([{"episode_id": episode, "tool": "plan", "args": {"parent": "g", "subgoals": [
-            {"text": "iron pickaxe", "check": {"has": {"iron_pickaxe": 1}}}]}}])
+        self.client.step(
+            [
+                {
+                    "episode_id": episode,
+                    "tool": "plan",
+                    "args": {
+                        "parent": "g",
+                        "subgoals": [{"text": "iron pickaxe", "check": {"has": {"iron_pickaxe": 1}}}],
+                    },
+                }
+            ]
+        )
         (claim,) = self.client.step([{"episode_id": episode, "tool": "done", "args": {"goal": "g.1"}}])
         self.assertFalse(claim["done"])
         reply = None
@@ -165,10 +194,12 @@ class GameOverHttpTests(unittest.TestCase):
     def test_batched_episodes_and_partial_credit(self):
         replies = self.client.reset([{"task": "iron_age", "seed": 1}, {"task": "blaze_hunt", "seed": 2}])
         iron, blaze = (reply["episode_id"] for reply in replies)
-        steps = self.client.step([
-            {"episode_id": iron, "tool": "mine", "args": {"block": "oak_log", "count": 3}},
-            {"episode_id": blaze, "tool": "attack", "args": {"target": "blaze", "count": 2}},
-        ])
+        steps = self.client.step(
+            [
+                {"episode_id": iron, "tool": "mine", "args": {"block": "oak_log", "count": 3}},
+                {"episode_id": blaze, "tool": "attack", "args": {"target": "blaze", "count": 2}},
+            ]
+        )
         self.assertEqual(steps[1]["observation"]["inventory"]["blaze_rod"], 2)
         for tool, args in WINNING_SCRIPT[1:4]:
             self.client.step([{"episode_id": iron, "tool": tool, "args": args}])
@@ -199,8 +230,14 @@ class GameOverHttpTests(unittest.TestCase):
 class RenderTests(unittest.TestCase):
     def test_render_has_every_section(self):
         text = render_observation(_observation(inventory={"oak_log": 2}))
-        for section in ("last action:", "at 0 64 0", "health", "inventory: oak_log 2", "nearby blocks:",
-                        "nearby entities:"):
+        for section in (
+            "last action:",
+            "at 0 64 0",
+            "health",
+            "inventory: oak_log 2",
+            "nearby blocks:",
+            "nearby entities:",
+        ):
             self.assertIn(section, text)
 
 

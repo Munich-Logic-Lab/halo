@@ -80,8 +80,13 @@ def main() -> None:
     parser.add_argument("--backend", default="fake")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--option", action="append", default=[], metavar="KEY=VALUE",
-                        help="backend option, repeatable; values are read as JSON when they parse")
+    parser.add_argument(
+        "--option",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="backend option, repeatable; values are read as JSON when they parse",
+    )
     args = parser.parse_args()
     options = {}
     for item in args.option:

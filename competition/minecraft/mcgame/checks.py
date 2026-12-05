@@ -30,7 +30,7 @@ def validate_check(check: object) -> Check:
     """Raise ValueError if `check` is malformed; return it with item names normalized."""
     if not isinstance(check, dict) or len(check) != 1:
         raise ValueError(f"a check is an object with exactly one key, got {check!r}")
-    (kind, value), = check.items()
+    ((kind, value),) = check.items()
     if kind in ("has", "stat"):
         return {kind: _validate_counts(kind, value)}
     if kind == "dimension":
@@ -46,7 +46,7 @@ def validate_check(check: object) -> Check:
 
 def is_satisfied(check: Check, observation: Observation) -> bool:
     """Return whether a validated check holds in `observation`."""
-    (kind, value), = check.items()
+    ((kind, value),) = check.items()
     if kind == "has":
         return all(observation.inventory.get(name, 0) >= count for name, count in value.items())
     if kind == "dimension":
@@ -60,7 +60,7 @@ def is_satisfied(check: Check, observation: Observation) -> bool:
 
 def describe_check(check: Check) -> str:
     """Return a short human-readable form of a check, for the observation text."""
-    (kind, value), = check.items()
+    ((kind, value),) = check.items()
     if kind in ("has", "stat"):
         return f"{kind} " + ", ".join(f"{name}>={count}" for name, count in value.items())
     if kind == "dimension":
