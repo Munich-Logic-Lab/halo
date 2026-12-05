@@ -124,10 +124,12 @@ and are batched.
 |---|---|---|
 | `GET /v1/health` | | `{"ok", "backend"}` |
 | `GET /v1/tools` | | The tool schemas |
-| `POST /v1/reset` | `{"episodes": [{"task", "seed"}]}` | `episode_id`, `system_prompt`, `task_prompt`, `text`, `observation`, `goals`, `turns`, `done`, `objective` |
-| `POST /v1/step` | `{"steps": [{"episode_id", "tool", "args"}]}` | `episode_id`, `text`, `observation`, `goals`, `turns`, `done`, `objective` |
+| `POST /v1/reset` | `{"episodes": [{"task", "seed"}]}` | `episode_id`, `system_prompt`, `task_prompt`, and every `step` field |
+| `POST /v1/step` | `{"steps": [{"episode_id", "tool", "args"}]}` | `episode_id`, `text`, `observation`, `goals`, `turns`, `done`, `action_valid`, `objective`, `score` |
 | `POST /v1/score` | `{"episode_ids": [...]}` | `task`, `objective`, `root_reached`, `milestones_reached`, `false_claims`, `invalid_actions`, `deaths`, `turns` |
 | `POST /v1/close` | `{"episode_ids": [...]}` | The final scores; frees the backend's resources |
 
+`action_valid` is false when the call never reached the game (unknown tool, bad argument, a goal action the tree
+refuses); the Halo environment books that as a tool error. `score` is the running score, the same as `/v1/score`.
 An episode is `done` when the root check holds or `max_turns` is used up. A step on a done or unknown
 episode returns 404. A batch names each episode at most once.

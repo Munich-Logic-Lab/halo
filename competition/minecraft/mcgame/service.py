@@ -44,6 +44,7 @@ class _Episode:
     observation: Observation
     turns: int = 0
     done: bool = False
+    action_valid: bool = True  # False when the last call was refused before reaching the game
     lock: threading.Lock = field(default_factory=threading.Lock)
 
 
@@ -94,11 +95,11 @@ class GameService:
             world_moves: list[tuple[_Episode, Action]] = []
             for episode, request in zip(episodes, requests, strict=True):
                 episode.turns += 1
+                episode.action_valid = True
                 try:
                     action = parse_action(request["tool"], request.get("args"))
                 except ActionError as error:
-                    episode.score.invalid_actions += 1
-                    self._set_result(episode, False, str(error))
+                    self._refuse(episode, str(error))
                     continue
                 if action.is_world_action:
                     world_moves.append((episode, action))
@@ -144,11 +145,15 @@ class GameService:
             else:
                 message = episode.tree.drop(action.args["goal"], action.args["reason"])
         except GoalError as error:
-            episode.score.invalid_actions += 1
-            self._set_result(episode, False, str(error))
+            self._refuse(episode, str(error))
             return
         self._set_result(episode, True, message)
         episode.score.update(episode.observation)
+
+    def _refuse(self, episode: _Episode, message: str) -> None:
+        episode.action_valid = False
+        episode.score.invalid_actions += 1
+        self._set_result(episode, False, message)
 
     @staticmethod
     def _set_result(episode: _Episode, ok: bool, message: str) -> None:
@@ -163,7 +168,9 @@ class GameService:
             "goals": episode.tree.to_dict(),
             "turns": episode.turns,
             "done": episode.done,
+            "action_valid": episode.action_valid,
             "objective": episode.score.objective,
+            "score": self._score(episode),
         }
 
     def _score(self, episode: _Episode) -> dict:
