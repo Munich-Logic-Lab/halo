@@ -1,0 +1,53 @@
+Netherite and bedrock-rl spike (brief 02, step 1)
+
+Read from the code at netherite 4a8477f (2026-11-23) and bedrock-rl 3284a74 (2026-11-23), cloned outside the
+repository. Nothing was built or run: building Netherite needs a Minecraft 1.7.10 install, which this machine
+does not have (see 4).
+
+1. Licenses
+   - Netherite: no license. There is no LICENSE or COPYING file, and README.md, AGENTS.md, SPEC.md and GOAL.md
+     say nothing about one. With no license, the author grants no right to copy, modify or build on it.
+     This blocks the backend: our final code is public and would depend on it. The brief says stop here.
+   - bedrock-rl: MIT (LICENSE), with third-party licenses under THIRD_PARTY_LICENSES/. Its environment code
+     runs only on Netherite's binary, so its MIT license does not lift the Netherite block.
+
+2. Game state as data: yes, per process
+   - bedrock-rl drives one `magma_game --rl-bin` process per episode (bedrock_rl/env/engine.py). Each tick it
+     writes one JSON line of keys to stdin and reads one packed record from stdout.
+   - The record holds position, yaw and pitch, a dead flag, all 36 inventory slots (numeric 1.7.10 item ids,
+     counts, meta), the open container, 256 nearby blocks (x, y, z, id), log and coal positions, and a 64x36
+     semantic camera with depth. The JSON mode (--rl) adds furnace state.
+   - Not in the record: health, food, nearby entities and dimension. bedrock-rl reads a dimension change from an
+     event journal. Our observation needs all four, so they would have to be added to the engine.
+
+3. Macros and our eleven world actions
+   - Netherite has macros in csrc/mods/macros/: wood, mine, craft (with presets iron, late, liquid, portal,
+     table-anywhere, carry), seek, fight, food, armor, pearl, end, dragon, lavahit.
+   - They run inside Netherite's batched C/CUDA trainer (NETH_VEC_* bits), not on the per-process interface
+     bedrock-rl uses. That interface takes only tick-level keys: forward, strafe, dyaw, dpitch, jump, sneak,
+     sprint, attack, use, hotbar 0-8, craft 0-7 (engine-internal), interact, smelt and GUI cursor clicks.
+   - So none of our world actions map cleanly today. Two ways to get there:
+     a. Expose the C macros on the per-process protocol: C work inside Netherite, which needs a license first.
+     b. Rebuild goto, mine, craft, smelt and the rest in Python on tick keys: pathfinding, aiming, digging and
+        GUI crafting. Mineflayer already ships all of this for the real game.
+
+4. Running a batch from Python, and speed
+   - bedrock-rl runs one process per episode and parallelizes with CPU workers (`workers: auto`). The
+     thousands-of-worlds-per-process speed in Netherite's README belongs to its own C trainer, which has no
+     Python interface.
+   - Not measured. Building needs `nether setup --mc DIR` with a Minecraft 1.7.10 install (versions/1.7.10/,
+     from your own Minecraft account) plus JDK 8 and Docker for the one-time decompile.
+
+5. bedrock-rl's tasks without verl: yes
+   - bedrock_rl/env/episode.py says it imports no trainer and runs in a plain CPU venv. Tasks are YAML
+     (bedrock_rl/env/task.py): seeds, initial_state (inventory, vitals, spawn), success and fail checks,
+     milestone shaping and turn and tick budgets. That maps well onto our tasks and milestones.
+   - The checks read Netherite's state, so they share the Netherite block.
+
+Recommendation
+   - Do not build the Netherite backend now. Its license blocks a public submission, and even with one it
+     needs engine work (health, food, entities, dimension, macros) before it can serve our contract.
+   - Ask the author (Elliot Arledge, github.com/Infatoshi) for a license. If one arrives, the order is: add the
+     missing state to the RL record, expose the macros per process, then write the adapter.
+   - Until then, bulk rollouts come from Mineflayer (many small servers) or from a fast Python simulator of
+     the tech tree behind the same contract.
