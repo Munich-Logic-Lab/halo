@@ -1,0 +1,19 @@
+# The game service on one host, next to Halo's trainer and vLLM containers (docker-compose.vllm.yml).
+# It uses host networking like those, so the trainer's Ray actors reach it at http://localhost:${GAME_PORT}.
+#
+#   docker compose -f competition/minecraft/deploy/compose.yaml up -d --build
+#   GAME_BACKEND=mineflayer docker compose -f competition/minecraft/deploy/compose.yaml up -d --build
+#
+# GAME_OPTIONS passes backend options as `--option key=value ...`.
+services:
+  game:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: halo-mc-game
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      - GAME_BACKEND=${GAME_BACKEND:-fake}
+      - GAME_PORT=${GAME_PORT:-8765}
+      - GAME_OPTIONS=${GAME_OPTIONS:-}

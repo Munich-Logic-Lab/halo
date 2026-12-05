@@ -32,6 +32,7 @@ These are settled. Build on them; to change one, follow the change rule in CONTR
 | `mcgame/backends/mineflayer.py`, `mineflayer/` | brief 01 | Mineflayer backend and its Node sidecar |
 | `mcgame/backends/netherite.py`, `netherite/` | brief 02 | Netherite backend, bedrock-rl tasks |
 | `halo_env/` | brief 03 | The Halo environment and training entry point |
+| `deploy/` | shared | Game service image and compose file, and `run_node.sh` for a rented 8-GPU node |
 | `tests/` | each owner | `test_contract.py` is shared; each backend adds its own test file |
 | `briefs/` | | One task brief per parallel workstream |
 
@@ -54,6 +55,17 @@ client = GameClient("http://127.0.0.1:8765")
 print(first["system_prompt"], first["task_prompt"], first["text"], sep="\n\n")
 (turn,) = client.step([{"episode_id": first["episode_id"], "tool": "mine", "args": {"block": "oak_log", "count": 3}}])
 print(turn["text"])
+```
+
+## Run it on a rented GPU node
+
+On one 8-GPU node (H100, H200, B200 or B300) with Docker and this checkout, `run_node.sh` runs the tests in the
+Halo image, starts the game service, builds the dataset, starts two vLLM servers on GPUs 4-7 and the trainer on
+GPUs 0-3. `smoke` stops after 3 steps; `train` runs the config's full length.
+
+```bash
+HALO_SCRATCH=/path/on/a/large/volume bash competition/minecraft/deploy/run_node.sh smoke
+GAME_BACKEND=mineflayer HALO_SCRATCH=... bash competition/minecraft/deploy/run_node.sh train
 ```
 
 ## Rules for coding agents working here
