@@ -35,14 +35,16 @@ python3 -m mcgame.server --backend mineflayer --option url=http://other-host:878
 | Setting | Where | Default | Meaning |
 |---|---|---|---|
 | `WORLDS` | compose env | 1 | Paper servers, each its own world |
-| `BOTS_PER_WORLD` | compose env | 1 | Episodes one world runs at once, 1024 blocks apart |
+| `BOTS_PER_WORLD` | compose env | 1 | Episodes one world runs at once, each with a different seed |
 | `WORLD_MEMORY` | compose env | 2G | Java heap of each server |
 | `WORLD_SEED` | compose env | `halo` | World seed shared by every world |
 | `SIDECAR_PORT` | compose env | 8780 | Host port of the sidecar |
 | `url` | backend option | `http://127.0.0.1:8780` | Where the sidecar is |
 | `action_timeout` | backend option | 120 | Seconds an action may run; `wait` and `smelt` get their game time on top |
 
-A batch can hold at most `WORLDS × BOTS_PER_WORLD` episodes; one more gets a 503, which the backend raises.
+A batch can hold at most `WORLDS × BOTS_PER_WORLD` episodes, and at most `WORLDS` of one seed: a seed always
+starts on the same spot, so a world holds one live episode per seed, and one in the end. A GRPO group of 8 needs
+8 worlds. A request no world can take gets a 503, which the backend raises.
 
 ## How an episode runs
 

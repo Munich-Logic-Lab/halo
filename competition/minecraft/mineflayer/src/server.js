@@ -29,8 +29,12 @@ const episodes = new Map()
 async function startEpisode ({ episode_id: id, seed, task }) {
   if (!id || !task) throw new HttpError(400, 'need episode_id, seed and task')
   if (episodes.has(id)) throw new HttpError(400, `episode ${id} already exists`)
-  const world = worlds.filter(w => w.used.size < w.slots).sort((a, b) => a.used.size - b.used.size)[0]
-  if (!world) throw new HttpError(503, `all ${worlds.length} worlds are full; close episodes or add worlds`)
+  const world = worlds.filter(w => w.used.size < w.slots && !clashes(w, Number(seed || 0), task.dimension))
+    .sort((a, b) => a.used.size - b.used.size)[0]
+  if (!world) {
+    throw new HttpError(503, `no world can take seed ${seed}: each world holds one live episode per seed and one ` +
+      'in the end; close episodes or add worlds')
+  }
   const slot = world.claimSlot()
   const episode = new Episode(id, world, slot, task, Number(seed || 0))
   episodes.set(id, episode)
@@ -41,6 +45,16 @@ async function startEpisode ({ episode_id: id, seed, task }) {
     throw error
   }
   return episode.observe(true, `started task ${task.id}`)
+}
+
+// Episodes of one seed start on the same spot, and every end episode beside the same exit portal, so a world
+// holds at most one live episode of a seed and one in the end: a GRPO group spreads over identical worlds.
+function clashes (world, seed, dimension) {
+  for (const episode of episodes.values()) {
+    if (episode.world !== world) continue
+    if (episode.seed === seed || (dimension === 'end' && episode.task.dimension === 'end')) return true
+  }
+  return false
 }
 
 function getEpisode (id) {

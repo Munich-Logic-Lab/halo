@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass, field
 MAX_NEARBY_BLOCKS = 12
 MAX_NEARBY_ENTITIES = 8
 MAX_INVENTORY_ENTRIES = 36
-MAX_CRAFTABLE = 16
+MAX_CRAFTABLE = 20
 
 
 @dataclass

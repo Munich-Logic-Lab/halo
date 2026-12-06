@@ -15,7 +15,6 @@ const SPAWN_TIMEOUT_MS = 60000
 // Start positions sit on a grid this far apart, so terrain one seed changed is never another seed's start.
 const START_SPACING = 4096
 const START_GRID = 1000
-const SLOT_OFFSET = 1024 // between bots of one world, along x
 const START_ATTEMPTS = 16
 const SEARCH_TOP = { overworld: 300, nether: 118, end: 120 } // the nether's search starts under its roof
 const END_START_X = 10 // beside the exit portal, inside the ring of obsidian pillars
@@ -34,6 +33,8 @@ const ABUNDANT_BLOCKS = ['stone', 'deepslate', 'netherrack', 'end_stone', 'water
 const SCARCE_BLOCKS = ['obsidian', 'crying_obsidian', 'nether_portal', 'end_portal', 'end_portal_frame', 'chest',
   'spawner', 'crafting_table', 'furnace', 'nether_bricks', 'soul_sand', 'glowstone', 'magma_block', 'bedrock']
 const FRIENDLY_MOBS = new Set(['allay', 'iron_golem', 'snow_golem'])
+// Building and decoration recipes left out of `craftable`, so the line names what moves the game on.
+const DECORATIVE = /_(button|pressure_plate|slab|stairs|fence|fence_gate|door|trapdoor|sign|hanging_sign|wall|carpet|banner|boat|chest_boat|stained_glass|stained_glass_pane|terracotta|concrete_powder|dye|candle|bed)$/
 
 // A 32-bit mix of the seed (splitmix32), so nearby seeds start far apart.
 function mix (value) {
@@ -44,11 +45,11 @@ function mix (value) {
 }
 
 // The start column of a seed's `attempt`-th try; later tries skip columns spreadplayers refuses (open ocean).
-function startColumn (seed, slot, attempt = 0) {
+// It depends on the seed alone, so every world (all share one world seed) starts a seed on the same terrain.
+function startColumn (seed, attempt = 0) {
   const a = mix((mix(seed) + attempt) | 0)
   const b = mix(a)
-  return [((a % START_GRID) - START_GRID / 2) * START_SPACING + slot * SLOT_OFFSET,
-    ((b % START_GRID) - START_GRID / 2) * START_SPACING]
+  return [((a % START_GRID) - START_GRID / 2) * START_SPACING, ((b % START_GRID) - START_GRID / 2) * START_SPACING]
 }
 
 function waitFor (emitter, event, ms, what) {
@@ -124,11 +125,11 @@ class Episode {
     let spot = null
     if (dimension === 'overworld') {
       for (let attempt = 0; !spot && attempt < START_ATTEMPTS; attempt++) {
-        spot = await this.findStandingSpot('overworld', ...startColumn(this.seed, this.slot, attempt))
+        spot = await this.findStandingSpot('overworld', ...startColumn(this.seed, attempt))
       }
     } else if (dimension === 'nether') {
       // Nether tasks hunt in a fortress, so start beside the one nearest the seed's column.
-      const [x, z] = startColumn(this.seed, this.slot).map(v => Math.trunc(v / 8))
+      const [x, z] = startColumn(this.seed).map(v => Math.trunc(v / 8))
       const reply = await this.world.command(
         `execute in minecraft:the_nether positioned ${x} 64 ${z} run locate structure minecraft:fortress`)
       const found = /\[(-?\d+), [^,]+, (-?\d+)\]/.exec(reply)
@@ -311,8 +312,25 @@ class Episode {
       nearby_blocks: this.nearbyBlocks(),
       nearby_entities: this.nearbyEntities(),
       stats: { ...this.stats },
-      biome: (block && bot.registry.biomes[block.biome.id]?.name) || null
+      biome: (block && bot.registry.biomes[block.biome.id]?.name) || null,
+      craftable: this.craftable()
     }
+  }
+
+  // What the inventory can craft now, as the recipe book shows it; 3x3 recipes count only with a crafting table
+  // held or within reach, since `craft` uses one or places it.
+  craftable () {
+    const bot = this.bot
+    const tableId = bot.registry.blocksByName.crafting_table.id
+    const table = bot.inventory.items().some(item => item.name === 'crafting_table') ||
+      Boolean(bot.findBlock({ matching: tableId, maxDistance: SCAN_RADIUS }))
+    const names = []
+    for (const id of Object.keys(bot.registry.recipes)) {
+      const name = bot.registry.items[id]?.name
+      if (!name || DECORATIVE.test(name)) continue
+      if (bot.recipesFor(Number(id), null, 1, table || null).length) names.push(name)
+    }
+    return names
   }
 
   nearbyBlocks () {
