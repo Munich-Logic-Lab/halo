@@ -57,7 +57,7 @@ Rules for a backend:
 
 ## Observation
 
-`mcgame/observation.py` defines it. Every backend fills every field; only `biome` may be `None`.
+`mcgame/observation.py` defines it. Every backend fills every field; `biome` may be `None` and `craftable` empty.
 
 | Field | Meaning |
 |---|---|
@@ -69,6 +69,7 @@ Rules for a backend:
 | `nearby_blocks` | Block to distance of its nearest instance within the backend's scan radius. Report the blocks that matter for progress (logs, ores, stone, water, lava, obsidian, portals, chests, spawners), not every block |
 | `nearby_entities` | Name, distance and whether it is hostile |
 | `stats` | Counters that only grow, listed below |
+| `craftable` | Optional. Items the inventory can craft right now, as the recipe book shows them; empty if the backend cannot list them, and then the line is not rendered |
 
 `stats` must hold at least:
 
@@ -103,8 +104,9 @@ is capped at 64 goals and 6 levels.
 ## Tasks and reward
 
 `mcgame/tasks.py` defines the tasks. `beat_the_game` starts from nothing and ends with the dragon dead. The
-others start partway up with a kit (`iron_age`, `into_the_nether`, `blaze_hunt`, `pearl_hunt`,
-`find_the_end`, `dragon_fight`), so training episodes stay short.
+others start partway up, most with a kit: `wood_age`, `stone_age`, `smelting`, `iron_age`, `into_the_nether`,
+`blaze_hunt`, `pearl_hunt`, `find_the_end` and `dragon_fight`. The short early rungs exist because GRPO learns
+only from tasks a model solves sometimes, and a small model solves none of `iron_age` from nothing.
 
 Each task has authored milestones with weights. The episode's `objective` is the reached weight over the
 total, in [0, 1], and 1 once the root check holds. Only authored milestones count: the model's own subgoals

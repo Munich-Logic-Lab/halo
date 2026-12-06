@@ -8,6 +8,9 @@ claims priced as shaping.
 import asyncio
 from typing import Any
 
+from mcgame.actions import TOOL_SCHEMAS
+from mcgame.client import GameClient, GameServiceError
+
 from halo.config_validation import require_finite
 from halo.environments.episodes.episode_keys import COMPLETED_KEY, EPISODE_INVALID_KEY, EPISODE_INVALID_REASON_KEY
 from halo.environments.episodes.episode_scoring import EpisodeGrade
@@ -15,8 +18,6 @@ from halo.environments.episodes.messages import StepOutcome, Trajectory
 from halo.environments.protocols.native_tool_use import AsyncNativeToolUseEnvironment
 from halo.environments.tools.accounting import initial_tool_counters
 from halo.environments.tools.definitions import NativeTool, NativeToolRegistry, ToolArgumentError, ToolParameter
-from mcgame.actions import TOOL_SCHEMAS
-from mcgame.client import GameClient, GameServiceError
 
 GAME_EPISODE_KEY = "game_episode_id"
 GAME_SCORE_KEY = "game_score"
@@ -48,12 +49,15 @@ class MinecraftEnvironment(AsyncNativeToolUseEnvironment):
         if not health.get("ok"):
             raise RuntimeError(f"game service at {self.client.base_url} is not healthy: {health}")
 
-    async def _reset_single_async(self, prompt: str | list[dict[str, str]], context: dict[str, Any] | None = None
-                                  ) -> Trajectory:
+    async def _reset_single_async(
+        self, prompt: str | list[dict[str, str]], context: dict[str, Any] | None = None
+    ) -> Trajectory:
         ctx = context or {}
         if "task" not in ctx:
-            raise ValueError("a Minecraft episode needs the dataset's `task` column in context; add `task` and `seed` "
-                             "to context_fields")
+            raise ValueError(
+                "a Minecraft episode needs the dataset's `task` column in context; add `task` and `seed` "
+                "to context_fields"
+            )
         (reply,) = await asyncio.to_thread(self.client.reset, [{"task": ctx["task"], "seed": int(ctx.get("seed", 0))}])
         trajectory = self._init_trajectory(
             [{"role": "user", "content": f"{reply['task_prompt']}\n\n{reply['text']}"}],
@@ -61,37 +65,43 @@ class MinecraftEnvironment(AsyncNativeToolUseEnvironment):
             system_prompt=reply["system_prompt"],
             extra_info=initial_tool_counters(self.tool_budgets),
         )
-        trajectory.info.update({GAME_EPISODE_KEY: reply["episode_id"], GAME_SCORE_KEY: reply["score"],
-                                GAME_DONE_KEY: reply["done"]})
+        trajectory.info.update(
+            {GAME_EPISODE_KEY: reply["episode_id"], GAME_SCORE_KEY: reply["score"], GAME_DONE_KEY: reply["done"]}
+        )
         return trajectory
 
-    async def _step_single_async(self, trajectory: Trajectory, action: str, context: dict[str, Any] | None = None
-                                 ) -> StepOutcome:
+    async def _step_single_async(
+        self, trajectory: Trajectory, action: str, context: dict[str, Any] | None = None
+    ) -> StepOutcome:
         outcome = await super()._step_single_async(trajectory, action, context)
         if trajectory.info.get(GAME_DONE_KEY) and not outcome.done:
             trajectory.info[COMPLETED_KEY] = bool(trajectory.info[GAME_SCORE_KEY]["root_reached"])
-            outcome = StepOutcome(trajectory=trajectory, reward=outcome.reward, done=True, truncated=False,
-                                  info=outcome.info)
+            outcome = StepOutcome(
+                trajectory=trajectory, reward=outcome.reward, done=True, truncated=False, info=outcome.info
+            )
         return outcome
 
     def _grade_episode(self, trajectory: Trajectory, context: dict[str, Any] | None = None) -> EpisodeGrade:
         if trajectory.info.get(EPISODE_INVALID_KEY):
             return EpisodeGrade(0.0)
         score = trajectory.info[GAME_SCORE_KEY]
-        return EpisodeGrade(score["objective"],
-                            shaping={"false_claims": -self.false_claim_penalty * score["false_claims"]})
+        return EpisodeGrade(
+            score["objective"], shaping={"false_claims": -self.false_claim_penalty * score["false_claims"]}
+        )
 
     def rollout_metrics(self, trajectory: Trajectory) -> dict[str, float]:
         metrics = super().rollout_metrics(trajectory)
         score = trajectory.info.get(GAME_SCORE_KEY)
         if score is not None:
-            metrics.update({
-                "outcome/root_reached": float(score["root_reached"]),
-                "outcome/milestones_reached": float(len(score["milestones_reached"])),
-                "episode/false_claims": float(score["false_claims"]),
-                "episode/invalid_actions": float(score["invalid_actions"]),
-                "episode/deaths": float(score["deaths"]),
-            })
+            metrics.update(
+                {
+                    "outcome/root_reached": float(score["root_reached"]),
+                    "outcome/milestones_reached": float(len(score["milestones_reached"])),
+                    "episode/false_claims": float(score["false_claims"]),
+                    "episode/invalid_actions": float(score["invalid_actions"]),
+                    "episode/deaths": float(score["deaths"]),
+                }
+            )
             trajectory.info.setdefault("slices", {})["task"] = score["task"]
         return metrics
 
@@ -105,17 +115,24 @@ class MinecraftEnvironment(AsyncNativeToolUseEnvironment):
         for schema in TOOL_SCHEMAS:
             function = schema["function"]
             parameters = function["parameters"]
-            registry.register(NativeTool(
-                name=function["name"],
-                description=function["description"],
-                parameters=[
-                    ToolParameter(name=name, type=spec.get("type"), description=spec.get("description", ""),
-                                  enum=spec.get("enum"), required=name in parameters["required"])
-                    for name, spec in parameters["properties"].items()
-                ],
-                handler=self._tool_handler(function["name"]),
-                input_schema=parameters,
-            ))
+            registry.register(
+                NativeTool(
+                    name=function["name"],
+                    description=function["description"],
+                    parameters=[
+                        ToolParameter(
+                            name=name,
+                            type=spec.get("type"),
+                            description=spec.get("description", ""),
+                            enum=spec.get("enum"),
+                            required=name in parameters["required"],
+                        )
+                        for name, spec in parameters["properties"].items()
+                    ],
+                    handler=self._tool_handler(function["name"]),
+                    input_schema=parameters,
+                )
+            )
         return registry
 
     def _tool_handler(self, tool: str):

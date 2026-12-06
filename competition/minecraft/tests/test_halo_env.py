@@ -33,8 +33,9 @@ class DatasetTests(unittest.TestCase):
 
 
 def _call(tool: str, args: dict, call_id: str = "call") -> dict:
-    return {"tool_calls": [{"id": call_id, "type": "function",
-                            "function": {"name": tool, "arguments": json.dumps(args)}}]}
+    return {
+        "tool_calls": [{"id": call_id, "type": "function", "function": {"name": tool, "arguments": json.dumps(args)}}]
+    }
 
 
 @unittest.skipUnless(HALO_AVAILABLE, "needs the Halo image (torch and halo importable)")
@@ -60,8 +61,9 @@ class MinecraftEnvironmentTests(unittest.TestCase):
         environment.verify_backend()
 
         async def play():
-            (episode,), (first,) = await environment.reset_async(["Kill the Ender Dragon."],
-                                                                 [{"task": "beat_the_game", "seed": 5}])
+            (episode,), (first,) = await environment.reset_async(
+                ["Kill the Ender Dragon."], [{"task": "beat_the_game", "seed": 5}]
+            )
             self.assertIn("Task: Kill the Ender Dragon.", first.observation[-1]["content"])
             (claim,) = await environment.step_async([episode], [""], [_call("done", {"goal": "g"})])
             self.assertFalse(claim.done)
@@ -85,8 +87,9 @@ class MinecraftEnvironmentTests(unittest.TestCase):
 
         async def play():
             (episode,), _ = await environment.reset_async(["x"], [{"task": "iron_age", "seed": 1}])
-            (bad,) = await environment.step_async([episode], [""], [_call("plan", {"parent": "g.9", "subgoals": [
-                {"text": "a"}]})])
+            (bad,) = await environment.step_async(
+                [episode], [""], [_call("plan", {"parent": "g.9", "subgoals": [{"text": "a"}]})]
+            )
             (good,) = await environment.step_async([episode], [""], [_call("mine", {"block": "oak_log"}, "c2")])
             return episode, bad, good
 

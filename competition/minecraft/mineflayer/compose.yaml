@@ -1,0 +1,55 @@
+# Paper 1.21.4 worlds and the Mineflayer sidecar that plays on them.
+#
+#   MINECRAFT_EULA=TRUE RCON_PASSWORD=<secret> docker compose -f competition/minecraft/mineflayer/compose.yaml up -d --build
+#   WORLDS=3 MINECRAFT_EULA=TRUE RCON_PASSWORD=<secret> docker compose ... up -d --build
+#
+# Accepting the Minecraft EULA (https://aka.ms/MinecraftEULA) is the person running this; the file never sets it.
+# The sidecar listens on the host at ${SIDECAR_PORT:-8780}; the servers stay on the compose network.
+name: halo-mc
+
+services:
+  world:
+    image: itzg/minecraft-server:java21
+    deploy:
+      replicas: ${WORLDS:-1}
+    environment:
+      EULA: ${MINECRAFT_EULA:?set MINECRAFT_EULA=TRUE to accept the Minecraft EULA}
+      TYPE: PAPER
+      VERSION: "1.21.4"
+      MEMORY: ${WORLD_MEMORY:-2G}
+      ONLINE_MODE: "FALSE"
+      ENABLE_RCON: "TRUE"
+      RCON_PASSWORD: ${RCON_PASSWORD:?set RCON_PASSWORD}
+      SEED: ${WORLD_SEED:-halo}
+      DIFFICULTY: normal
+      VIEW_DISTANCE: "6"
+      SIMULATION_DISTANCE: "6"
+      SPAWN_PROTECTION: "0"
+      MAX_PLAYERS: "64"
+      PAUSE_WHEN_EMPTY_SECONDS: "0"
+      ENABLE_AUTOPAUSE: "FALSE"
+      SNOOPER_ENABLED: "FALSE"
+      COPY_CONFIG_DEST: /data # server-config/ lands beside server.properties
+      SYNC_SKIP_NEWER_IN_DESTINATION: "false" # and wins over what the server wrote
+    volumes:
+      - ./server-config:/config:ro
+    healthcheck:
+      test: ["CMD", "mc-health"]
+      interval: 10s
+      retries: 30
+      start_period: 120s
+
+  sidecar:
+    build: .
+    image: halo-mc-sidecar
+    depends_on:
+      world:
+        condition: service_healthy
+    ports:
+      - "${SIDECAR_PORT:-8780}:8780"
+    environment:
+      RCON_PASSWORD: ${RCON_PASSWORD:?set RCON_PASSWORD}
+      MC_WORLD_COUNT: ${WORLDS:-1}
+      MC_WORLD_HOST: "halo-mc-world-{i}"
+      BOTS_PER_WORLD: ${BOTS_PER_WORLD:-1}
+      MC_VERSION: "1.21.4"

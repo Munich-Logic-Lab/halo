@@ -61,6 +61,7 @@ _RECIPES = {
 }
 _SMELTING = {"iron_ingot": "raw_iron"}
 _FUELS = ("coal", "oak_planks", "oak_log")
+_STATIONS = ("crafting_table", "furnace")
 _FOODS = {"bread": 5, "cooked_beef": 8, "rotten_flesh": 2}
 _SWORDS = ("diamond_sword", "iron_sword")
 
@@ -77,6 +78,7 @@ class _World:
     food: int = 20
     actions: int = 0
     night: bool = False
+    stations: set[str] = field(default_factory=set)  # crafting_table / furnace placed within reach
 
     def give(self, item: str, count: int) -> None:
         self.inventory[item] += count
@@ -90,6 +92,7 @@ class _World:
 
     def enter(self, dimension: str) -> None:
         self.dimension = dimension
+        self.stations.clear()
         self.stats[f"entered:{dimension}"] = 1
 
 
@@ -144,6 +147,7 @@ class FakeBackend(BackendBase):
         dx, dz = {"north": (0, -1), "south": (0, 1), "east": (1, 0), "west": (-1, 0)}.get(direction, (1, 0))
         world.position[0] += dx * distance
         world.position[2] += dz * distance
+        world.stations.clear()  # placed stations stay behind
         return ActionResult(True, f"walked {distance} blocks {direction or 'east'}")
 
     def _do_mine(self, world: _World, block, count=1) -> ActionResult:
@@ -152,7 +156,8 @@ class FakeBackend(BackendBase):
         drop, tier = _BLOCKS[block]
         best = max((_PICKAXE_TIER.get(item, 0) for item in world.inventory), default=0)
         if best < tier:
-            return ActionResult(False, f"{block} needs a better pickaxe")
+            tools = [pickaxe for pickaxe, level in _PICKAXE_TIER.items() if level >= tier]
+            return ActionResult(False, f"{block} needs one of {', '.join(tools)}")
         world.give(drop, count)
         world.stats[f"mined:{block}"] += count
         return ActionResult(True, f"mined {count} {block}, got {count} {drop}")
@@ -163,8 +168,9 @@ class FakeBackend(BackendBase):
         per_craft, ingredients = _RECIPES[item]
         crafts = -(-count // per_craft)
         needed = {name: amount * crafts for name, amount in ingredients.items()}
-        missing = {name: amount - world.inventory[name] for name, amount in needed.items()
-                   if world.inventory[name] < amount}
+        missing = {
+            name: amount - world.inventory[name] for name, amount in needed.items() if world.inventory[name] < amount
+        }
         if missing:
             return ActionResult(False, "missing " + ", ".join(f"{n} {a}" for n, a in missing.items()))
         world.take(needed)
@@ -175,8 +181,8 @@ class FakeBackend(BackendBase):
         source = _SMELTING.get(item)
         if source is None:
             return ActionResult(False, f"{item} is not a smelting output")
-        if world.inventory["furnace"] < 1:
-            return ActionResult(False, "no furnace; craft one from 8 cobblestone")
+        if world.inventory["furnace"] < 1 and "furnace" not in world.stations:
+            return ActionResult(False, "no furnace in the inventory or within reach; craft one from 8 cobblestone")
         fuel = fuel or next((f for f in _FUELS if world.inventory[f] > 0), None)
         if fuel is None or world.inventory[fuel] < 1:
             return ActionResult(False, "no fuel")
@@ -190,6 +196,8 @@ class FakeBackend(BackendBase):
         if world.inventory[block] < 1:
             return ActionResult(False, f"no {block} in the inventory")
         world.take({block: 1})
+        if block in _STATIONS:
+            world.stations.add(block)
         return ActionResult(True, f"placed {block}")
 
     def _do_use(self, world: _World, item, x=None, y=None, z=None, target=None) -> ActionResult:
@@ -272,6 +280,7 @@ class FakeBackend(BackendBase):
     @staticmethod
     def _observe(world: _World, result: ActionResult) -> Observation:
         blocks = {block: 4.0 + 3 * i for i, block in enumerate(_BLOCKS_BY_DIMENSION[world.dimension])}
+        blocks.update({station: 1.0 for station in world.stations})
         entities = [Entity(name, 12.0, hostile=True) for name, spec in _ENTITIES.items() if spec[0] == world.dimension]
         return Observation(
             result=result,
@@ -286,4 +295,9 @@ class FakeBackend(BackendBase):
             nearby_blocks=blocks,
             nearby_entities=entities,
             stats=dict(world.stats),
+            craftable=[
+                item
+                for item, (_, ingredients) in _RECIPES.items()
+                if all(world.inventory[name] >= amount for name, amount in ingredients.items())
+            ],
         )

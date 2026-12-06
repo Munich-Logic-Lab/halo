@@ -63,7 +63,7 @@ wait_for "http://localhost:$game_port/v1/health" 120
 
 echo "== dataset at $dataset"
 in_image "$train_image" python competition/minecraft/halo_env/build_dataset.py --out "$dataset" \
-  --tasks iron_age into_the_nether blaze_hunt pearl_hunt find_the_end dragon_fight
+  --tasks wood_age stone_age smelting iron_age into_the_nether blaze_hunt pearl_hunt find_the_end dragon_fight
 sed "s|^- <dataset dir written by build_dataset.py>|- $dataset|; s|http://localhost:8765|http://localhost:$game_port|" \
   "$config" > "$run_config"
 

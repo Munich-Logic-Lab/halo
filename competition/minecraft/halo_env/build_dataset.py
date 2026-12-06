@@ -8,9 +8,12 @@ replaces the prompt with the game's own task text, so `prompt` only labels the r
 
 import argparse
 import json
+import logging
 from pathlib import Path
 
 from mcgame.tasks import TASKS
+
+logger = logging.getLogger(__name__)
 
 # Test seeds start here, far above any train seed, so the two splits never share a world.
 TEST_SEED_OFFSET = 1_000_000
@@ -27,6 +30,7 @@ def main() -> None:
     parser.add_argument("--train-seeds", type=int, default=200)
     parser.add_argument("--test-seeds", type=int, default=20)
     args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     unknown = sorted(set(args.tasks) - set(TASKS))
     if unknown:
         parser.error(f"unknown tasks {unknown}; known: {sorted(TASKS)}")
@@ -40,7 +44,7 @@ def main() -> None:
     for split, rows in splits.items():
         with (args.out / f"{split}.jsonl").open("w") as handle:
             handle.writelines(json.dumps(row) + "\n" for row in rows)
-        print(f"{split}: {len(rows)} rows -> {args.out / f'{split}.jsonl'}")
+        logger.info("%s: %d rows -> %s", split, len(rows), args.out / f"{split}.jsonl")
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ from dataclasses import asdict, dataclass, field
 MAX_NEARBY_BLOCKS = 12
 MAX_NEARBY_ENTITIES = 8
 MAX_INVENTORY_ENTRIES = 36
+MAX_CRAFTABLE = 20
 
 
 @dataclass
@@ -25,10 +26,12 @@ class Entity:
 
 @dataclass
 class Observation:
-    """Game state after an action. Every field is filled by every backend; `biome` may be None.
+    """Game state after an action. Every field is filled by every backend except the optional ones: `biome` may be
+    None, and `craftable` may stay empty where a backend cannot list recipes.
 
     `nearby_blocks` maps a block name to the distance of its nearest instance within the backend's scan radius.
     `stats` holds monotone counters such as `killed:blaze`, `deaths` or `entered:nether`.
+    `craftable` lists the items the inventory can craft right now, as the game's recipe book shows them.
     """
 
     result: ActionResult
@@ -44,6 +47,7 @@ class Observation:
     nearby_entities: list[Entity] = field(default_factory=list)
     stats: dict[str, int] = field(default_factory=dict)
     biome: str | None = None
+    craftable: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -79,4 +83,6 @@ def render_observation(observation: Observation) -> str:
         "nearby entities: "
         + (", ".join(f"{e.name}{' (hostile)' if e.hostile else ''} {e.distance:.0f}m" for e in entities) or "none")
     )
+    if observation.craftable:
+        lines.append("can craft now: " + ", ".join(sorted(observation.craftable)[:MAX_CRAFTABLE]))
     return "\n".join(lines)
