@@ -142,7 +142,9 @@ def _stop(process: subprocess.Popen | None) -> None:
     secrets=[modal.Secret.from_name("openrouter")],
     volumes={RUNS_DIR: volume},
 )
-def play_shard(run: str, jobs: list[tuple[str, int, int]], model: str, llm_url: str, record: bool) -> list[dict]:
+def play_shard(
+    run: str, jobs: list[tuple[str, int, int]], model: str, llm_url: str, record: bool, ignore_providers: list[str]
+) -> list[dict]:
     """Play `jobs` (task, seed, repeat) one after another, each on a fresh world; return each episode's score."""
     sys.path.insert(0, APP_DIR)
     from agent.llm_client import OpenAIChatClient  # noqa: PLC0415 - exists only inside the image
@@ -183,7 +185,8 @@ def play_shard(run: str, jobs: list[tuple[str, int, int]], model: str, llm_url: 
         game = GameClient(f"http://127.0.0.1:{GAME_PORT}")
         client = OpenAIChatClient(
             base_url=llm_url, model=model, api_key=os.environ["OPENROUTER_API_KEY"], temperature=1.0,
-            max_tokens=4096, stop=(), extra_body={"reasoning": {"effort": "low"}},
+            max_tokens=4096, stop=(), extra_body={"reasoning": {"effort": "low"},
+            **({"provider": {"ignore": ignore_providers}} if ignore_providers else {})},
         )  # fmt: skip
         for task, seed, repeat in jobs:
             server = sidecar = None
@@ -231,8 +234,12 @@ def main(
     repeats: int = 3,
     shards: int = 8,
     record: bool = True,
+    only: str = "",
+    ignore_providers: str = "",
     out: str = str(Path.home() / "Documents/projects/mc-runs"),
 ) -> None:
+    """`only` plays just the listed task:seed:repeat episodes; `ignore_providers` names OpenRouter providers to skip
+    (one that cannot parse gpt-oss tool calls, say)."""
     sys.path.insert(0, str(_local))
     from agent.evaluate import summarize  # noqa: PLC0415 - the local side imports the repo's code by path
     from agent.loop import EpisodeResult  # noqa: PLC0415
@@ -244,8 +251,12 @@ def main(
         for task in tasks.split(",")
         for seed in range(TEST_SEED_OFFSET, TEST_SEED_OFFSET + seeds)
     ]
+    if only:
+        jobs = [(task, int(seed), int(repeat)) for task, seed, repeat in (spec.split(":") for spec in only.split(","))]
+    skipped = [name for name in ignore_providers.split(",") if name]
     parts = [jobs[index::shards] for index in range(shards) if jobs[index::shards]]
-    rows = [row for part in play_shard.starmap((run, part, model, llm_url, record) for part in parts) for row in part]
+    calls = ((run, part, model, llm_url, record, skipped) for part in parts)
+    rows = [row for part in play_shard.starmap(calls) for row in part]
     played = [row for row in rows if "score" in row]
     results = [
         EpisodeResult(row["episode_id"], row["task"], row["seed"], row["turns"], row["done"], row["score"])
