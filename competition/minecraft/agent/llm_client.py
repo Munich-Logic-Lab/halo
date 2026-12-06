@@ -8,7 +8,7 @@ import time
 import urllib.error
 import urllib.request
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 DEFAULT_STOP_TOKENS = ("<|call|>",)
 RETRYABLE_HTTP_CODES = frozenset({408, 429, 500, 502, 503, 504})
@@ -40,6 +40,18 @@ class LLMClientBase(ABC):
     @abstractmethod
     def chat(self, messages: list[dict], tools: list[dict]) -> LLMReply:
         """Send chat messages and OpenAI-format tool schemas, returning the next assistant reply."""
+
+
+def resolve_tool_name(raw: str, declared: list[str]) -> str:
+    """Map a returned tool name to the declared tool it names, as Halo's gpt-oss tool parser does in training.
+
+    A gpt-oss server can glue the harmony channel or constraint word onto the name (`mine<|channel|>commentary`,
+    `craftjson`); the real tool is the longest declared name the raw name starts with. A name that starts with no
+    declared tool is returned unchanged, for the game to reject."""
+    if raw in declared:
+        return raw
+    prefixes = [name for name in declared if raw.startswith(name)]
+    return max(prefixes, key=len) if prefixes else raw
 
 
 def _parse_tool_calls(raw_calls: list[dict] | None) -> list[ToolCall]:
@@ -117,7 +129,10 @@ class OpenAIChatClient(LLMClientBase):
         if self.stop:
             body["stop"] = list(self.stop)
         payload = self._post("/chat/completions", body)
-        return _parse_completion(payload)
+        reply = _parse_completion(payload)
+        declared = [tool["function"]["name"] for tool in tools]
+        calls = [replace(call, name=resolve_tool_name(call.name, declared)) for call in reply.tool_calls]
+        return replace(reply, tool_calls=calls)
 
     def _post(self, path: str, body: dict) -> dict:
         data = json.dumps(body).encode()

@@ -8,7 +8,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from agent.llm_client import LLMClientBase, LLMReply, OpenAIChatClient, ToolCall
+from agent.llm_client import LLMClientBase, LLMReply, OpenAIChatClient, ToolCall, resolve_tool_name
 from agent.loop import NO_TOOL_NUDGE, AgentConfig, compact_messages, run_episode
 from deploy.verify_vllm import verify_tool_calling
 from mcgame.backends.fake import FakeBackend
@@ -246,3 +246,12 @@ class TestAgentLoop(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ToolNameResolutionTests(unittest.TestCase):
+    def test_glued_channel_words_resolve_to_the_declared_tool(self):
+        declared = ["mine", "craft", "drop", "done"]
+        self.assertEqual(resolve_tool_name("mine<|channel|>commentary", declared), "mine")
+        self.assertEqual(resolve_tool_name("craftjson", declared), "craft")
+        self.assertEqual(resolve_tool_name("craft", declared), "craft")
+        self.assertEqual(resolve_tool_name("teleport", declared), "teleport")
