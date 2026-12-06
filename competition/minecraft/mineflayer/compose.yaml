@@ -10,6 +10,7 @@ name: halo-mc
 services:
   world:
     image: itzg/minecraft-server:java21
+    restart: unless-stopped
     deploy:
       replicas: ${WORLDS:-1}
     environment:
@@ -42,6 +43,7 @@ services:
   sidecar:
     build: .
     image: halo-mc-sidecar
+    restart: unless-stopped
     depends_on:
       world:
         condition: service_healthy
@@ -49,6 +51,8 @@ services:
       - "${SIDECAR_PORT:-8780}:8780"
       - "3100-3107:3100-3107" # live viewers; the overview page at the sidecar port frames them
     environment:
+      # Eight bots and viewers OOM the default ~4 GB V8 heap after about 90 minutes.
+      NODE_OPTIONS: --max-old-space-size=8192
       VIEWER_PORT_BASE: ${VIEWER_PORT_BASE:-3100}
       VIEWER_PORTS: 8
       RCON_PASSWORD: ${RCON_PASSWORD:?set RCON_PASSWORD}

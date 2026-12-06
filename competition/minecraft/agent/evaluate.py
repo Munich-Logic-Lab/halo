@@ -13,11 +13,12 @@ import argparse
 import json
 import logging
 import os
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from halo_env.build_dataset import TEST_SEED_OFFSET
-from mcgame.client import GameClient
+from mcgame.client import GameClient, GameServiceError
 
 from agent.llm_client import DEFAULT_STOP_TOKENS, OpenAIChatClient
 from agent.loop import AgentConfig, EpisodeResult, run_episode
@@ -95,9 +96,21 @@ def main() -> None:
             stop=DEFAULT_STOP_TOKENS if args.stop_call else (),
             extra_body={"seed": repeat, "reasoning": {"effort": args.reasoning_effort}},
         )
-        result = run_episode(
-            game, client, AgentConfig(task=task, seed=seed, model=args.model), log_dir=args.out / "logs" / f"r{repeat}"
-        )
+        for attempt in range(2):
+            try:
+                result = run_episode(
+                    game,
+                    client,
+                    AgentConfig(task=task, seed=seed, model=args.model),
+                    log_dir=args.out / "logs" / f"r{repeat}",
+                )
+                break
+            except GameServiceError as error:
+                # The sidecar can drop under load; a failed batch costs hours, a retry costs one episode.
+                if attempt == 1:
+                    raise
+                logger.warning("%s seed %d r%d: game error (%s); retrying the episode once", task, seed, repeat, error)
+                time.sleep(20)
         logger.info(
             "r%d %s seed %d: objective %.2f%s, %d turns",
             repeat, task, seed, result.score["objective"], " solved" if result.score["root_reached"] else "",
