@@ -34,8 +34,11 @@ class MineflayerBackend(BackendBase):
     def reset(self, episodes: list[EpisodeStart]) -> list[Observation]:
         def start(episode: EpisodeStart) -> Observation:
             task = episode.task
-            body = {"episode_id": episode.episode_id, "seed": episode.seed,
-                    "task": {"id": task.id, "dimension": task.dimension, "kit": task.kit, "armor": task.armor}}
+            body = {
+                "episode_id": episode.episode_id,
+                "seed": episode.seed,
+                "task": {"id": task.id, "dimension": task.dimension, "kit": task.kit, "armor": task.armor},
+            }
             return Observation.from_dict(self._request("POST", "/episodes", body, _START_TIMEOUT_S))
 
         return list(self._pool.map(start, episodes))
@@ -64,8 +67,9 @@ class MineflayerBackend(BackendBase):
 
     def _request(self, method: str, path: str, body: dict | None, budget: float) -> dict:
         data = json.dumps(body).encode() if body is not None else None
-        request = urllib.request.Request(self.url + path, data=data, method=method,
-                                         headers={"Content-Type": "application/json"})
+        request = urllib.request.Request(
+            self.url + path, data=data, method=method, headers={"Content-Type": "application/json"}
+        )
         try:
             with urllib.request.urlopen(request, timeout=budget + _HTTP_SLACK_S) as response:
                 return json.loads(response.read())

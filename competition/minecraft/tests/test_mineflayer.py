@@ -9,6 +9,7 @@ plays several minutes of real Minecraft.
 """
 
 import json
+import logging
 import os
 import threading
 import unittest
@@ -21,6 +22,8 @@ from mcgame.backends.mineflayer import MineflayerBackend, MineflayerError
 from mcgame.observation import Observation
 from mcgame.service import GameService
 from mcgame.tasks import get_task
+
+logger = logging.getLogger(__name__)
 
 SIDECAR_URL = os.environ.get("MINEFLAYER_URL", "http://127.0.0.1:8780")
 
@@ -90,18 +93,27 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(observation, Observation.from_dict(_OBSERVATION))
         method, path, body = _StubSidecar.requests[0]
         self.assertEqual((method, path), ("POST", "/episodes"))
-        self.assertEqual(body, {"episode_id": "e1", "seed": 7, "task": {
-            "id": "into_the_nether", "dimension": "overworld", "kit": task.kit, "armor": task.armor}})
+        self.assertEqual(
+            body,
+            {
+                "episode_id": "e1",
+                "seed": 7,
+                "task": {"id": "into_the_nether", "dimension": "overworld", "kit": task.kit, "armor": task.armor},
+            },
+        )
 
     def test_step_runs_a_batch_with_each_actions_budget(self):
-        moves = [("e1", parse_action("mine", {"block": "Oak Log", "count": 3})),
-                 ("e2", parse_action("wait", {"seconds": 300})),
-                 ("e3", parse_action("smelt", {"item": "iron_ingot", "count": 12}))]
+        moves = [
+            ("e1", parse_action("mine", {"block": "Oak Log", "count": 3})),
+            ("e2", parse_action("wait", {"seconds": 300})),
+            ("e3", parse_action("smelt", {"item": "iron_ingot", "count": 12})),
+        ]
         observations = self.backend.step(moves)
         self.assertEqual(len(observations), 3)
         sent = {path: body for _, path, body in _StubSidecar.requests}
-        self.assertEqual(sent["/episodes/e1/act"], {"action": "mine", "args": {"block": "oak_log", "count": 3},
-                                                    "timeout_s": 90})
+        self.assertEqual(
+            sent["/episodes/e1/act"], {"action": "mine", "args": {"block": "oak_log", "count": 3}, "timeout_s": 90}
+        )
         self.assertEqual(sent["/episodes/e2/act"]["timeout_s"], 315)
         self.assertEqual(sent["/episodes/e3/act"]["timeout_s"], 150)
 
@@ -166,11 +178,13 @@ class LiveTests(unittest.TestCase):
 
     def test_mistakes_fail_with_a_reason(self):
         episode_id = (self._start("iron_age", 5), self.ids[0])[1]
-        cases = [("mine", {"block": "unobtainium"}, "not a block"),
-                 ("craft", {"item": "iron_pickaxe"}, "missing"),
-                 ("smelt", {"item": "iron_ingot"}, "needs one of"),
-                 ("equip", {"item": "diamond_sword"}, "no diamond_sword"),
-                 ("eat", {}, "not hungry")]
+        cases = [
+            ("mine", {"block": "unobtainium"}, "not a block"),
+            ("craft", {"item": "iron_pickaxe"}, "missing"),
+            ("smelt", {"item": "iron_ingot"}, "needs one of"),
+            ("equip", {"item": "diamond_sword"}, "no diamond_sword"),
+            ("eat", {}, "not hungry"),
+        ]
         for tool, args, reason in cases:
             (observation,) = self.backend.step([(episode_id, parse_action(tool, args))])
             self.assertFalse(observation.result.ok, tool)
@@ -209,7 +223,7 @@ def iron_age_script(service: GameService, episode_id: str, first: dict) -> dict:
     def act(tool: str, **args) -> dict:
         nonlocal reply
         (reply,) = service.step([{"episode_id": episode_id, "tool": tool, "args": args}])
-        print(f"  {tool} {args}: {reply['observation']['result']['message']}", flush=True)
+        logger.warning("  %s %s: %s", tool, args, reply["observation"]["result"]["message"])
         if reply["observation"]["result"]["message"].startswith("died"):
             raise _Died(reply["observation"]["result"]["message"])
         return reply["observation"]["result"]
@@ -258,12 +272,14 @@ def iron_age_script(service: GameService, episode_id: str, first: dict) -> dict:
         except _Died:
             if attempt == 1:
                 raise
-            print("  died; starting over from nothing", flush=True)
+            logger.warning("  died; starting over from nothing")
     raise AssertionError("unreachable")
 
 
-@unittest.skipUnless(os.environ.get("MINEFLAYER_SCRIPTED") == "1" and _sidecar_up(),
-                     "set MINEFLAYER_SCRIPTED=1 with the Mineflayer stack running")
+@unittest.skipUnless(
+    os.environ.get("MINEFLAYER_SCRIPTED") == "1" and _sidecar_up(),
+    "set MINEFLAYER_SCRIPTED=1 with the Mineflayer stack running",
+)
 class ScriptedIronAgeTests(unittest.TestCase):
     def test_scripted_iron_age_reaches_every_milestone(self):
         service = GameService(MineflayerBackend(url=SIDECAR_URL))
@@ -272,12 +288,14 @@ class ScriptedIronAgeTests(unittest.TestCase):
             last = iron_age_script(service, first["episode_id"], first)
         finally:
             (score,) = service.close([first["episode_id"]])
-        print(json.dumps(score), flush=True)
+        logger.warning(json.dumps(score))
         self.assertTrue(last["done"])
         self.assertTrue(score["root_reached"])
         self.assertEqual(score["objective"], 1.0)
-        self.assertEqual(sorted(score["milestones_reached"]),
-                         sorted(["wooden_pickaxe", "stone_pickaxe", "iron_ingots", "iron_pickaxe"]))
+        self.assertEqual(
+            sorted(score["milestones_reached"]),
+            sorted(["wooden_pickaxe", "stone_pickaxe", "iron_ingots", "iron_pickaxe"]),
+        )
 
 
 if __name__ == "__main__":
