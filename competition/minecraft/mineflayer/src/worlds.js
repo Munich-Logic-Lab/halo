@@ -85,6 +85,10 @@ function buildWorlds (env) {
   const password = env.RCON_PASSWORD
   if (!password) throw new Error('RCON_PASSWORD is not set; it must match the servers\' RCON password')
   const slots = Number(env.BOTS_PER_WORLD || 1)
+  if (slots > 1 && env.FREEZE_BETWEEN_ACTIONS !== 'false') {
+    throw new Error('BOTS_PER_WORLD > 1 needs FREEZE_BETWEEN_ACTIONS=false: freezing a world between one bot\'s ' +
+      'actions would stop every other bot in it')
+  }
   let specs
   if (env.MC_WORLDS) {
     specs = env.MC_WORLDS.split(',').map(spec => spec.trim().split(':'))

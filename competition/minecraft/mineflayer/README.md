@@ -36,6 +36,7 @@ python3 -m mcgame.server --backend mineflayer --option url=http://other-host:878
 |---|---|---|---|
 | `WORLDS` | compose env | 1 | Paper servers, each its own world |
 | `BOTS_PER_WORLD` | compose env | 1 | Episodes one world runs at once, each with a different seed |
+| `FREEZE_BETWEEN_ACTIONS` | compose env | `true` | The world runs only during actions (`/tick freeze`); needs one bot per world |
 | `WORLD_MEMORY` | compose env | 2G | Java heap of each server |
 | `WORLD_SEED` | compose env | `halo` | World seed shared by every world |
 | `SIDECAR_PORT` | compose env | 8780 | Host port of the sidecar |
@@ -51,7 +52,9 @@ starts on the same spot, so a world holds one live episode per seed, and one in 
 - **Start.** A new bot (a new offline player, so an empty inventory) joins the least busy world. The seed picks a
   column on a grid 4096 blocks apart; the sidecar looks down that column and a fixed spiral around it for the
   first dry place to stand, and tries the seed's next column over open ocean. The same seed always starts at
-  the same spot, in the overworld, at the world's current time.
+  the same spot, in the overworld, at the world's current time. The world is then frozen (`/tick freeze`) and
+  runs only while an action runs, so nothing happens while the model thinks; `game_time` counts the game
+  seconds that passed.
 - **Actions.** Each of the eleven world actions runs to completion or fails with a reason, inside its budget. A
   timeout or a death is a failed result. An action stops early, as `interrupted: <what happened>`, when the bot
   takes damage (in a fight, only when health falls to 6), its air falls below 10, lava appears within 3 blocks,

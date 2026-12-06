@@ -70,6 +70,7 @@ Rules for a backend:
 | `result` | `ok` and a one-line `message` about the last action |
 | `position`, `dimension`, `time_of_day` | Integer block position, dimension, `day` or `night` |
 | `health`, `food`, `air` | 0 to 20; `air` drops only under water |
+| `game_time` | Game seconds since the episode began. A backend runs the world only while an action runs, so the model's thinking never passes in the game |
 | `held`, `armor` | Item in hand, and slot to item for armor |
 | `inventory` | Item to count |
 | `nearby_blocks` | Block to distance of its nearest instance within the backend's scan radius. Report the blocks that matter for progress (logs, ores, stone, water, lava, obsidian, portals, chests, spawners), not every block |
@@ -110,7 +111,9 @@ is capped at 64 goals and 6 levels.
 ## Tasks and reward
 
 `mcgame/tasks.py` defines the tasks. Every episode starts as a new player does: in the overworld at the seed's
-spawn, with nothing, at whatever time the world is at. Tasks differ only in their root goal and turn budget:
+spawn, with nothing, at whatever time the world is at. Tasks differ only in their root goal and their budget of
+game time (5 minutes for `wood_age` up to 4 hours for `beat_the_game`); a turn cap well above that bounds an
+episode's tokens. The tasks are
 `wood_age`, `stone_age`, `smelting`, `iron_age`, `into_the_nether`, `blaze_hunt`, `pearl_hunt`, `find_the_end`
 and `beat_the_game`, which ends with the dragon dead. A start can be unlucky (no tree in sight, nightfall); over
 many seeds that averages out, and a human faces it too.
@@ -138,5 +141,6 @@ and are batched.
 
 `action_valid` is false when the call never reached the game (unknown tool, bad argument, a goal action the tree
 refuses); the Halo environment books that as a tool error. `score` is the running score, the same as `/v1/score`.
-An episode is `done` when the root check holds or `max_turns` is used up. A step on a done or unknown
+An episode is `done` when the root check holds, its game time reaches the task's budget, or the turn cap is
+reached. A step on a done or unknown
 episode returns 404. A batch names each episode at most once.

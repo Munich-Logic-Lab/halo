@@ -55,4 +55,5 @@ services:
       MC_WORLD_COUNT: ${WORLDS:-1}
       MC_WORLD_HOST: "halo-mc-world-{i}"
       BOTS_PER_WORLD: ${BOTS_PER_WORLD:-1}
+      FREEZE_BETWEEN_ACTIONS: ${FREEZE_BETWEEN_ACTIONS:-true}
       MC_VERSION: "1.21.4"

@@ -35,6 +35,7 @@ _OBSERVATION = {
     "health": 20,
     "food": 20,
     "air": 20,
+    "game_time": 0.0,
     "held": None,
     "armor": {},
     "inventory": {},

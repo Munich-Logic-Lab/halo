@@ -6,8 +6,9 @@ cd competition/minecraft && python3 -m unittest discover -s tests
 import threading
 import unittest
 
-from mcgame.actions import ActionError, parse_action
+from mcgame.actions import WORLD_ACTIONS, ActionError, parse_action
 from mcgame.backend import build_backend
+from mcgame.backends import fake as fake_backend
 from mcgame.backends import register_builtin_backends
 from mcgame.checks import is_satisfied, validate_check
 from mcgame.client import GameClient, GameServiceError
@@ -64,6 +65,7 @@ def _observation(**changes) -> Observation:
         "health": 20.0,
         "food": 20,
         "air": 20,
+        "game_time": 0.0,
         "held": None,
     }
     return Observation(**{**base, **changes})
@@ -246,6 +248,21 @@ class GameOverHttpTests(unittest.TestCase):
         act("explore", {"direction": "north"})
         self.assertIn("no furnace", act("smelt", {"item": "iron_ingot"})["text"])
         self.client.close([episode])
+
+    def test_game_time_budget_ends_the_episode(self):
+        (first,) = self.client.reset([{"task": "wood_age", "seed": 5}])
+        episode = first["episode_id"]
+        self.assertIn("time used 0:00 of 5:00", first["text"])
+        (reply,) = self.client.step([{"episode_id": episode, "tool": "wait", "args": {"seconds": 200}}])
+        self.assertIn("time used 3:20 of 5:00", reply["text"])
+        self.assertFalse(reply["done"])
+        (reply,) = self.client.step([{"episode_id": episode, "tool": "wait", "args": {"seconds": 100}}])
+        self.assertTrue(reply["done"])
+        self.assertEqual(reply["turns"], 2)
+        self.client.close([episode])
+
+    def test_every_world_action_costs_game_time_in_the_fake(self):
+        self.assertEqual(set(fake_backend.ACTION_SECONDS), WORLD_ACTIONS)
 
     def test_rendering_stays_short(self):
         (first,) = self.client.reset([{"task": "beat_the_game", "seed": 0}])

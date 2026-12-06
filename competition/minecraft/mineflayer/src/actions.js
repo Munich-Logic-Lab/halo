@@ -63,6 +63,25 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 const fmt = v => `${Math.floor(v.x)} ${Math.floor(v.y)} ${Math.floor(v.z)}`
 const describe = items => Object.entries(items).map(([name, count]) => `${name} ${count}`).join(', ')
 
+// What the recipes closest to ready lack, with every alternative named: recipes that differ only in one
+// interchangeable ingredient (cobblestone, cobbled_deepslate or blackstone) read as one line, not one arbitrary pick.
+function describeClosest (missingByRecipe) {
+  const total = missing => Object.values(missing).reduce((sum, n) => sum + n, 0)
+  const fewest = Math.min(...missingByRecipe.map(total))
+  const closest = missingByRecipe.filter(missing => total(missing) === fewest)
+  const shared = Object.entries(closest[0]).filter(([name, n]) => closest.every(missing => missing[name] === n))
+  const rest = closest.map(missing => Object.entries(missing).filter(([name]) => !shared.some(([s]) => s === name)))
+  const parts = shared.map(([name, n]) => `${name} ${n}`)
+  if (rest.every(entries => entries.length === 1 && entries[0][1] === rest[0][0]?.[1])) {
+    const names = [...new Set(rest.map(entries => entries[0][0]))]
+    const choice = names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names.at(-1)}` : names[0]
+    parts.push(`${rest[0][0][1]} of ${choice}`)
+  } else if (rest.some(entries => entries.length)) {
+    parts.push(rest[0].map(([name, n]) => `${name} ${n}`).join(', '))
+  }
+  return parts.join(', ')
+}
+
 function itemCount (bot, name) {
   return bot.inventory.items().filter(item => item.name === name).reduce((sum, item) => sum + item.count, 0)
     + (bot.inventory.slots[45] && bot.inventory.slots[45].name === name ? bot.inventory.slots[45].count : 0)
@@ -260,12 +279,8 @@ async function craft (episode, { item, count }) {
   const times = Math.ceil(count / all[0].result.count)
   const ready = all.filter(recipe => !Object.keys(missingFor(bot, recipe, times)).length)
   if (!ready.length) {
-    // Fewest items missing; on a tie (nothing held, every wood type alike) the recipe with oak, the common wood.
-    const total = missing => Object.values(missing).reduce((sum, n) => sum + n, 0)
-    const rank = missing => total(missing) * 2 + (Object.keys(missing).every(name => !/_planks$|_log$/.test(name) ||
-      name.startsWith('oak_')) ? 0 : 1)
-    const closest = all.map(recipe => missingFor(bot, recipe, times)).sort((a, b) => rank(a) - rank(b))[0]
-    throw new ModelError(`missing ${describe(closest)} to craft ${count} ${item}`)
+    throw new ModelError(`missing ${describeClosest(all.map(recipe => missingFor(bot, recipe, times)))} to craft ` +
+      `${count} ${item}`)
   }
   const recipe = ready.find(r => !r.requiresTable) || ready[0]
   const table = recipe.requiresTable ? await station(episode, 'crafting_table') : null

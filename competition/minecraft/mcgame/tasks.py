@@ -2,7 +2,8 @@
 
 Every episode starts as a new player does: in the overworld at the seed's spawn, with nothing, at whatever time the
 world is at. Tasks differ only in their root goal, a point on one tree that ends with the Ender Dragon dead, and in
-their turn budget. Milestones are authored here and are the only thing the reward counts: the subgoals the model
+their budget of game time: the world runs only while an action runs, so the budget measures play, not the model's
+thinking. A turn cap bounds an episode's length in tokens and is set well above what the time budget allows. Milestones are authored here and are the only thing the reward counts: the subgoals the model
 plans for itself earn nothing, so it cannot farm reward with easy goals of its own.
 
 Milestone checks read `stats`, which only grow, so an item that is spent later (a crafting table placed,
@@ -32,7 +33,8 @@ class Task:
     goal: str  # the root goal's text, as the model reads it
     check: Check  # the root goal's check; when it holds the episode ends with full reward
     milestones: tuple[Milestone, ...]
-    max_turns: int
+    time_budget_s: float  # game seconds; the episode ends once they are used
+    max_turns: int  # a safety bound on tokens per episode, not the task's limit
 
     def __post_init__(self) -> None:
         validate_check(self.check)
@@ -40,6 +42,8 @@ class Task:
             validate_check(milestone.check)
             if milestone.weight <= 0:
                 raise ValueError(f"task {self.id}: milestone {milestone.name} needs a positive weight")
+        if self.time_budget_s <= 0 or self.max_turns < 1:
+            raise ValueError(f"task {self.id}: needs a positive time budget and turn cap")
 
 
 def _got(item: str, count: int = 1) -> Check:
@@ -86,6 +90,10 @@ def _until(name: str) -> tuple[Milestone, ...]:
     return _TREE[: names.index(name) + 1]
 
 
+def _minutes(minutes: float) -> float:
+    return minutes * 60
+
+
 def _named(*names: str) -> tuple[Milestone, ...]:
     by_name = {milestone.name: milestone for milestone in _TREE}
     return tuple(by_name[name] for name in names)
@@ -94,27 +102,36 @@ def _named(*names: str) -> tuple[Milestone, ...]:
 TASKS = {
     task.id: task
     for task in (
-        Task("wood_age", "Craft a wooden pickaxe.", _got("wooden_pickaxe"), _until("wooden_pickaxe"), max_turns=30),
-        Task("stone_age", "Craft a stone pickaxe.", _got("stone_pickaxe"), _until("stone_pickaxe"), max_turns=40),
-        Task("smelting", "Smelt 3 iron ingots.", _got("iron_ingot", 3), _until("iron_ingots"), max_turns=60),
-        Task("iron_age", "Craft an iron pickaxe.", _got("iron_pickaxe"), _until("iron_pickaxe"), max_turns=80),
+        Task("wood_age", "Craft a wooden pickaxe.", _got("wooden_pickaxe"), _until("wooden_pickaxe"), _minutes(5), 60),
+        Task("stone_age", "Craft a stone pickaxe.", _got("stone_pickaxe"), _until("stone_pickaxe"), _minutes(10), 80),
+        Task("smelting", "Smelt 3 iron ingots.", _got("iron_ingot", 3), _until("iron_ingots"), _minutes(20), 120),
+        Task("iron_age", "Craft an iron pickaxe.", _got("iron_pickaxe"), _until("iron_pickaxe"), _minutes(30), 160),
         Task(
             "into_the_nether",
             "Build a nether portal and enter the Nether.",
             _entered("nether"),
             _until("nether"),
-            max_turns=150,
+            _minutes(60),
+            300,
         ),
-        Task("blaze_hunt", "Collect 6 blaze rods.", _got("blaze_rod", 6), _until("blaze_rods"), max_turns=200),
+        Task("blaze_hunt", "Collect 6 blaze rods.", _got("blaze_rod", 6), _until("blaze_rods"), _minutes(90), 400),
         Task(
             "pearl_hunt",
             "Collect 12 ender pearls.",
             _got("ender_pearl", 12),
             _named("logs", "planks", "sticks", "wooden_pickaxe", "cobblestone", "stone_pickaxe", "ender_pearls"),
-            max_turns=200,
+            _minutes(90),
+            400,
         ),
-        Task("find_the_end", "Find the stronghold and enter the End.", _entered("end"), _until("end"), max_turns=400),
-        Task("beat_the_game", "Kill the Ender Dragon.", _DRAGON_DEAD, _TREE, max_turns=500),
+        Task(
+            "find_the_end",
+            "Find the stronghold and enter the End.",
+            _entered("end"),
+            _until("end"),
+            _minutes(150),
+            800,
+        ),
+        Task("beat_the_game", "Kill the Ender Dragon.", _DRAGON_DEAD, _TREE, _minutes(240), 1000),
     )
 }
 

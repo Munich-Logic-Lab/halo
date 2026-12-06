@@ -62,6 +62,21 @@ _RECIPES = {
 _SMELTING = {"iron_ingot": "raw_iron"}
 _FUELS = ("coal", "oak_planks", "oak_log")
 _STATIONS = ("crafting_table", "furnace")
+# Game seconds an action takes, a rough match for the real game: walking about 4.3 blocks a second, a block a
+# few seconds to reach and break, a furnace 10 s an item.
+ACTION_SECONDS = {
+    "goto": lambda args: 20.0,
+    "explore": lambda args: args.get("distance", 64) / 4.3,
+    "mine": lambda args: 6.0 * args.get("count", 1),
+    "craft": lambda args: 2.0,
+    "smelt": lambda args: 10.0 * args.get("count", 1),
+    "place": lambda args: 1.0,
+    "use": lambda args: 2.0,
+    "equip": lambda args: 0.5,
+    "attack": lambda args: 8.0 * args.get("count", 1),
+    "eat": lambda args: 2.0,
+    "wait": lambda args: float(args["seconds"]),
+}
 _FOODS = {"bread": 5, "cooked_beef": 8, "rotten_flesh": 2}
 _SWORDS = ("diamond_sword", "iron_sword")
 
@@ -77,6 +92,7 @@ class _World:
     health: float = 20.0
     food: int = 20
     actions: int = 0
+    game_time: float = 0.0
     night: bool = False
     stations: set[str] = field(default_factory=set)  # crafting_table / furnace placed within reach
 
@@ -120,6 +136,7 @@ class FakeBackend(BackendBase):
             with self._lock:
                 world = self._worlds[episode_id]
             result = getattr(self, f"_do_{action.name}")(world, **action.args)
+            world.game_time += ACTION_SECONDS[action.name](action.args)
             self._tick(world)
             observations.append(self._observe(world, result))
         return observations
@@ -285,6 +302,7 @@ class FakeBackend(BackendBase):
             health=world.health,
             food=world.food,
             air=20,
+            game_time=world.game_time,
             held=world.held,
             armor=dict(world.armor),
             inventory=dict(world.inventory),

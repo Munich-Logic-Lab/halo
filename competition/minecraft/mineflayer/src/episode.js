@@ -25,6 +25,9 @@ const LOW_AIR = 10
 const MOB_ALERT_RADIUS = 8
 const LAVA_ALERT_RADIUS = 3
 const FIGHT_LOW_HEALTH = 6
+// The world runs only while an action runs, so the model's thinking time never passes in the game. A frozen
+// world stops every bot in it, so freezing needs one bot per world (worlds.js refuses more).
+const FREEZE_BETWEEN_ACTIONS = process.env.FREEZE_BETWEEN_ACTIONS !== 'false'
 // Offsets around a start column, tried in order: the column, then rings 3 blocks apart out to 15.
 const SPIRAL = [[0, 0]]
 for (let r = 3; r <= 15; r += 3) {
@@ -90,6 +93,8 @@ class Episode {
     this.bot = null
     this.viewerPort = null
     this.lastAction = null // one line for the overview page
+    this.reportedDeaths = 0 // deaths some action result has told the model about
+    this.startAge = 0 // world age in ticks when the episode began
   }
 
   async start () {
@@ -127,6 +132,8 @@ class Episode {
     await this.placeAtStart()
     this.syncStats()
     this.markDimension()
+    this.startAge = Number(bot.time.age)
+    if (FREEZE_BETWEEN_ACTIONS) await this.world.command('tick freeze')
   }
 
   // Puts the bot on the first dry spot of a fixed search around the seed's column, so a seed always starts in
@@ -225,7 +232,13 @@ class Episode {
     if (this.ended) throw new Error(`bot ${this.username} is gone: ${this.endReason}`)
     const action = ACTIONS[name]
     if (!action) return this.observe(false, `this backend has no action ${name}`)
+    // A death while the model was thinking: no action was running to report it, so this one does.
+    const diedBetween = this.deaths > this.reportedDeaths
+      ? `you died since your last action (${this.lastChat || 'no death message'}); respawned with an empty inventory. `
+      : ''
+    this.reportedDeaths = this.deaths
     const deathsBefore = this.deaths
+    if (FREEZE_BETWEEN_ACTIONS) await this.world.command('tick unfreeze')
     let timer
     const timeout = new Promise(resolve => {
       timer = setTimeout(() => resolve({ ok: false, message: `${name} timed out after ${timeoutS}s` }), timeoutS * 1000)
@@ -240,6 +253,7 @@ class Episode {
     alarm.stop()
     clearTimeout(timer)
     this.stopEverything()
+    if (FREEZE_BETWEEN_ACTIONS) await this.world.command('tick freeze')
     if (this.ended) throw new Error(`bot ${this.username} is gone: ${this.endReason}`)
     if (this.deaths > deathsBefore) {
       await sleep(1000) // let the respawn and the death message arrive
@@ -247,6 +261,8 @@ class Episode {
       result.message = `died (${this.lastChat || 'no death message'}); respawned with an empty inventory`
     }
     if (name === 'attack') await this.refreshKills([args.target])
+    this.reportedDeaths = this.deaths
+    result.message = diedBetween + result.message
     this.lastAction = `${name} ${JSON.stringify(args)} -> ${result.ok ? 'ok' : 'failed'}: ${result.message}`
     return this.observe(result.ok, result.message)
   }
@@ -340,6 +356,7 @@ class Episode {
       health: Math.round(bot.health * 10) / 10,
       food: Math.round(bot.food),
       air: bot.oxygenLevel ?? 20,
+      game_time: Math.max(0, (Number(bot.time.age) - this.startAge) / 20),
       held: bot.heldItem ? bot.heldItem.name : null,
       armor,
       inventory,

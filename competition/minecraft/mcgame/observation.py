@@ -41,6 +41,7 @@ class Observation:
     health: float  # 0..20
     food: int  # 0..20
     air: int  # 0..20; below 20 only under water
+    game_time: float  # game seconds since the episode began; the world stands still between actions
     held: str | None
     armor: dict[str, str] = field(default_factory=dict)  # slot -> item
     inventory: dict[str, int] = field(default_factory=dict)
@@ -62,8 +63,14 @@ class Observation:
         return cls(**data)
 
 
-def render_observation(observation: Observation) -> str:
-    """Render the observation as the compact, fixed-order text block the model reads."""
+def clock(seconds: float) -> str:
+    """Game seconds as m:ss."""
+    return f"{int(seconds) // 60}:{int(seconds) % 60:02d}"
+
+
+def render_observation(observation: Observation, time_budget_s: float | None = None) -> str:
+    """Render the observation as the compact, fixed-order text block the model reads; with a budget, the time line
+    says how much of it is used."""
     x, y, z = observation.position
     status = "ok" if observation.result.ok else "failed"
     lines = [
@@ -71,6 +78,7 @@ def render_observation(observation: Observation) -> str:
         f"at {x} {y} {z} in {observation.dimension}"
         + (f" ({observation.biome})" if observation.biome else "")
         + f", {observation.time_of_day}",
+        f"time used {clock(observation.game_time)}" + (f" of {clock(time_budget_s)}" if time_budget_s else ""),
         f"health {observation.health:g}/20, food {observation.food}/20"
         + (f", air {observation.air}/20" if observation.air < 20 else "")
         + f", holding {observation.held or 'nothing'}",

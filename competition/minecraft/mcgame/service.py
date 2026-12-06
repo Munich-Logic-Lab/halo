@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from mcgame.actions import TOOL_SCHEMAS, Action, ActionError, parse_action
 from mcgame.backend import BackendBase, EpisodeStart
 from mcgame.goals import GoalError, GoalTree
-from mcgame.observation import ActionResult, Observation, render_observation
+from mcgame.observation import ActionResult, Observation, clock, render_observation
 from mcgame.scoring import EpisodeScore
 from mcgame.tasks import Task, get_task
 
@@ -82,7 +82,8 @@ class GameService:
                 {
                     "episode_id": episode.id,
                     "system_prompt": SYSTEM_PROMPT,
-                    "task_prompt": f"Task: {start.task.goal}\nYou have at most {start.task.max_turns} turns.",
+                    "task_prompt": f"Task: {start.task.goal}\nYou have {clock(start.task.time_budget_s)} of game time; "
+                    "the world only runs while an action runs.",
                     **self._reply(episode, []),
                 }
             )
@@ -124,7 +125,11 @@ class GameService:
                         notes[episode.id].append("milestones reached: " + ", ".join(reached))
             replies = []
             for episode in episodes:
-                episode.done = episode.score.root_reached or episode.turns >= episode.task.max_turns
+                episode.done = (
+                    episode.score.root_reached
+                    or episode.observation.game_time >= episode.task.time_budget_s
+                    or episode.turns >= episode.task.max_turns
+                )
                 replies.append(self._reply(episode, notes[episode.id]))
             return replies
         finally:
@@ -167,7 +172,14 @@ class GameService:
         episode.observation.result = ActionResult(ok=ok, message=message)
 
     def _reply(self, episode: _Episode, notes: list[str]) -> dict:
-        text = "\n".join([render_observation(episode.observation), *notes, "goals:", episode.tree.render()])
+        text = "\n".join(
+            [
+                render_observation(episode.observation, episode.task.time_budget_s),
+                *notes,
+                "goals:",
+                episode.tree.render(),
+            ]
+        )
         return {
             "episode_id": episode.id,
             "text": text,
