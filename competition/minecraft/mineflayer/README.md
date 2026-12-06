@@ -50,7 +50,8 @@ starts on the same spot, so a world holds one live episode per seed, and one in 
 
 - **Start.** A new bot (a new offline player, so a clean inventory) joins the least busy world. The seed picks a
   column on a grid 4096 blocks apart; the sidecar looks down that column and a fixed spiral around it for the
-  first dry place to stand, and tries the seed's next column over open ocean. The same seed always starts at the
+  first dry place to stand, and tries the seed's next column over open ocean or where no tree stands within 32
+  blocks. The same seed always starts at the
   same spot. Nether tasks start beside the fortress nearest the seed's column, end tasks on the main island.
   The kit comes from `/give` and armor from `/item replace`.
 - **Actions.** Each of the eleven world actions runs to completion or fails with a reason, inside its budget. A

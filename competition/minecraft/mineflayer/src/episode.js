@@ -21,6 +21,8 @@ const PATH_THINK_MS = 20000
 // Swimming costs this many blocks of walking, so paths go around water; at 1 they ran through it and drowned bots.
 const LIQUID_COST = 20
 const LOW_OXYGEN = 8 // of 20: below it the bot swims up for air
+// An overworld start needs a tree this close: a start on ice or open plains cannot be won from nothing.
+const TREE_RADIUS = 32
 const SEARCH_TOP = { overworld: 300, nether: 118, end: 120 } // the nether's search starts under its roof
 const END_START_X = 10 // beside the exit portal, inside the ring of obsidian pillars
 // Offsets around a start column, tried in order: the column, then rings 3 blocks apart out to 15.
@@ -139,6 +141,7 @@ class Episode {
     if (dimension === 'overworld') {
       for (let attempt = 0; !spot && attempt < START_ATTEMPTS; attempt++) {
         spot = await this.findStandingSpot('overworld', ...startColumn(this.seed, attempt))
+        if (spot && !this.treeNear(spot)) spot = null
       }
     } else if (dimension === 'nether') {
       // Nether tasks hunt in a fortress, so start beside the one nearest the seed's column.
@@ -155,6 +158,12 @@ class Episode {
     await this.teleport(dimension, spot.x + 0.5, spot.y, spot.z + 0.5)
     await this.world.command(`gamemode survival ${this.username}`)
     await this.bot.waitForChunksToLoad()
+  }
+
+  treeNear (spot) {
+    const registry = this.bot.registry
+    const logs = registry.blocksArray.filter(b => b.name.endsWith('_log') && !b.name.startsWith('stripped_'))
+    return Boolean(this.bot.findBlock({ point: spot, matching: logs.map(b => b.id), maxDistance: TREE_RADIUS }))
   }
 
   async teleport (dimension, x, y, z) {
