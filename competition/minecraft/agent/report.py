@@ -4,8 +4,8 @@
         --run gpt-oss-20b=/tmp/mc-baseline --run qwen3-4b=/tmp/mc-qwen --out /tmp/runs.html
 
 Each `--run label=dir` reads every `*.steps.jsonl` the agent wrote into `dir`. The page lists the episodes ranked by
-objective, marks the best one per task and label, and opens any episode as a turn-by-turn timeline; a `<stem>.mp4`
-next to a steps log is embedded as that episode's video. Standard library only.
+objective, marks the best one per task and label, and opens any episode as a turn-by-turn timeline. A video next to
+a steps log, named `<stem>.mp4` or `<episode_id>.mp4` (as agent.record writes it), is embedded. Standard library only.
 """
 
 import argparse
@@ -87,7 +87,10 @@ def load_episode(path: Path, label: str, page_dir: Path) -> dict | None:
     if not records:
         return None
     score = records[-1]["score"]
+    # The recorder names a video by episode id; a video named after the log's stem wins.
     video = path.with_name(path.name.removesuffix(".steps.jsonl") + ".mp4")
+    if not video.exists():
+        video = path.with_name(f"{records[0]['episode_id']}.mp4")
     return {
         "label": label,
         "task": records[0]["task"],
