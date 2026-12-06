@@ -5,12 +5,14 @@
 //   POST   /episodes                  {episode_id, seed, task: {id, dimension, kit, armor}} -> observation
 //   POST   /episodes/<id>/act         {action, args, timeout_s} -> observation
 //   DELETE /episodes/<id>             {closed: bool}
+//   GET    /                          the live overview page (viewer.js), polling GET /overview.json
 //
 // A model's mistake is a failed `result` in a 200 reply. 404 is an unknown episode, 503 no free bot slot, 500
 // the sidecar's own fault (a lost bot or server), each with {error}.
 
 const http = require('http')
 const { Episode } = require('./episode')
+const { attachViewer, detachViewer, overviewData, OVERVIEW_PAGE } = require('./viewer')
 const { buildWorlds } = require('./worlds')
 
 const PORT = Number(process.env.SIDECAR_PORT || 8780)
@@ -46,6 +48,7 @@ async function startEpisode ({ episode_id: id, seed, task }) {
     closeEpisode(id)
     throw error
   }
+  episode.viewerPort = attachViewer(episode)
   return episode.observe(true, `started task ${task.id}`)
 }
 
@@ -69,6 +72,7 @@ function closeEpisode (id) {
   const episode = episodes.get(id)
   if (!episode) return false
   episodes.delete(id)
+  detachViewer(episode)
   episode.close()
   episode.world.releaseSlot(episode.slot)
   return true
@@ -82,6 +86,7 @@ async function route (method, path, body) {
       worlds: worlds.map(w => ({ name: w.name, slots: w.slots, used: w.used.size }))
     }
   }
+  if (method === 'GET' && path === '/overview.json') return overviewData(episodes)
   if (method === 'POST' && path === '/episodes') return startEpisode(body)
   const match = /^\/episodes\/([^/]+)(\/act)?$/.exec(path)
   if (match && method === 'POST' && match[2]) {
@@ -108,6 +113,11 @@ function readBody (request) {
 }
 
 const server = http.createServer(async (request, response) => {
+  if (request.method === 'GET' && request.url === '/') {
+    response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+    response.end(OVERVIEW_PAGE)
+    return
+  }
   let status = 200
   let payload
   try {

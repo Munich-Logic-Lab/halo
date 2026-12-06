@@ -96,7 +96,8 @@ at dusk can lose the whole game to mobs.
 
 - Worlds are reused: an episode that replays a seed finds the terrain an earlier one changed (felled trees,
   mined ore). Different seeds start at least 4096 blocks apart and do not meet.
-- Time of day and weather are per world, shared by its bots.
+- Time of day and weather are per world, shared by its bots. An episode that starts alone in its world sets the
+  time to morning; one that joins a world with live episodes keeps that world's time.
 - `dragon_fight` kills the one dragon of a world's end; later episodes there find it dead. Start a fresh
   stack (`down -v`) between dragon fights.
 - `use ender_eye` with no position throws the eye and reports the direction it flew; with a portal frame

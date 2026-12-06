@@ -9,7 +9,7 @@ Endpoints (all POST bodies and replies are JSON):
     POST /v1/step   {"steps": [...]}     see GameService.step
     POST /v1/score  {"episode_ids": [...]}
     POST /v1/close  {"episode_ids": [...]}
-A bad request gets 400 and an unknown episode 404, each with {"error": message}.
+A bad request gets 400, an unknown episode 404 and a backend fault 500, each with {"error": message}.
 """
 
 import argparse
@@ -56,6 +56,11 @@ def build_handler(service: GameService) -> type[BaseHTTPRequestHandler]:
                 self._send(HTTPStatus.NOT_FOUND, {"error": error.args[0]})
             except (KeyError, TypeError, ValueError) as error:
                 self._send(HTTPStatus.BAD_REQUEST, {"error": f"{type(error).__name__}: {error}"})
+            except (
+                Exception
+            ) as error:  # a backend fault: answer it, so the caller sees why instead of a dropped socket
+                logger.exception("%s failed", self.path)
+                self._send(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": f"{type(error).__name__}: {error}"})
 
         def log_message(self, format: str, *args) -> None:  # noqa: A002 - BaseHTTPRequestHandler's signature
             logger.debug(format, *args)

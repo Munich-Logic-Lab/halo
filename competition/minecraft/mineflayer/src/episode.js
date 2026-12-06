@@ -16,6 +16,11 @@ const SPAWN_TIMEOUT_MS = 60000
 const START_SPACING = 4096
 const START_GRID = 1000
 const START_ATTEMPTS = 16
+// The path search's budget: the library's 5 s fails on ore 30+ blocks away behind terrain.
+const PATH_THINK_MS = 20000
+// Swimming costs this many blocks of walking, so paths go around water; at 1 they ran through it and drowned bots.
+const LIQUID_COST = 20
+const LOW_OXYGEN = 8 // of 20: below it the bot swims up for air
 const SEARCH_TOP = { overworld: 300, nether: 118, end: 120 } // the nether's search starts under its roof
 const END_START_X = 10 // beside the exit portal, inside the ring of obsidian pillars
 // Offsets around a start column, tried in order: the column, then rings 3 blocks apart out to 15.
@@ -79,6 +84,9 @@ class Episode {
     this.ended = false
     this.endReason = null
     this.bot = null
+    this.viewerPort = null
+    this.lastAction = null // one line for the overview page
+    this.surfacing = false
   }
 
   async start () {
@@ -107,11 +115,16 @@ class Episode {
     movements.canDig = true
     movements.allow1by1towers = true
     movements.allowSprinting = true
+    movements.liquidCost = LIQUID_COST
     bot.pathfinder.setMovements(movements)
+    bot.pathfinder.thinkTimeout = PATH_THINK_MS
+    bot.on('breath', () => this.surfaceIfDrowning())
     bot.on('death', () => { this.deaths += 1; this.stats.deaths = this.deaths })
     bot.on('spawn', () => this.markDimension())
     bot.on('messagestr', text => { if (text.includes(this.username)) this.lastChat = text })
     this.stats.deaths = 0
+    // Time is per world: an episode alone in its world starts in the morning, so a start does not hinge on the clock.
+    if (this.world.used.size === 1) await this.world.command('time set 1000')
     await this.placeAtStart()
     await this.giveKit()
     this.markDimension()
@@ -268,7 +281,17 @@ class Episode {
       result.message = `died (${this.lastChat || 'no death message'}); respawned with an empty inventory`
     }
     if (name === 'attack') await this.refreshKills([args.target])
+    this.lastAction = `${name} ${JSON.stringify(args)} -> ${result.ok ? 'ok' : 'failed'}: ${result.message}`
     return this.observe(result.ok, result.message)
+  }
+
+  // Holds jump while the bot is under water with little air, which swims it up; lets go once it breathes again.
+  surfaceIfDrowning () {
+    const drowning = this.bot.oxygenLevel < LOW_OXYGEN
+    if (drowning !== this.surfacing) {
+      this.surfacing = drowning
+      this.bot.setControlState('jump', drowning)
+    }
   }
 
   stopEverything () {

@@ -47,7 +47,10 @@ services:
         condition: service_healthy
     ports:
       - "${SIDECAR_PORT:-8780}:8780"
+      - "3100-3107:3100-3107" # live viewers; the overview page at the sidecar port frames them
     environment:
+      VIEWER_PORT_BASE: ${VIEWER_PORT_BASE:-3100}
+      VIEWER_PORTS: 8
       RCON_PASSWORD: ${RCON_PASSWORD:?set RCON_PASSWORD}
       MC_WORLD_COUNT: ${WORLDS:-1}
       MC_WORLD_HOST: "halo-mc-world-{i}"
