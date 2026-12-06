@@ -89,8 +89,9 @@ def load_episode(path: Path, label: str, page_dir: Path) -> dict | None:
     score = records[-1]["score"]
     # The recorder names a video by episode id; a video named after the log's stem wins.
     video = path.with_name(path.name.removesuffix(".steps.jsonl") + ".mp4")
-    if not video.exists():
-        video = path.with_name(f"{records[0]['episode_id']}.mp4")
+    for folder in (path.parent, path.parent.parent):  # agent.record may write into the log folder or its parent
+        if not video.exists():
+            video = folder / f"{records[0]['episode_id']}.mp4"
     return {
         "label": label,
         "task": records[0]["task"],

@@ -2,7 +2,7 @@
 // HTTP API between the Python adapter (mcgame/backends/mineflayer.py) and the bots.
 //
 //   GET    /health                    {ok, worlds: [{name, slots, used}], episodes}
-//   POST   /episodes                  {episode_id, seed, task: {id, dimension, kit, armor}} -> observation
+//   POST   /episodes                  {episode_id, seed, task: {id}} -> observation
 //   POST   /episodes/<id>/act         {action, args, timeout_s} -> observation
 //   DELETE /episodes/<id>             {closed: bool}
 //   GET    /                          the live overview page (viewer.js), polling GET /overview.json
@@ -33,11 +33,11 @@ async function startEpisode ({ episode_id: id, seed, task }) {
   if (episodes.has(id)) throw new HttpError(400, `episode ${id} already exists`)
   const open = worlds.filter(w => w.used.size < w.slots)
   if (!open.length) throw new HttpError(503, `all ${worlds.length} worlds are full; close episodes or add worlds`)
-  const world = open.filter(w => !clashes(w, Number(seed || 0), task.dimension))
+  const world = open.filter(w => !clashes(w, Number(seed || 0)))
     .sort((a, b) => a.used.size - b.used.size)[0]
   if (!world) {
-    throw new HttpError(503, `no free world can take seed ${seed}: a world holds one live episode per seed and one ` +
-      'in the end; close episodes or add worlds')
+    throw new HttpError(503, `no free world can take seed ${seed}: a world holds one live episode per seed; ` +
+      'close episodes or add worlds')
   }
   const slot = world.claimSlot()
   const episode = new Episode(id, world, slot, task, Number(seed || 0))
@@ -52,12 +52,11 @@ async function startEpisode ({ episode_id: id, seed, task }) {
   return episode.observe(true, `started task ${task.id}`)
 }
 
-// Episodes of one seed start on the same spot, and every end episode beside the same exit portal, so a world
-// holds at most one live episode of a seed and one in the end: a GRPO group spreads over identical worlds.
-function clashes (world, seed, dimension) {
+// Episodes of one seed start on the same spot, so a world holds at most one live episode of a seed: a GRPO group
+// spreads over worlds that share the world seed.
+function clashes (world, seed) {
   for (const episode of episodes.values()) {
-    if (episode.world !== world) continue
-    if (episode.seed === seed || (dimension === 'end' && episode.task.dimension === 'end')) return true
+    if (episode.world === world && episode.seed === seed) return true
   }
   return false
 }

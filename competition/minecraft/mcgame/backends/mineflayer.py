@@ -15,7 +15,7 @@ from mcgame.observation import Observation
 
 # Seconds of slack the HTTP call gets beyond the action's own budget, for the reply to arrive.
 _HTTP_SLACK_S = 30
-_START_TIMEOUT_S = 180  # a bot joins, the start chunks generate and the kit arrives
+_START_TIMEOUT_S = 180  # a bot joins and the start chunks generate
 _SECONDS_PER_SMELT = 10  # a furnace makes one item in 10 s
 
 
@@ -33,12 +33,7 @@ class MineflayerBackend(BackendBase):
 
     def reset(self, episodes: list[EpisodeStart]) -> list[Observation]:
         def start(episode: EpisodeStart) -> Observation:
-            task = episode.task
-            body = {
-                "episode_id": episode.episode_id,
-                "seed": episode.seed,
-                "task": {"id": task.id, "dimension": task.dimension, "kit": task.kit, "armor": task.armor},
-            }
+            body = {"episode_id": episode.episode_id, "seed": episode.seed, "task": {"id": episode.task.id}}
             return Observation.from_dict(self._request("POST", "/episodes", body, _START_TIMEOUT_S))
 
         return list(self._pool.map(start, episodes))

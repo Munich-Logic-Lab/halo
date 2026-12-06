@@ -15,8 +15,15 @@ from mcgame.backends.fake import FakeBackend
 from mcgame.server import build_server
 from mcgame.service import GameService
 
-# A stone_age kit holds a wooden pickaxe and sticks, so this two-call script solves it on the fake backend.
-_SCRIPT = [("mine", {"block": "stone", "count": 3}), ("craft", {"item": "stone_pickaxe"})]
+# Solves stone_age from nothing on the fake backend.
+_SCRIPT = [
+    ("mine", {"block": "oak_log", "count": 3}),
+    ("craft", {"item": "oak_planks", "count": 12}),
+    ("craft", {"item": "stick", "count": 4}),
+    ("craft", {"item": "wooden_pickaxe"}),
+    ("mine", {"block": "stone", "count": 3}),
+    ("craft", {"item": "stone_pickaxe"}),
+]
 
 
 class _StandInModel(BaseHTTPRequestHandler):

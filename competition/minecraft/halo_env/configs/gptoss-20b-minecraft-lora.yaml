@@ -6,7 +6,7 @@
 #   1. The game service runs and answers GET /v1/health at environment_kwargs.service_url, on a host the Ray actors
 #      reach: PYTHONPATH=competition/minecraft python3 -m mcgame.server --backend <backend> --host 0.0.0.0
 #   2. The dataset is built: PYTHONPATH=competition/minecraft python3 competition/minecraft/halo_env/build_dataset.py
-#      --out <dataset dir> --tasks wood_age stone_age smelting iron_age into_the_nether blaze_hunt pearl_hunt find_the_end dragon_fight
+#      --out <dataset dir> --tasks wood_age stone_age smelting iron_age into_the_nether
 #      and `dataset` below points at that directory.
 #   3. Every Ray node exports PYTHONPATH=<repo>:<repo>/competition/minecraft before `ray start`.
 # Launch (4 train GPUs; 2 vLLM servers TP=2 on the other 4, as in the code-contests recipe):
@@ -34,7 +34,7 @@ merge_expert_lora_on_save: true
 
 # --- Environment ---
 environment_type: minecraft
-max_turns: 80                # the longest kit task (find_the_end) has 80; beat_the_game (400) is for eval, not training
+max_turns: 150               # into_the_nether, the longest training task, has 150; later tasks are for eval
 environment_kwargs:
   service_url: "http://localhost:8765"
   false_claim_penalty: 0.1   # per `done` the game did not confirm
@@ -71,7 +71,7 @@ rollout_top_p: 1.0
 rollout_stop_tokens: ["<|call|>"]
 rollout_max_tokens: 4096          # per turn: one tool call after a short reasoning
 rollout_max_answer_tokens: 1024
-rollout_max_episode_tokens: 100000  # 80 turns of about 400 observation tokens and a short turn each fit under it
+rollout_max_episode_tokens: 100000  # 150 turns of about 600 tokens each (observation and a short turn) fit under it
 rollout_reasoning_end_token: "<|end|><|start|>assistant<|channel|>final<|message|>"
 
 # --- Prefetch ---

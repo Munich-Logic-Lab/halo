@@ -7,7 +7,7 @@ Runs the game contract on real Minecraft Java servers: Paper 1.21.4 in Docker, p
 ```
 GameService ── MineflayerBackend (urllib, a thread per episode) ── HTTP :8780 ── sidecar (Node, one bot per episode)
                                                                                     ├── game protocol :25565 ── Paper world
-                                                                                    └── RCON :25575 (start, kit, kills, items)
+                                                                                    └── RCON :25575 (start, kills, items)
 ```
 
 ## Start the stack
@@ -48,18 +48,18 @@ starts on the same spot, so a world holds one live episode per seed, and one in 
 
 ## How an episode runs
 
-- **Start.** A new bot (a new offline player, so a clean inventory) joins the least busy world. The seed picks a
+- **Start.** A new bot (a new offline player, so an empty inventory) joins the least busy world. The seed picks a
   column on a grid 4096 blocks apart; the sidecar looks down that column and a fixed spiral around it for the
-  first dry place to stand, and tries the seed's next column over open ocean or where no tree stands within 32
-  blocks. The same seed always starts at the
-  same spot. Nether tasks start beside the fortress nearest the seed's column, end tasks on the main island.
-  The kit comes from `/give` and armor from `/item replace`.
+  first dry place to stand, and tries the seed's next column over open ocean. The same seed always starts at
+  the same spot, in the overworld, at the world's current time.
 - **Actions.** Each of the eleven world actions runs to completion or fails with a reason, inside its budget. A
-  timeout or a death is a failed result. `mine` walks to the nearest matching block (the deepslate form and
+  timeout or a death is a failed result. An action stops early, as `interrupted: <what happened>`, when the bot
+  takes damage (in a fight, only when health falls to 6), its air falls below 10, lava appears within 3 blocks,
+  or a hostile mob that was not already near comes within 8 blocks. `mine` walks to the nearest matching block (the deepslate form and
   aliases such as `log` or `cobblestone` count), needs a tool that can harvest it, and collects the drops.
   `craft` and `smelt` use a crafting table or furnace within 32 blocks, or place one from the inventory.
 - **Counters.** `obtained:<item>` adds every increase of an item's total between settled inventories (armor,
-  offhand and kit included). `killed:<entity>` reads a vanilla kill scoreboard (`minecraft.killed:*`), so
+  offhand included). `killed:<entity>` reads a vanilla kill scoreboard (`minecraft.killed:*`), so
   melee and arrows count alike. `entered:<dimension>` is set on every spawn, and `deaths` on every death.
 - **Close.** The bot leaves; the world keeps what it changed.
 

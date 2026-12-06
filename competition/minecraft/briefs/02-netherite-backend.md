@@ -37,7 +37,7 @@ cannot be done.
   no 1.7.10 form (`raw_iron`: iron ore drops itself in 1.7.10) are handled in the adapter and documented.
 - Every observation field and every `stats` counter as CONTRACT.md defines them.
 - Batch calls step all their worlds together; that batching is the point of this backend.
-- Use bedrock-rl's world and task setup where it gives us kits, starts and verifiers; keep its trainer out.
+- Use bedrock-rl's world and task setup where it gives us starts and verifiers; keep its trainer out.
 
 ## Rules specific to Netherite
 

@@ -29,9 +29,9 @@ matters more than speed.
 - Report every observation field. `nearby_blocks` scans for the blocks that matter (logs, ores, stone,
   water, lava, obsidian, portal frames, chests, spawners), not all blocks.
 - Keep the `stats` counters exactly as CONTRACT.md defines them. `obtained:<item>` counts every item added
-  to the inventory, kit included; derive it from inventory increases, since Mineflayer has no such counter.
-- Start an episode from the task: dimension, kit and armor through server commands (`/give`, `/item`,
-  `/execute in`), the seed as the world seed or as a start position picked deterministically from it.
+  to the inventory; derive it from inventory increases, since Mineflayer has no such counter.
+- Start an episode as a new player: in the overworld with nothing, at a start position picked
+  deterministically from the seed.
 - Fail with a reason, never hang: each action has a timeout (default 120 s, configurable) and a timeout is
   a failed `result`.
 - Isolate episodes. One bot per world is the simple default; several bots per world are fine only if they

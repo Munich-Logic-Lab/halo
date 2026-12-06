@@ -1,7 +1,7 @@
 """A small deterministic stand-in for the game, for tests and for building against the contract.
 
 It is not a simulator to train on: recipes are trimmed, there is no terrain and every outcome is fixed.
-It does keep every rule of the contract (stats, kits, failures with reasons), so code that works against it
+It does keep every rule of the contract (stats, starts from nothing, failures with reasons), so code that works against it
 works against a real backend.
 """
 
@@ -108,12 +108,7 @@ class FakeBackend(BackendBase):
         for start in episodes:
             rng = random.Random(start.seed)
             world = _World(position=[rng.randint(-200, 200), 64, rng.randint(-200, 200)], dimension="overworld")
-            world.enter(start.task.dimension)
-            for item, count in start.task.kit.items():
-                world.give(item, count)
-            for slot, item in start.task.armor.items():
-                world.armor[slot] = item
-                world.stats[f"obtained:{item}"] += 1
+            world.enter("overworld")
             with self._lock:
                 self._worlds[start.episode_id] = world
             observations.append(self._observe(world, ActionResult(True, f"started task {start.task.id}")))
@@ -289,6 +284,7 @@ class FakeBackend(BackendBase):
             time_of_day="night" if world.night else "day",
             health=world.health,
             food=world.food,
+            air=20,
             held=world.held,
             armor=dict(world.armor),
             inventory=dict(world.inventory),

@@ -34,12 +34,13 @@ _OBSERVATION = {
     "time_of_day": "day",
     "health": 20,
     "food": 20,
+    "air": 20,
     "held": None,
     "armor": {},
-    "inventory": {"bread": 8},
+    "inventory": {},
     "nearby_blocks": {"stone": 3.0},
     "nearby_entities": [{"name": "zombie", "distance": 9.5, "hostile": True}],
-    "stats": {"obtained:bread": 8, "entered:overworld": 1, "deaths": 0},
+    "stats": {"entered:overworld": 1, "deaths": 0},
     "biome": None,
 }
 
@@ -93,14 +94,7 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(observation, Observation.from_dict(_OBSERVATION))
         method, path, body = _StubSidecar.requests[0]
         self.assertEqual((method, path), ("POST", "/episodes"))
-        self.assertEqual(
-            body,
-            {
-                "episode_id": "e1",
-                "seed": 7,
-                "task": {"id": "into_the_nether", "dimension": "overworld", "kit": task.kit, "armor": task.armor},
-            },
-        )
+        self.assertEqual(body, {"episode_id": "e1", "seed": 7, "task": {"id": "into_the_nether"}})
 
     def test_step_runs_a_batch_with_each_actions_budget(self):
         moves = [
@@ -154,18 +148,13 @@ class LiveTests(unittest.TestCase):
         (observation,) = self.backend.reset([EpisodeStart(episode_id, get_task(task_id), seed)])
         return observation
 
-    def test_start_fills_every_field_and_counts_the_kit(self):
-        task = get_task("pearl_hunt")
+    def test_start_fills_every_field_with_nothing_held(self):
         observation = self._start("pearl_hunt", 3)
         self.assertTrue(observation.result.ok, observation.result.message)
         self.assertEqual(observation.dimension, "overworld")
         self.assertIn(observation.time_of_day, ("day", "night"))
-        self.assertEqual(observation.armor, task.armor)
-        for item, count in task.kit.items():
-            self.assertEqual(observation.inventory.get(item), count, item)
-            self.assertEqual(observation.stats.get(f"obtained:{item}"), count, item)
-        for item in task.armor.values():
-            self.assertEqual(observation.stats.get(f"obtained:{item}"), 1, item)
+        self.assertEqual((observation.inventory, observation.armor), ({}, {}))
+        self.assertEqual(observation.air, 20)
         self.assertEqual(observation.stats["entered:overworld"], 1)
         self.assertEqual(observation.stats["deaths"], 0)
         self.assertTrue(observation.nearby_blocks)
@@ -201,7 +190,11 @@ class LiveTests(unittest.TestCase):
         else:
             self.skipTest("no seed in 0-9 starts within sight of a tree in this world")
         episode_id = self.ids[0]
-        (observation,) = self.backend.step([(episode_id, parse_action("mine", {"block": "log", "count": 2}))])
+        # A mob or damage may interrupt the dig, as it would a player; this test is about counting, so it retries.
+        for _ in range(3):
+            (observation,) = self.backend.step([(episode_id, parse_action("mine", {"block": "log", "count": 2}))])
+            if not observation.result.message.startswith("interrupted:"):
+                break
         self.assertTrue(observation.result.ok, observation.result.message)
         log = next(name for name in observation.inventory if name.endswith("_log"))
         planks = log.removesuffix("_log") + "_planks"

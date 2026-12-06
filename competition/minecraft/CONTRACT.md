@@ -51,6 +51,12 @@ Rules for a backend:
 
 - An action runs to completion or failure before the step returns. A backend may cap its run time and
   report a timeout as a failure.
+- An action stops early when something happens that a player would react to: taking damage (in a fight,
+  only health falling low), air running low, lava appearing close, or a hostile mob coming close. The
+  result is failed, starts with `interrupted:` and says what happened (`interrupted: a zombie came within 7
+  blocks`); the model decides what to do next.
+- A backend carries out what the model asked and reports what happened. It never makes a play decision for
+  the model, such as avoiding a risky block or fleeing on its own: those are what training is for.
 - An action the model got wrong (no such block nearby, missing ingredients, wrong tool) is a failed
   `result` with a reason the model can act on, never an exception. A backend raises only for its own faults.
 - If a backend cannot do an action at all, it returns a failed `result` that says so. It never pretends.
@@ -63,7 +69,7 @@ Rules for a backend:
 |---|---|
 | `result` | `ok` and a one-line `message` about the last action |
 | `position`, `dimension`, `time_of_day` | Integer block position, dimension, `day` or `night` |
-| `health`, `food` | 0 to 20 |
+| `health`, `food`, `air` | 0 to 20; `air` drops only under water |
 | `held`, `armor` | Item in hand, and slot to item for armor |
 | `inventory` | Item to count |
 | `nearby_blocks` | Block to distance of its nearest instance within the backend's scan radius. Report the blocks that matter for progress (logs, ores, stone, water, lava, obsidian, portals, chests, spawners), not every block |
@@ -75,9 +81,9 @@ Rules for a backend:
 
 | Counter | Meaning |
 |---|---|
-| `obtained:<item>` | Total ever added to the inventory, from pickups, crafting, smelting or the start kit |
+| `obtained:<item>` | Total ever added to the inventory, from pickups, crafting or smelting |
 | `killed:<entity>` | Kills by the player |
-| `entered:<dimension>` | `1` once the player has been there, including the start dimension |
+| `entered:<dimension>` | `1` once the player has been there; the overworld from the start |
 | `deaths` | Player deaths |
 
 Milestones and checks read these counters, so a backend that skips one breaks the reward silently. The
@@ -103,19 +109,18 @@ is capped at 64 goals and 6 levels.
 
 ## Tasks and reward
 
-`mcgame/tasks.py` defines the tasks. `beat_the_game` starts from nothing and ends with the dragon dead. The
-others start partway up, most with a kit: `wood_age`, `stone_age`, `smelting`, `iron_age`, `into_the_nether`,
-`blaze_hunt`, `pearl_hunt`, `find_the_end` and `dragon_fight`. The short early rungs exist because GRPO learns
-only from tasks a model solves sometimes, and a small model solves none of `iron_age` from nothing.
+`mcgame/tasks.py` defines the tasks. Every episode starts as a new player does: in the overworld at the seed's
+spawn, with nothing, at whatever time the world is at. Tasks differ only in their root goal and turn budget:
+`wood_age`, `stone_age`, `smelting`, `iron_age`, `into_the_nether`, `blaze_hunt`, `pearl_hunt`, `find_the_end`
+and `beat_the_game`, which ends with the dragon dead. A start can be unlucky (no tree in sight, nightfall); over
+many seeds that averages out, and a human faces it too.
 
 Each task has authored milestones with weights. The episode's `objective` is the reached weight over the
 total, in [0, 1], and 1 once the root check holds. Only authored milestones count: the model's own subgoals
 earn nothing, so easy self-made goals cannot farm reward. The score also reports `false_claims`,
 `invalid_actions` and `deaths` for the Halo environment to turn into penalties.
 
-A backend starts an episode in the task's `dimension` with its `kit` in the inventory (counted in
-`obtained:*`) and its `armor` worn. The same task and seed give the same start wherever the backend can
-make it so.
+The same seed gives the same start position wherever the backend can make it so.
 
 ## HTTP API
 

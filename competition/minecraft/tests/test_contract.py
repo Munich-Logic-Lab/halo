@@ -63,6 +63,7 @@ def _observation(**changes) -> Observation:
         "time_of_day": "day",
         "health": 20.0,
         "food": 20,
+        "air": 20,
         "held": None,
     }
     return Observation(**{**base, **changes})
@@ -203,22 +204,22 @@ class GameOverHttpTests(unittest.TestCase):
         self.assertEqual(len(score["milestones_reached"]), len(TASKS["beat_the_game"].milestones))
 
     def test_batched_episodes_and_partial_credit(self):
-        replies = self.client.reset([{"task": "iron_age", "seed": 1}, {"task": "blaze_hunt", "seed": 2}])
-        iron, blaze = (reply["episode_id"] for reply in replies)
+        replies = self.client.reset([{"task": "iron_age", "seed": 1}, {"task": "wood_age", "seed": 2}])
+        iron, wood = (reply["episode_id"] for reply in replies)
         steps = self.client.step(
             [
                 {"episode_id": iron, "tool": "mine", "args": {"block": "oak_log", "count": 3}},
-                {"episode_id": blaze, "tool": "attack", "args": {"target": "blaze", "count": 2}},
+                {"episode_id": wood, "tool": "mine", "args": {"block": "gravel", "count": 2}},
             ]
         )
-        self.assertEqual(steps[1]["observation"]["inventory"]["blaze_rod"], 2)
+        self.assertEqual(steps[1]["observation"]["inventory"], {"flint": 2})
         for tool, args in WINNING_SCRIPT[1:4]:
             self.client.step([{"episode_id": iron, "tool": tool, "args": args}])
         (score,) = self.client.score([iron])
         self.assertEqual(score["milestones_reached"], ["logs", "planks", "sticks", "wooden_pickaxe"])
         # 3 x 0.25 + 1.0 of iron_age's 5 x 0.25 + 4 x 1.0
         self.assertAlmostEqual(score["objective"], 1.75 / 5.25)
-        self.client.close([iron, blaze])
+        self.client.close([iron, wood])
 
     def test_bad_calls_reach_the_model_not_the_backend(self):
         (first,) = self.client.reset([{"task": "iron_age", "seed": 3}])
@@ -241,7 +242,8 @@ class GameOverHttpTests(unittest.TestCase):
             (reply,) = self.client.step([{"episode_id": episode, "tool": tool, "args": args}])
             return reply
 
-        act("mine", {"block": "iron_ore", "count": 2})
+        for tool, args in WINNING_SCRIPT[:9]:  # from nothing to a furnace, coal and raw iron
+            act(tool, args)
         placed = act("place", {"block": "furnace"})
         self.assertEqual(placed["observation"]["nearby_blocks"]["furnace"], 1.0)
         self.assertTrue(act("smelt", {"item": "iron_ingot"})["observation"]["result"]["ok"])

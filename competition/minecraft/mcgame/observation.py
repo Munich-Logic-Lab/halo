@@ -40,6 +40,7 @@ class Observation:
     time_of_day: str  # "day" or "night"
     health: float  # 0..20
     food: int  # 0..20
+    air: int  # 0..20; below 20 only under water
     held: str | None
     armor: dict[str, str] = field(default_factory=dict)  # slot -> item
     inventory: dict[str, int] = field(default_factory=dict)
@@ -70,7 +71,9 @@ def render_observation(observation: Observation) -> str:
         f"at {x} {y} {z} in {observation.dimension}"
         + (f" ({observation.biome})" if observation.biome else "")
         + f", {observation.time_of_day}",
-        f"health {observation.health:g}/20, food {observation.food}/20, holding {observation.held or 'nothing'}",
+        f"health {observation.health:g}/20, food {observation.food}/20"
+        + (f", air {observation.air}/20" if observation.air < 20 else "")
+        + f", holding {observation.held or 'nothing'}",
     ]
     if observation.armor:
         lines.append("armor: " + ", ".join(f"{slot} {item}" for slot, item in sorted(observation.armor.items())))
