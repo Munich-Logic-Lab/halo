@@ -141,16 +141,12 @@ class GoalTreeTests(unittest.TestCase):
         self.assertIn("[-] g.2: b", tree.render())
         self.assertNotIn("g.2.1", tree.render())
 
-    def test_replanning_an_open_twin_is_refused_until_it_is_dropped(self):
+    def test_replanning_is_the_models_choice_and_copied_ids_resolve(self):
         tree = GoalTree("win", None)
-        tree.plan("g", [{"text": "Get iron", "check": {"has": {"iron_ingot": 3}}}])
-        with self.assertRaises(GoalError) as refused:
-            tree.plan("g", [{"text": "get iron", "check": {"has": {"iron_ingot": 3}}}])
-        self.assertIn("g.1 already holds", str(refused.exception))
-        self.assertEqual(tree.plan("g", [{"text": "get iron", "check": {"has": {"iron_ingot": 1}}}]), ["g.2"])
-        tree.drop("g.1", "other way")
-        self.assertEqual(tree.plan("g", [{"text": "Get iron", "check": {"has": {"iron_ingot": 3}}}]), ["g.3"])
-        self.assertEqual(tree.drop("g.2: get iron (check: has iron_ingot>=1)", "copied line"), "g.2 dropped")
+        spec = {"text": "Get iron", "check": {"has": {"iron_ingot": 3}}}
+        self.assertEqual(tree.plan("g", [spec]), ["g.1"])
+        self.assertEqual(tree.plan("g", [spec]), ["g.2"])  # a twin of an open goal is allowed; turns are its cost
+        self.assertEqual(tree.drop("g.2: Get iron (check: has iron_ingot>=3)", "copied line"), "g.2 dropped")
 
 
 class TaskTests(unittest.TestCase):
