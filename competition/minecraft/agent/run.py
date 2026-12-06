@@ -41,10 +41,12 @@ def main() -> None:
     parser.add_argument("--llm-url", required=True, help="OpenAI-compatible /v1 base URL (vLLM, Modal, HF Router)")
     parser.add_argument("--model", default="unsloth/gpt-oss-20b-BF16", help="Served model name")
     parser.add_argument("--api-key-env", default="", help="Optional env var holding a Bearer token")
-    parser.add_argument("--task", default="iron_age", help="mcgame task id (e.g. iron_age, into_the_nether)")
-    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--task", default="iron_age", help="mcgame task id (e.g. wood_age, stone_age, iron_age)")
+    parser.add_argument("--seeds", type=int, nargs="+", default=[0], help="One or more episode seeds")
     parser.add_argument("--max-turns", type=int, default=None, help="Override task max_turns")
     parser.add_argument("--history-turns", type=int, default=20, help="Trailing assistant turns kept in context (0=all)")
+    parser.add_argument("--keep-last-observations", type=int, default=6,
+                        help="Full observations kept at the tail of the window; older ones shorten to line 1 (0=all)")
     parser.add_argument("--temperature", type=float, default=0.7)
     parser.add_argument("--max-tokens", type=int, default=2048)
     parser.add_argument("--no-stop-call", action="store_true", help="Do not pass stop=['<|call|>'] (for non-GPT-OSS models)")
@@ -69,29 +71,37 @@ def main() -> None:
         max_tokens=args.max_tokens,
         stop=() if args.no_stop_call else DEFAULT_STOP_TOKENS,
     )
-    config = AgentConfig(
-        task=args.task,
-        seed=args.seed,
-        max_turns=args.max_turns,
-        history_turns=args.history_turns,
-        on_step=None if args.quiet else _print_step,
-    )
+    results = []
+    for seed in args.seeds:
+        config = AgentConfig(
+            task=args.task,
+            seed=seed,
+            max_turns=args.max_turns,
+            history_turns=args.history_turns,
+            keep_last_observations=args.keep_last_observations,
+            on_step=None if args.quiet else _print_step,
+        )
+        if not args.quiet:
+            print(f"=== backend={health.get('backend')} task={args.task} seed={seed} model={args.model} ===")
 
-    if not args.quiet:
-        print(f"=== backend={health.get('backend')} task={args.task} seed={args.seed} model={args.model} ===")
+        result = run_episode(game_client, llm_client, config, log_dir=args.log_dir)
+        results.append(result)
+        score = result.score
+        print(
+            f"\n=== DONE (seed={seed}): root_reached={score['root_reached']} objective={score['objective']:.3f} "
+            f"turns={result.turns} milestones={score['milestones_reached']} "
+            f"false_claims={score['false_claims']} invalid_actions={score['invalid_actions']} "
+            f"deaths={score['deaths']} ==="
+        )
+        if result.steps_log_path:
+            print(f"steps log: {result.steps_log_path}")
+        if result.sft_log_path:
+            print(f"sft log:   {result.sft_log_path}")
 
-    result = run_episode(game_client, llm_client, config, log_dir=args.log_dir)
-    score = result.score
-    print(
-        f"\n=== DONE: root_reached={score['root_reached']} objective={score['objective']:.3f} "
-        f"turns={result.turns} milestones={score['milestones_reached']} "
-        f"false_claims={score['false_claims']} invalid_actions={score['invalid_actions']} "
-        f"deaths={score['deaths']} ==="
-    )
-    if result.steps_log_path:
-        print(f"steps log: {result.steps_log_path}")
-    if result.sft_log_path:
-        print(f"sft log:   {result.sft_log_path}")
+    if len(results) > 1:
+        solved = sum(1 for r in results if r.score["root_reached"])
+        mean_obj = sum(float(r.score["objective"]) for r in results) / len(results)
+        print(f"\n=== SUMMARY ({len(results)} seeds): solved={solved}/{len(results)} mean_objective={mean_obj:.3f} ===")
 
 
 if __name__ == "__main__":

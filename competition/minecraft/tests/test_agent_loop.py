@@ -10,10 +10,12 @@ from pathlib import Path
 
 from agent.llm_client import LLMClientBase, LLMReply, OpenAIChatClient, ToolCall
 from agent.loop import NO_TOOL_NUDGE, AgentConfig, compact_messages, run_episode
+from deploy.verify_vllm import verify_tool_calling
 from mcgame.backends.fake import FakeBackend
 from mcgame.client import GameClient
 from mcgame.server import build_server
 from mcgame.service import GameService
+from mcgame.tasks import TASKS
 
 
 class _ScriptedLLM(LLMClientBase):
@@ -72,7 +74,7 @@ class TestAgentLoop(unittest.TestCase):
             self.assertAlmostEqual(result.score["objective"], 1.0)
             self.assertEqual(
                 result.score["milestones_reached"],
-                ["wooden_pickaxe", "stone_pickaxe", "iron_ingots", "iron_pickaxe"],
+                [milestone.name for milestone in TASKS["iron_age"].milestones],
             )
             self.assertIsNotNone(result.steps_log_path)
             self.assertIsNotNone(result.sft_log_path)
@@ -134,6 +136,11 @@ class TestAgentLoop(unittest.TestCase):
         self.assertEqual(compacted[2]["tool_calls"][0]["id"], "c3")
         self.assertEqual(compacted[-1]["content"], "obs 4")
 
+        shortened = compact_messages(messages, history_turns=3, keep_last_observations=1)
+        self.assertIn("[older state omitted]", shortened[3]["content"])
+        self.assertIn("[older state omitted]", shortened[5]["content"])
+        self.assertEqual(shortened[-1]["content"], "obs 4")
+
     def test_openai_chat_client_sends_stop_and_parses_reasoning(self) -> None:
         captured: dict = {}
 
@@ -184,6 +191,46 @@ class TestAgentLoop(unittest.TestCase):
             self.assertEqual(len(reply.tool_calls), 1)
             self.assertEqual(reply.tool_calls[0].name, "mine")
             self.assertEqual(json.loads(reply.tool_calls[0].raw_arguments), {"block": "oak_log", "count": 2})
+
+            report = verify_tool_calling(f"http://{host}:{port}/v1", model="unsloth/gpt-oss-20b-BF16")
+            self.assertEqual(report["tool"], "mine")
+            self.assertEqual(report["args"], {"block": "oak_log", "count": 2})
+        finally:
+            http_server.shutdown()
+            http_server.server_close()
+
+    def test_verify_tool_calling_fails_when_parser_drops_tool_calls(self) -> None:
+        class BrokenParserHandler(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:
+                self.rfile.read(int(self.headers["Content-Length"]))
+                reply = {
+                    "choices": [
+                        {
+                            "finish_reason": "stop",
+                            "message": {
+                                "role": "assistant",
+                                "content": "commentary to=functions.mine json{\"block\": \"oak_log\"}",
+                            },
+                        }
+                    ]
+                }
+                data = json.dumps(reply).encode()
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def log_message(self, format: str, *args) -> None:  # noqa: A002
+                pass
+
+        http_server = ThreadingHTTPServer(("127.0.0.1", 0), BrokenParserHandler)
+        thread = threading.Thread(target=http_server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            host, port = http_server.server_address
+            with self.assertRaisesRegex(RuntimeError, "no parsed tool_calls"):
+                verify_tool_calling(f"http://{host}:{port}/v1", model="unsloth/gpt-oss-20b-BF16")
         finally:
             http_server.shutdown()
             http_server.server_close()

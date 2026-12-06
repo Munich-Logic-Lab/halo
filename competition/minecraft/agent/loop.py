@@ -38,6 +38,7 @@ class AgentConfig:
     seed: int = 0
     max_turns: int | None = None
     history_turns: int = 20
+    keep_last_observations: int = 6
     max_no_tool_retries: int = 2
     on_step: Callable[[StepEvent], None] | None = None
 
@@ -56,18 +57,34 @@ class EpisodeResult:
     sft_log_path: Path | None = None
 
 
-def compact_messages(messages: list[dict], history_turns: int) -> list[dict]:
+def compact_messages(messages: list[dict], history_turns: int, keep_last_observations: int = 0) -> list[dict]:
     """Keep the system prompt, initial task prompt, and the trailing `history_turns` assistant turns.
 
-    Always slices at an assistant-message boundary so no tool message is ever orphaned.
+    Always slices at an assistant-message boundary so no tool message is ever orphaned. When
+    `keep_last_observations > 0`, older tool results in the kept window are shortened to their first line.
     """
     if history_turns <= 0 or len(messages) <= 2:
-        return list(messages)
-    assistant_indices = [idx for idx, msg in enumerate(messages) if idx >= 2 and msg.get("role") == "assistant"]
-    if len(assistant_indices) <= history_turns:
-        return list(messages)
-    cutoff = assistant_indices[-history_turns]
-    return [*messages[:2], *messages[cutoff:]]
+        window = list(messages)
+    else:
+        assistant_indices = [idx for idx, msg in enumerate(messages) if idx >= 2 and msg.get("role") == "assistant"]
+        if len(assistant_indices) <= history_turns:
+            window = list(messages)
+        else:
+            cutoff = assistant_indices[-history_turns]
+            window = [*messages[:2], *messages[cutoff:]]
+
+    if keep_last_observations <= 0:
+        return window
+    tool_indices = [idx for idx, msg in enumerate(window) if msg.get("role") == "tool"]
+    shorten = set(tool_indices[:-keep_last_observations])
+    if not shorten:
+        return window
+    return [
+        {**msg, "content": (msg["content"].splitlines()[0] if msg["content"] else "") + " [older state omitted]"}
+        if idx in shorten
+        else msg
+        for idx, msg in enumerate(window)
+    ]
 
 
 def _assistant_tool_message(call: ToolCall, content: str) -> dict:
@@ -120,7 +137,7 @@ def run_episode(
 
     try:
         while not done and (config.max_turns is None or turns < config.max_turns):
-            window = compact_messages(messages, config.history_turns)
+            window = compact_messages(messages, config.history_turns, config.keep_last_observations)
             reply = llm_client.chat(window, tools)
 
             if not reply.tool_calls:
