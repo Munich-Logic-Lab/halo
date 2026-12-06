@@ -15,6 +15,7 @@ import logging
 import os
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 from pathlib import Path
 
 from halo_env.build_dataset import TEST_SEED_OFFSET
@@ -84,6 +85,7 @@ def main() -> None:
     if not health.get("ok"):
         raise SystemExit(f"game service at {args.game_url} is not healthy")
     backend = health.get("backend", "")
+    started_utc = datetime.now(UTC).isoformat(timespec="seconds")
 
     def play(job: tuple[int, str, int]) -> EpisodeResult:
         repeat, task, seed = job
@@ -128,6 +130,8 @@ def main() -> None:
         "checkpoint": args.checkpoint,
         "backend": backend,
         "stop": DEFAULT_STOP_TOKENS if args.stop_call else None,
+        "started_utc": started_utc,
+        "finished_utc": datetime.now(UTC).isoformat(timespec="seconds"),
         "tasks": args.tasks,
         "seeds": list(seeds),
         "repeats": args.repeats,

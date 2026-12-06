@@ -1,0 +1,10 @@
+{
+  "run": "base-mineflayer-8x3",
+  "date": "2026-12-06",
+  "started_utc": "2026-12-06T19:46:49+00:00",
+  "finished_utc": "2026-12-06T22:53:21+00:00",
+  "host": "desktop (RTX 5090, NixOS, docker)",
+  "episodes": 96,
+  "command": "PYTHONPATH=. python3 -m agent.evaluate --game-url http://127.0.0.1:8766 --llm-url http://127.0.0.1:8000/v1 --model openai/gpt-oss-20b --stop-call --seeds 8 --repeats 3 --workers 8 --out <out>",
+  "game_stack": "mineflayer compose, 8 Paper 1.21.4 worlds, freeze-between-actions"
+}
