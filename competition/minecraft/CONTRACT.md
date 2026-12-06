@@ -57,7 +57,7 @@ Rules for a backend:
 
 ## Observation
 
-`mcgame/observation.py` defines it. Every backend fills every field; only `biome` may be `None`.
+`mcgame/observation.py` defines it. Every backend fills every field; `biome` may be `None` and `craftable` empty.
 
 | Field | Meaning |
 |---|---|
@@ -69,6 +69,7 @@ Rules for a backend:
 | `nearby_blocks` | Block to distance of its nearest instance within the backend's scan radius. Report the blocks that matter for progress (logs, ores, stone, water, lava, obsidian, portals, chests, spawners), not every block |
 | `nearby_entities` | Name, distance and whether it is hostile |
 | `stats` | Counters that only grow, listed below |
+| `craftable` | Optional. Items the inventory can craft right now, as the recipe book shows them; empty if the backend cannot list them, and then the line is not rendered |
 
 `stats` must hold at least:
 

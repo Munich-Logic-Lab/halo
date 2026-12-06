@@ -232,6 +232,22 @@ class GameOverHttpTests(unittest.TestCase):
         with self.assertRaises(GameServiceError):
             self.client.step([{"episode_id": episode, "tool": "wait", "args": {"seconds": 1}}])
 
+    def test_placed_furnace_smelts_until_the_player_walks_away(self):
+        (first,) = self.client.reset([{"task": "smelting", "seed": 4}])
+        episode = first["episode_id"]
+
+        def act(tool, args):
+            (reply,) = self.client.step([{"episode_id": episode, "tool": tool, "args": args}])
+            return reply
+
+        act("mine", {"block": "iron_ore", "count": 2})
+        placed = act("place", {"block": "furnace"})
+        self.assertEqual(placed["observation"]["nearby_blocks"]["furnace"], 1.0)
+        self.assertTrue(act("smelt", {"item": "iron_ingot"})["observation"]["result"]["ok"])
+        act("explore", {"direction": "north"})
+        self.assertIn("no furnace", act("smelt", {"item": "iron_ingot"})["text"])
+        self.client.close([episode])
+
     def test_rendering_stays_short(self):
         (first,) = self.client.reset([{"task": "beat_the_game", "seed": 0}])
         self.assertLess(len(first["text"].split()), 300)
@@ -239,6 +255,11 @@ class GameOverHttpTests(unittest.TestCase):
 
 
 class RenderTests(unittest.TestCase):
+    def test_craftable_line_only_when_listed(self):
+        self.assertNotIn("can craft now", render_observation(_observation()))
+        text = render_observation(_observation(craftable=["stick", "crafting_table"]))
+        self.assertIn("can craft now: crafting_table, stick", text)
+
     def test_render_has_every_section(self):
         text = render_observation(_observation(inventory={"oak_log": 2}))
         for section in (
