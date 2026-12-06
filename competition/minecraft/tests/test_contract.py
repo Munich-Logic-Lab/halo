@@ -214,8 +214,9 @@ class GameOverHttpTests(unittest.TestCase):
         for tool, args in WINNING_SCRIPT[1:4]:
             self.client.step([{"episode_id": iron, "tool": tool, "args": args}])
         (score,) = self.client.score([iron])
-        self.assertEqual(score["milestones_reached"], ["wooden_pickaxe"])
-        self.assertAlmostEqual(score["objective"], 0.25)
+        self.assertEqual(score["milestones_reached"], ["logs", "planks", "sticks", "wooden_pickaxe"])
+        # 3 x 0.25 + 1.0 of iron_age's 5 x 0.25 + 4 x 1.0
+        self.assertAlmostEqual(score["objective"], 1.75 / 5.25)
         self.client.close([iron, blaze])
 
     def test_bad_calls_reach_the_model_not_the_backend(self):

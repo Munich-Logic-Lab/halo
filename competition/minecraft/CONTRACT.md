@@ -103,8 +103,9 @@ is capped at 64 goals and 6 levels.
 ## Tasks and reward
 
 `mcgame/tasks.py` defines the tasks. `beat_the_game` starts from nothing and ends with the dragon dead. The
-others start partway up with a kit (`iron_age`, `into_the_nether`, `blaze_hunt`, `pearl_hunt`,
-`find_the_end`, `dragon_fight`), so training episodes stay short.
+others start partway up, most with a kit: `wood_age`, `stone_age`, `smelting`, `iron_age`, `into_the_nether`,
+`blaze_hunt`, `pearl_hunt`, `find_the_end` and `dragon_fight`. The short early rungs exist because GRPO learns
+only from tasks a model solves sometimes, and a small model solves none of `iron_age` from nothing.
 
 Each task has authored milestones with weights. The episode's `objective` is the reached weight over the
 total, in [0, 1], and 1 once the root check holds. Only authored milestones count: the model's own subgoals
