@@ -5,10 +5,12 @@
 #
 # Optional env vars:
 #   VLLM_MODEL=unsloth/gpt-oss-20b-BF16   (or openai/gpt-oss-20b)
+#   VLLM_MODEL=$HALO_SCRATCH/checkpoints/minecraft-train/checkpoint-45  (merged training checkpoint)
 #   VLLM_PORT=8000
 #   VLLM_CUDA_DEVICES=0
 #   VLLM_LORA_MODULE=mc-lora=/path/to/adapter
 #   VLLM_MAX_LORA_RANK=64
+#   DOCKER_GPU_FLAG: GPU docker flag. Set "--device nvidia.com/gpu=all" on a CDI host (for example NixOS).
 set -euo pipefail
 
 : "${HALO_SCRATCH:?set HALO_SCRATCH to a directory on a large volume (check with df -h)}"
@@ -22,6 +24,18 @@ container=${VLLM_CONTAINER_NAME:-halo-mc-vllm}
 lora_module=${VLLM_LORA_MODULE:-}
 max_lora_rank=${VLLM_MAX_LORA_RANK:-64}
 
+# A local model path must sit under HALO_SCRATCH, which this script mounts into the container.
+if [[ "$model" == /* && ! -e "$model" ]]; then
+  echo "VLLM_MODEL points at a missing local path: $model" >&2
+  exit 1
+fi
+
+if [ -n "${DOCKER_GPU_FLAG:-}" ]; then
+  gpu_flags=("$DOCKER_GPU_FLAG")
+else
+  gpu_flags=(--gpus all)
+fi
+
 mkdir -p "$HALO_SCRATCH/hf"
 docker rm -f "$container" >/dev/null 2>&1 || true
 
@@ -30,7 +44,7 @@ if [ -n "$lora_module" ]; then
   lora_args=(--enable-lora --max-lora-rank "$max_lora_rank" --lora-modules "$lora_module")
 fi
 
-docker run -d --rm --name "$container" --gpus all \
+docker run -d --rm --name "$container" "${gpu_flags[@]}" \
   --ipc=host --network host \
   -e CUDA_VISIBLE_DEVICES="$gpu_id" \
   -e VLLM_SERVER_DEV_MODE=0 \

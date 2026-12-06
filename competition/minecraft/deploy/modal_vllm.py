@@ -13,6 +13,7 @@ Or deploy persistently:
 Optional env overrides at deploy/serve time:
     MC_VLLM_GPU=H200                         # H100 | H200 | B200
     MC_VLLM_MODEL=unsloth/gpt-oss-20b-BF16   # or openai/gpt-oss-20b
+    MC_VLLM_MODEL=/mnt/halo/checkpoints/minecraft-train/checkpoint-45  # merged checkpoint inside the volume
     MC_VLLM_LORA_MODULE=mc-lora=/mnt/halo/adapters/checkpoint-100
     MC_VLLM_MAX_LORA_RANK=64
     MC_VLLM_SCALEDOWN_SECONDS=300
