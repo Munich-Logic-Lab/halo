@@ -260,8 +260,11 @@ async function craft (episode, { item, count }) {
   const times = Math.ceil(count / all[0].result.count)
   const ready = all.filter(recipe => !Object.keys(missingFor(bot, recipe, times)).length)
   if (!ready.length) {
-    const closest = all.map(recipe => missingFor(bot, recipe, times))
-      .sort((a, b) => Object.values(a).reduce((s, n) => s + n, 0) - Object.values(b).reduce((s, n) => s + n, 0))[0]
+    // Fewest items missing; on a tie (nothing held, every wood type alike) the recipe with oak, the common wood.
+    const total = missing => Object.values(missing).reduce((sum, n) => sum + n, 0)
+    const rank = missing => total(missing) * 2 + (Object.keys(missing).every(name => !/_planks$|_log$/.test(name) ||
+      name.startsWith('oak_')) ? 0 : 1)
+    const closest = all.map(recipe => missingFor(bot, recipe, times)).sort((a, b) => rank(a) - rank(b))[0]
     throw new ModelError(`missing ${describe(closest)} to craft ${count} ${item}`)
   }
   const recipe = ready.find(r => !r.requiresTable) || ready[0]

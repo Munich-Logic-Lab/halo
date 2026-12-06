@@ -29,10 +29,12 @@ const episodes = new Map()
 async function startEpisode ({ episode_id: id, seed, task }) {
   if (!id || !task) throw new HttpError(400, 'need episode_id, seed and task')
   if (episodes.has(id)) throw new HttpError(400, `episode ${id} already exists`)
-  const world = worlds.filter(w => w.used.size < w.slots && !clashes(w, Number(seed || 0), task.dimension))
+  const open = worlds.filter(w => w.used.size < w.slots)
+  if (!open.length) throw new HttpError(503, `all ${worlds.length} worlds are full; close episodes or add worlds`)
+  const world = open.filter(w => !clashes(w, Number(seed || 0), task.dimension))
     .sort((a, b) => a.used.size - b.used.size)[0]
   if (!world) {
-    throw new HttpError(503, `no world can take seed ${seed}: each world holds one live episode per seed and one ` +
+    throw new HttpError(503, `no free world can take seed ${seed}: a world holds one live episode per seed and one ` +
       'in the end; close episodes or add worlds')
   }
   const slot = world.claimSlot()

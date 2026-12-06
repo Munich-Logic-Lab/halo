@@ -110,7 +110,7 @@ class GoalTree:
         def walk(goal: Goal, depth: int) -> None:
             mark = {OPEN: "[ ]", DONE: "[x]", DROPPED: "[-]"}[goal.status]
             check = f" (check: {describe_check(goal.check)})" if goal.check else ""
-            lines.append(f"{'  ' * depth}{mark} {goal.id} {goal.text}{check}")
+            lines.append(f"{'  ' * depth}{mark} {goal.id}: {goal.text}{check}")
             if goal.status == OPEN:
                 for child in goal.children:
                     walk(child, depth + 1)
@@ -133,7 +133,8 @@ class GoalTree:
         return {"root": encode(self.root), "false_claims": self.false_claims}
 
     def _open_goal(self, goal_id: str) -> Goal:
-        goal = self._by_id.get(goal_id)
+        # A model often copies the rendered line ("g.1: get iron"); its first token is the id.
+        goal = self._by_id.get(goal_id) or self._by_id.get(goal_id.split()[0].rstrip(":") if goal_id.split() else "")
         if goal is None:
             raise GoalError(f"no goal {goal_id!r}; goal ids look like g, g.1, g.1.2")
         if goal.status != OPEN:

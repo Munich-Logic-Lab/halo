@@ -137,7 +137,7 @@ class GoalTreeTests(unittest.TestCase):
         with self.assertRaises(GoalError):
             tree.drop("g", "bored")
         tree.drop("g.2", "other way")
-        self.assertIn("[-] g.2 b", tree.render())
+        self.assertIn("[-] g.2: b", tree.render())
         self.assertNotIn("g.2.1", tree.render())
 
     def test_replanning_an_open_twin_is_refused_until_it_is_dropped(self):
@@ -149,6 +149,7 @@ class GoalTreeTests(unittest.TestCase):
         self.assertEqual(tree.plan("g", [{"text": "get iron", "check": {"has": {"iron_ingot": 1}}}]), ["g.2"])
         tree.drop("g.1", "other way")
         self.assertEqual(tree.plan("g", [{"text": "Get iron", "check": {"has": {"iron_ingot": 3}}}]), ["g.3"])
+        self.assertEqual(tree.drop("g.2: get iron (check: has iron_ingot>=1)", "copied line"), "g.2 dropped")
 
 
 class TaskTests(unittest.TestCase):
