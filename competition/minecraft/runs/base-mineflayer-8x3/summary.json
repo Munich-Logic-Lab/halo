@@ -1,0 +1,197 @@
+{
+  "model": "openai/gpt-oss-20b",
+  "checkpoint": "",
+  "backend": "mineflayer",
+  "stop": [
+    "<|call|>"
+  ],
+  "tasks": {
+    "wood_age": {
+      "episodes": 24,
+      "solved": 23,
+      "success_rate": 0.9583333333333334,
+      "mean_objective": 0.9761904761904763,
+      "mean_turns": 18.541666666666668,
+      "mean_deaths": 0.08333333333333333
+    },
+    "stone_age": {
+      "episodes": 24,
+      "solved": 18,
+      "success_rate": 0.75,
+      "mean_objective": 0.8611111111111113,
+      "mean_turns": 43.75,
+      "mean_deaths": 0.375
+    },
+    "smelting": {
+      "episodes": 24,
+      "solved": 10,
+      "success_rate": 0.4166666666666667,
+      "mean_objective": 0.75,
+      "mean_turns": 93.83333333333333,
+      "mean_deaths": 0.9166666666666666
+    },
+    "iron_age": {
+      "episodes": 24,
+      "solved": 15,
+      "success_rate": 0.625,
+      "mean_objective": 0.8472222222222222,
+      "mean_turns": 109.16666666666667,
+      "mean_deaths": 0.5
+    }
+  },
+  "seeds": [
+    1000000,
+    1000001,
+    1000002,
+    1000003,
+    1000004,
+    1000005,
+    1000006,
+    1000007
+  ],
+  "repeats": 3,
+  "reasoning_effort": "low",
+  "temperature": 1.0,
+  "overall": {
+    "episodes": 96,
+    "solved": 66,
+    "success_rate": 0.6875,
+    "mean_objective": 0.8586309523809524,
+    "mean_turns": 66.32291666666667,
+    "mean_deaths": 0.46875
+  },
+  "per_repeat": {
+    "r0": {
+      "overall": {
+        "episodes": 32,
+        "solved": 23,
+        "success_rate": 0.71875,
+        "mean_objective": 0.8714329481792719,
+        "mean_turns": 66.65625,
+        "mean_deaths": 0.53125
+      },
+      "tasks": {
+        "wood_age": {
+          "episodes": 8,
+          "solved": 8,
+          "success_rate": 1.0,
+          "mean_objective": 1.0,
+          "mean_turns": 15.125,
+          "mean_deaths": 0.125
+        },
+        "stone_age": {
+          "episodes": 8,
+          "solved": 7,
+          "success_rate": 0.875,
+          "mean_objective": 0.9479166666666667,
+          "mean_turns": 44.5,
+          "mean_deaths": 0.5
+        },
+        "smelting": {
+          "episodes": 8,
+          "solved": 5,
+          "success_rate": 0.625,
+          "mean_objective": 0.8235294117647058,
+          "mean_turns": 86.25,
+          "mean_deaths": 1.125
+        },
+        "iron_age": {
+          "episodes": 8,
+          "solved": 3,
+          "success_rate": 0.375,
+          "mean_objective": 0.7142857142857142,
+          "mean_turns": 120.75,
+          "mean_deaths": 0.375
+        }
+      }
+    },
+    "r1": {
+      "overall": {
+        "episodes": 32,
+        "solved": 21,
+        "success_rate": 0.65625,
+        "mean_objective": 0.8300507703081234,
+        "mean_turns": 70.09375,
+        "mean_deaths": 0.46875
+      },
+      "tasks": {
+        "wood_age": {
+          "episodes": 8,
+          "solved": 7,
+          "success_rate": 0.875,
+          "mean_objective": 0.9285714285714286,
+          "mean_turns": 20.875,
+          "mean_deaths": 0.0
+        },
+        "stone_age": {
+          "episodes": 8,
+          "solved": 6,
+          "success_rate": 0.75,
+          "mean_objective": 0.8125,
+          "mean_turns": 41.625,
+          "mean_deaths": 0.5
+        },
+        "smelting": {
+          "episodes": 8,
+          "solved": 3,
+          "success_rate": 0.375,
+          "mean_objective": 0.7279411764705883,
+          "mean_turns": 93.75,
+          "mean_deaths": 0.75
+        },
+        "iron_age": {
+          "episodes": 8,
+          "solved": 5,
+          "success_rate": 0.625,
+          "mean_objective": 0.8511904761904763,
+          "mean_turns": 124.125,
+          "mean_deaths": 0.625
+        }
+      }
+    },
+    "r2": {
+      "overall": {
+        "episodes": 32,
+        "solved": 22,
+        "success_rate": 0.6875,
+        "mean_objective": 0.8744091386554622,
+        "mean_turns": 62.21875,
+        "mean_deaths": 0.40625
+      },
+      "tasks": {
+        "wood_age": {
+          "episodes": 8,
+          "solved": 8,
+          "success_rate": 1.0,
+          "mean_objective": 1.0,
+          "mean_turns": 19.625,
+          "mean_deaths": 0.125
+        },
+        "stone_age": {
+          "episodes": 8,
+          "solved": 5,
+          "success_rate": 0.625,
+          "mean_objective": 0.8229166666666666,
+          "mean_turns": 45.125,
+          "mean_deaths": 0.125
+        },
+        "smelting": {
+          "episodes": 8,
+          "solved": 2,
+          "success_rate": 0.25,
+          "mean_objective": 0.6985294117647058,
+          "mean_turns": 101.5,
+          "mean_deaths": 0.875
+        },
+        "iron_age": {
+          "episodes": 8,
+          "solved": 7,
+          "success_rate": 0.875,
+          "mean_objective": 0.9761904761904762,
+          "mean_turns": 82.625,
+          "mean_deaths": 0.5
+        }
+      }
+    }
+  }
+}
