@@ -149,14 +149,22 @@ final_review: false
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
 trajectories: []
-builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
+builds_on:          # anyone else's published work you reused. You only get credit for what you add on top.
+  - "Mineflayer, MIT, https://github.com/PrismarineJS/mineflayer (bots on real Minecraft servers)"
+  - "mineflayer-pathfinder, MIT, https://github.com/PrismarineJS/mineflayer-pathfinder"
+  - "mineflayer-collectblock, MIT, https://github.com/PrismarineJS/mineflayer-collectblock"
+  - "mineflayer-pvp, MIT, https://github.com/PrismarineJS/mineflayer-pvp"
+  - "mineflayer-tool, MIT, https://github.com/PrismarineJS/mineflayer-tool"
+  - "Paper 1.21.4, https://papermc.io (Minecraft server), run with the itzg/minecraft-server image"
 writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
 artifacts: []       # paths with logs, traces or profiles
-agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
+agents:             # coding agents used: - {name: "Claude Code", model: "..."}
+  - {name: "Claude Code", model: "claude-opus-5-5"}
+  - {name: "OpenAI GPT agent", model: ""}
 notes: ""           # free form: anything else the judges should know
 limitations: ""     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
