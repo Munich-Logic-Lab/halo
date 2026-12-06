@@ -37,6 +37,7 @@ class StepEvent:
 class AgentConfig:
     task: str = "iron_age"
     seed: int = 0
+    model: str = ""
     max_turns: int | None = None
     history_turns: int = 20
     keep_last_observations: int = 6
@@ -235,7 +236,11 @@ def run_episode(
         except GameServiceError:
             pass
 
-    sft_path = save_sft_episode(messages, tools, score, logger.sft_path) if logger is not None else None
+    sft_path = None
+    if logger is not None:
+        sft_path = save_sft_episode(
+            messages, tools, score, logger.sft_path, model=config.model, seed=config.seed, episode_id=episode_id
+        )
     return EpisodeResult(
         episode_id=episode_id,
         task=config.task,
@@ -257,6 +262,7 @@ def _event_to_record(episode_id: str, config: AgentConfig, step_index: int, even
         "episode_id": episode_id,
         "task": config.task,
         "seed": config.seed,
+        "model": config.model,
         "tool": event.tool,
         "args": event.args,
         "action_valid": event.action_valid,

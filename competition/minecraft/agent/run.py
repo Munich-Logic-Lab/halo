@@ -87,6 +87,7 @@ def main() -> None:
         config = AgentConfig(
             task=args.task,
             seed=seed,
+            model=args.model,
             max_turns=args.max_turns,
             history_turns=args.history_turns,
             keep_last_observations=args.keep_last_observations,

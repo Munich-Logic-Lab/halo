@@ -29,6 +29,9 @@ def save_sft_episode(
     tools: list[dict],
     score: dict,
     out_path: str | Path,
+    model: str = "",
+    seed: int | None = None,
+    episode_id: str = "",
 ) -> Path:
     """Write one completed episode in OpenAI chat+tools JSONL format for Halo SFT."""
     path = Path(out_path)
@@ -38,6 +41,9 @@ def save_sft_episode(
         "tools": tools,
         "metadata": {
             "task": score.get("task"),
+            "model": model,
+            "seed": seed,
+            "episode_id": episode_id,
             "objective": score.get("objective"),
             "root_reached": score.get("root_reached"),
             "milestones_reached": score.get("milestones_reached", []),

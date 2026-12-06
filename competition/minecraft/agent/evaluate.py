@@ -58,6 +58,7 @@ def main() -> None:
     parser.add_argument("--game-url", default="http://localhost:8766")
     parser.add_argument("--llm-url", required=True, help="OpenAI-compatible /v1 base URL")
     parser.add_argument("--model", required=True)
+    parser.add_argument("--checkpoint", default="", help="checkpoint id or path, recorded in summary.json")
     parser.add_argument("--api-key-env", default="", help="env variable holding the API key")
     parser.add_argument("--tasks", nargs="+", default=list(EVAL_TASKS))
     parser.add_argument("--seeds", type=int, default=8, help="test seeds per task")
@@ -78,8 +79,10 @@ def main() -> None:
     if args.api_key_env and not api_key:
         raise SystemExit(f"environment variable {args.api_key_env!r} is unset or empty")
     game = GameClient(args.game_url)
-    if not game.health().get("ok"):
+    health = game.health()
+    if not health.get("ok"):
         raise SystemExit(f"game service at {args.game_url} is not healthy")
+    backend = health.get("backend", "")
 
     def play(job: tuple[int, str, int]) -> EpisodeResult:
         repeat, task, seed = job
@@ -92,7 +95,9 @@ def main() -> None:
             stop=DEFAULT_STOP_TOKENS if args.stop_call else (),
             extra_body={"seed": repeat, "reasoning": {"effort": args.reasoning_effort}},
         )
-        result = run_episode(game, client, AgentConfig(task=task, seed=seed), log_dir=args.out / "logs" / f"r{repeat}")
+        result = run_episode(
+            game, client, AgentConfig(task=task, seed=seed, model=args.model), log_dir=args.out / "logs" / f"r{repeat}"
+        )
         logger.info(
             "r%d %s seed %d: objective %.2f%s, %d turns",
             repeat, task, seed, result.score["objective"], " solved" if result.score["root_reached"] else "",
@@ -107,6 +112,9 @@ def main() -> None:
 
     summary = {
         "model": args.model,
+        "checkpoint": args.checkpoint,
+        "backend": backend,
+        "stop": DEFAULT_STOP_TOKENS if args.stop_call else None,
         "tasks": args.tasks,
         "seeds": list(seeds),
         "repeats": args.repeats,
