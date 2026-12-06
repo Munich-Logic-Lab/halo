@@ -31,7 +31,8 @@ if [[ "$model" == /* && ! -e "$model" ]]; then
 fi
 
 if [ -n "${DOCKER_GPU_FLAG:-}" ]; then
-  gpu_flags=("$DOCKER_GPU_FLAG")
+  # Word splitting is intended: the variable holds flag pairs like "--device nvidia.com/gpu=all".
+  gpu_flags=(${DOCKER_GPU_FLAG})
 else
   gpu_flags=(--gpus all)
 fi
