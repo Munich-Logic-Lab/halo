@@ -72,7 +72,16 @@ def main() -> None:
     parser.add_argument("--max-tokens", type=int, default=4096)
     parser.add_argument("--reasoning-effort", choices=("low", "medium", "high"), default="low")
     parser.add_argument(
-        "--stop-call", action="store_true", help="stop at <|call|>, for a raw gpt-oss vLLM server (not OpenRouter)"
+        "--no-stop-call",
+        action="store_true",
+        help="do not stop at <|call|>; for routers like OpenRouter (a raw gpt-oss vLLM server needs the stop)",
+    )
+    parser.add_argument("--history-turns", type=int, default=0, help="0 keeps the full history, matching training")
+    parser.add_argument(
+        "--keep-last-observations",
+        type=int,
+        default=0,
+        help="0 keeps every observation verbatim, matching training rollouts",
     )
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
@@ -95,15 +104,22 @@ def main() -> None:
             api_key=api_key,
             temperature=args.temperature,
             max_tokens=args.max_tokens,
-            stop=DEFAULT_STOP_TOKENS if args.stop_call else (),
-            extra_body={"seed": repeat, "reasoning": {"effort": args.reasoning_effort}},
+            stop=DEFAULT_STOP_TOKENS if not args.no_stop_call else (),
+            reasoning_effort=args.reasoning_effort,
+            extra_body={"seed": repeat},
         )
         for attempt in range(2):
             try:
                 result = run_episode(
                     game,
                     client,
-                    AgentConfig(task=task, seed=seed, model=args.model),
+                    AgentConfig(
+                        task=task,
+                        seed=seed,
+                        model=args.model,
+                        history_turns=args.history_turns,
+                        keep_last_observations=args.keep_last_observations,
+                    ),
                     log_dir=args.out / "logs" / f"r{repeat}",
                 )
                 break
@@ -129,7 +145,9 @@ def main() -> None:
         "model": args.model,
         "checkpoint": args.checkpoint,
         "backend": backend,
-        "stop": DEFAULT_STOP_TOKENS if args.stop_call else None,
+        "stop": DEFAULT_STOP_TOKENS if not args.no_stop_call else None,
+        "reasoning_effort": args.reasoning_effort,
+        "history_turns": args.history_turns,
         "started_utc": started_utc,
         "finished_utc": datetime.now(UTC).isoformat(timespec="seconds"),
         "tasks": args.tasks,

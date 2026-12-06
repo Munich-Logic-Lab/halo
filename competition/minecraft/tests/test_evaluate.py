@@ -78,8 +78,10 @@ class EvaluateTests(unittest.TestCase):
         self.assertEqual(len(list((out / "logs" / "r0").glob("*.steps.jsonl"))), 2)
         self.assertIn('"label": "stand-in r1"', (out / "runs.html").read_text())
         sent = _StandInModel.seen_bodies[0]
-        self.assertNotIn("stop", sent)
-        self.assertEqual(sent["reasoning"], {"effort": "low"})
+        self.assertEqual(sent["stop"], ["<|call|>"])
+        self.assertEqual(sent["reasoning_effort"], "low")
+        self.assertNotIn("reasoning", sent)
+        self.assertNotIn("history_turns", sent)
         self.assertIn(sent["seed"], (0, 1))
 
 

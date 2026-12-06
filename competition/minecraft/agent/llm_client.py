@@ -98,6 +98,7 @@ class OpenAIChatClient(LLMClientBase):
         top_p: float = 1.0,
         max_tokens: int = 2048,
         stop: tuple[str, ...] = DEFAULT_STOP_TOKENS,
+        reasoning_effort: str = "",
         timeout: float = 300.0,
         max_retries: int = 3,
         retry_backoff: float = 2.0,
@@ -110,6 +111,7 @@ class OpenAIChatClient(LLMClientBase):
         self.top_p = top_p
         self.max_tokens = max_tokens
         self.stop = tuple(stop)
+        self.reasoning_effort = reasoning_effort
         self.timeout = timeout
         self.max_retries = max_retries
         self.retry_backoff = retry_backoff
@@ -126,6 +128,10 @@ class OpenAIChatClient(LLMClientBase):
             "max_tokens": self.max_tokens,
             **self.extra_body,
         }
+        # Top-level field: the template kwarg the harmony system message renders ("Reasoning: low").
+        # The Responses-API shape extra_body={"reasoning": {"effort": ...}} is silently ignored by vLLM.
+        if self.reasoning_effort:
+            body["reasoning_effort"] = self.reasoning_effort
         if self.stop:
             body["stop"] = list(self.stop)
         payload = self._post("/chat/completions", body)
