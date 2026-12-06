@@ -10,7 +10,9 @@
 #   VLLM_CUDA_DEVICES=0
 #   VLLM_LORA_MODULE=mc-lora=/path/to/adapter
 #   VLLM_MAX_LORA_RANK=64
+# Optional env vars:
 #   DOCKER_GPU_FLAG: GPU docker flag. Set "--device nvidia.com/gpu=all" on a CDI host (for example NixOS).
+# The image entrypoint is `vllm serve`, so this script clears it with --entrypoint "" (Modal does the same).
 set -euo pipefail
 
 : "${HALO_SCRATCH:?set HALO_SCRATCH to a directory on a large volume (check with df -h)}"
@@ -46,6 +48,7 @@ if [ -n "$lora_module" ]; then
 fi
 
 docker run -d --rm --name "$container" "${gpu_flags[@]}" \
+  --entrypoint "" \
   --ipc=host --network host \
   -e CUDA_VISIBLE_DEVICES="$gpu_id" \
   -e VLLM_SERVER_DEV_MODE=0 \
