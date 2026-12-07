@@ -7,6 +7,7 @@ import hashlib
 import inspect
 import logging
 import os
+import resource
 import tempfile
 import time
 import uuid
@@ -54,6 +55,9 @@ _SANDBOX_ENV_NAMES = (
 # Ray's plasma socket lives under the temp dir and AF_UNIX paths cap at ~107 bytes: a deep TMPDIR crashes ray.init.
 _MAX_RAY_TEMP_DIR_LEN = 40
 _RAY_LINK_PARENT = "/tmp"
+# A bounded RLIMIT_NPROC must still leave this many process ids free beside Ray's own workers.
+_RAY_PROCESS_HEADROOM = 64
+_RLIMIT_NPROC_UNLIMITED = resource.RLIM_INFINITY
 
 
 class RolloutHTTPError(RuntimeError):
@@ -191,6 +195,23 @@ def _short_ray_temp_dir() -> str | None:
     os.symlink(target, staged)
     os.replace(staged, link)  # atomic, so concurrent launches over one root agree on the link
     return link
+
+
+def require_worker_process_headroom() -> None:
+    """Raise unless this process's RLIMIT_NPROC can hold the local Ray processes: the raylet starts one worker
+    process per environment actor, and a pool larger than the limit kills the raylet with EAGAIN at its first actor.
+
+    A container or runner that caps processes fails here with the numbers instead of later inside Ray.
+    The limit of the creating process binds. When it binds nothing yet, both limits are read."""
+    soft, hard = resource.getrlimit(resource.RLIMIT_NPROC)
+    local_workers = 1 + os.cpu_count()  # the raylet and one worker per local CPU slot
+    for ceiling in (soft, hard):
+        if 0 < ceiling < _RLIMIT_NPROC_UNLIMITED and ceiling - _RAY_PROCESS_HEADROOM < local_workers:
+            raise RuntimeError(
+                f"RLIMIT_NPROC is {ceiling}, below the {local_workers} local Ray processes this host starts "
+                f"(1 raylet + {os.cpu_count()} CPU slots). Ray's raylet dies with EAGAIN on its first actor. "
+                f"Raise the limit (ulimit -u, or a container pids limit) or cut the Ray CPU count."
+            )
 
 
 def ray_init_kwargs(**overrides) -> dict:

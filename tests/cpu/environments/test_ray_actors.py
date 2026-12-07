@@ -29,6 +29,7 @@ from halo.environments.rollouts.ray_actors import (
     RolloutManager,
     _should_giveup,
     ray_init_kwargs,
+    require_worker_process_headroom,
 )
 from halo.environments.tasks.coding.code_contests import CodeContestsEnvironment
 from halo.environments.tools.definitions import NativeTool, NativeToolRegistry, ToolParameter
@@ -92,6 +93,21 @@ def test_a_deep_temp_root_gets_a_short_link_onto_its_own_volume(deep_temp_root):
 def test_a_short_ray_tmpdir_is_used_as_is(deep_temp_root, monkeypatch):
     monkeypatch.setenv("RAY_TMPDIR", "/tmp/rt")
     assert "_temp_dir" not in ray_init_kwargs(), "Ray's own short RAY_TMPDIR must not be overridden"
+
+
+def test_a_process_limit_below_the_local_workers_is_refused(monkeypatch):
+    """A capped RLIMIT_NPROC lets the raylet spawn only part of its workers, and the first actor kills the node."""
+    monkeypatch.setattr(ray_actors, "os", SimpleNamespace(cpu_count=lambda: 92))
+    monkeypatch.setattr(ray_actors.resource, "getrlimit", lambda _: (8192, 8192))
+    with pytest.raises(RuntimeError, match="RLIMIT_NPROC is 8192"):
+        require_worker_process_headroom()
+
+
+def test_unlimited_process_ids_pass_the_guard(monkeypatch):
+    monkeypatch.setattr(ray_actors, "os", SimpleNamespace(cpu_count=lambda: 92))
+    unlimited = ray_actors._RLIMIT_NPROC_UNLIMITED
+    monkeypatch.setattr(ray_actors.resource, "getrlimit", lambda _: (unlimited, unlimited))
+    require_worker_process_headroom()
 
 
 def test_rollout_manager_round_robins_across_servers():
