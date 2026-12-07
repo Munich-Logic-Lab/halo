@@ -70,6 +70,7 @@ PY
 # ── vLLM rollout server: the image IS Halo's patched server ─────────────────
 export VLLM_SERVER_DEV_MODE=1
 export VLLM_ENFORCE_STRICT_TOOL_CALLING=0
+export VLLM_ENABLE_R3=1
 export NCCL_IB_DISABLE=1
 export NCCL_NET=Socket
 export NCCL_SOCKET_IFNAME="^docker,veth,lo"
