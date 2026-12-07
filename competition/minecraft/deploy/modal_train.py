@@ -17,18 +17,22 @@ it, so a retry repeats at most one save interval of work.
 """
 
 import subprocess
+from pathlib import Path
 
 import modal
 
-CAMPAIGN_IMAGE = "ghcr.io/chrissiwaffler/halo-mc-campaign:smoke"
+DOCKERFILE = Path(__file__).resolve().parents[1] / "containers" / "campaign.Dockerfile"
+CONTEXT_DIR = DOCKERFILE.resolve().parents[3]
 
 app = modal.App("halo-mc-campaign")
 
-# add_python is required: Modal cannot read the Python version out of the
-# campaign image on its own.
+# The campaign image is built on Modal's own builder from the repo's
+# Dockerfile. Its bases are anonymous pulls (ECR Public halo:hopper, Docker Hub
+# vllm/vllm-openai), so no registry account is needed; Modal caches the result
+# by content hash, so the one-time build is free on later runs.
 image = (
-    modal.Image.from_registry(CAMPAIGN_IMAGE, add_python="3.12")
-    .pip_install("typing_extensions")
+    modal.Image.from_dockerfile(DOCKERFILE, context_dir=CONTEXT_DIR)
+    .pip_install("modal==1.6.2")  # the runner imports this inside the container
     .entrypoint([])
 )
 

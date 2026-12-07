@@ -15,16 +15,18 @@ import subprocess
 
 import modal
 
-HALO_IMAGE = "public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0"
+CAMPAIGN_IMAGE = "public.ecr.aws/whitecircle/halo:hopper"
 ACTORS = 128
 
 app = modal.App("halo-mc-ray-probe")
 
-# The public image is the rollout server. It carries the trainer's Ray, not the
-# trainer's torch, which is enough to start a pool of actors.
+# halo:hopper is the campaign image's trainer base: the same ray and Halo
+# trainer stack, pulled anonymously from ECR Public. (ghcr.io/chrissiwaffler/
+# halo-mc-campaign:smoke needs registry credentials, which the campaign run
+# uses; the CPU probe only needs the trainer env.)
 image = (
-    modal.Image.from_registry(HALO_IMAGE, add_python="3.12")
-    .pip_install("typing_extensions")
+    modal.Image.from_registry(CAMPAIGN_IMAGE, add_python="3.12")
+    .pip_install("modal==1.6.2")  # the runner imports this inside the container
     .entrypoint([])
     .env({"HF_HOME": "/root/.cache/huggingface"})
 )
