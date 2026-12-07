@@ -70,12 +70,18 @@ export MKL_NUM_THREADS=$OMP_NUM_THREADS
 if [ "$mode" = stack-only ]; then
   # The server image has no JVM and no Node, and the sidecar builds a native module,
   # so the stack tools come from the distribution: build-essential is what its gyp needs.
-  log "installing the game stack's JVM and Node"
+  log "installing the game stack's JVM and Node 22"
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -qq >> "$SCRATCH/logs/apt.log" 2>&1
   apt-get install -y -qq --no-install-recommends \
-    openjdk-21-jre-headless nodejs npm build-essential python3-dev >> "$SCRATCH/logs/apt.log" 2>&1 \
+    openjdk-21-jre-headless build-essential python3-dev ca-certificates curl gnupg \
+    >> "$SCRATCH/logs/apt.log" 2>&1 \
     || { log "apt failed"; tail -20 "$SCRATCH/logs/apt.log" >&2; exit 1; }
+  # Ubuntu 24.04's node 18 sits under mineflayer's >=22 floor, so Node comes from NodeSource.
+  curl -fsSL https://deb.nodesource.com/setup_22.x | bash - >> "$SCRATCH/logs/nodesource.log" 2>&1 \
+    || { log "nodesource setup failed"; tail -20 "$SCRATCH/logs/nodesource.log" >&2; exit 1; }
+  apt-get install -y -qq nodejs >> "$SCRATCH/logs/apt.log" 2>&1 \
+    || { log "nodejs install failed"; tail -20 "$SCRATCH/logs/apt.log" >&2; exit 1; }
   log "java: $(java -version 2>&1 | head -1) node: $(node -v) npm: $(npm -v) python: $("$GAME_PYTHON" --version 2>&1)"
 else
   # ── trainer env: the exact locked stack, built in-job ──────────────────────

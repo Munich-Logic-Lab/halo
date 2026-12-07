@@ -87,8 +87,16 @@ export VIEWER_PORT_BASE=3100
 export VIEWER_PORTS=$count
 export SIDECAR_PORT=${SIDECAR_PORT:-8780}
 if [ ! -d "$sidecar_dir/node_modules" ]; then
+  # A read-only mount (the job's /repo) cannot hold node_modules, so the whole
+  # sidecar tree copies to writable scratch and installs there.
+  if [ ! -w "$sidecar_dir" ]; then
+    echo "sidecar dir $sidecar_dir is read-only; copying it to $mc_root/sidecar"
+    mkdir -p "$mc_root/sidecar"
+    cp -a "$sidecar_dir/." "$mc_root/sidecar/"
+    sidecar_dir=$mc_root/sidecar
+  fi
   echo "installing the sidecar's Node modules in $sidecar_dir"
-  (cd "$sidecar_dir" && npm ci --omit=dev) >> "$mc_root/npm.log" 2>&1 || { echo "npm ci failed:"; tail -20 "$mc_root/npm.log" >&2; exit 1; }
+  (cd "$sidecar_dir" && npm ci --omit=dev) >> "$mc_root/npm.log" 2>&1 || { echo "npm ci failed:"; tail -30 "$mc_root/npm.log" >&2; exit 1; }
 fi
 (cd "$sidecar_dir" && node src/server.js) >> "$mc_root/sidecar.log" 2>&1 &
 pids+=($!)
