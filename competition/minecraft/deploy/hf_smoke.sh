@@ -131,7 +131,10 @@ log "vLLM healthy"
 # Hopper has no FA4 and the job's venv has no FA2, so eager (run_node.sh's Hopper choice).
 # Rows are bounded by the tokenizer's window, 32k for gpt-oss, and an eager backward
 # on a 32k row needs more than the 140 GB card; the smoke caps the window instead.
-overrides=(--attn_implementation=eager --max_length=8192 --gradient_checkpointing=true)
+# Hopper has no FA4 and the job's venv has no FA2, so eager (run_node.sh's Hopper choice).
+# Environmental rows carry no config max_length; max_train_row_tokens is the bound that
+# keeps an eager backward inside one 140 GB card.
+overrides=(--attn_implementation=eager --max_train_row_tokens=8192 --gradient_checkpointing=true)
 if [ "$mode" = smoke ]; then
   overrides+=(--max_steps=3 --eval_on_start=false --eval_strategy=no --save_steps=3 \
               --save_total_limit=1 --report_to=none --output_dir=$SCRATCH/checkpoints/minecraft-smoke)
