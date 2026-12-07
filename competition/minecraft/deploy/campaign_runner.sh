@@ -39,6 +39,15 @@ export NCCL_SOCKET_IFNAME="^docker,veth,lo"
 attention=(--attn_implementation=eager)
 # Hopper has no FA4: the config pins eager attention on this GPU family.
 attention=(--attn_implementation=eager)
+budget=${RAY_NUM_CPUS:-128}
+if [ -n "${RAY_NUM_CPUS:-}" ]; then
+  # A capped Ray head keeps worker prestart inside the host's budget; RAY_ADDRESS
+  # makes the trainer's own ray.init connect to it instead of a full-CPU cluster.
+  log "starting a capped Ray head ($RAY_NUM_CPUS CPUs)"
+  ray start --head --num-cpus="$RAY_NUM_CPUS" --include-dashboard=false \
+    --disable-usage-stats >> "$SCRATCH/logs/ray-head.log" 2>&1
+  export RAY_ADDRESS=auto
+fi
 if [ "$mode" = smoke ]; then
   overrides=("${attention[@]}" --max_steps=3 --eval_on_start=false --eval_strategy=no --save_steps=3 \
              --save_total_limit=1 --report_to=none --output_dir=$SCRATCH/checkpoints/minecraft-smoke)
@@ -76,14 +85,17 @@ python3 "$MC/halo_env/build_dataset.py" --out "$SCRATCH/minecraft-tasks" --tasks
 
 # ── run config: the pinned config with campaign-local paths ─────────────────
 run_config=$SCRATCH/minecraft-$mode.yaml
-python3 - "$MC/halo_env/configs/gptoss-20b-minecraft-lora.yaml" "$run_config" "$SCRATCH/minecraft-tasks" "$GAME_PORT" <<'PY'
+python3 - "$MC/halo_env/configs/gptoss-20b-minecraft-lora.yaml" "$run_config" "$SCRATCH/minecraft-tasks" "$GAME_PORT" "$budget" <<'PY'
 import sys
-src, dst, dataset_dir, port = sys.argv[1:5]
+src, dst, dataset_dir, port, budget = sys.argv[1:6]
 text = open(src).read()
 text = text.replace("- <dataset dir written by build_dataset.py>", f"- {dataset_dir}")
 text = text.replace("http://localhost:8765", f"http://localhost:{port}")
 # The R3 capture gate did not come up in the image env; none = standard IS correction.
 text = text.replace("routing_replay: rollout", "routing_replay: none")
+# The pool must fit the Ray head: one actor per capped CPU.
+text = text.replace("rollout_actor_budget: 128", f"rollout_actor_budget: {budget}")
+text = text.replace("max_concurrent_rollouts: 50", f"max_concurrent_rollouts: {budget}")
 # One rollout server (TP=1, GPU 1) instead of the recipe's two TP=2 servers.
 text = text.replace(
     '- url: "http://localhost:8000"\n  group_port: 51216\n'

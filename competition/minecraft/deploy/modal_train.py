@@ -16,6 +16,7 @@ trainer resumes through `resume_from_checkpoint` only when the caller asks for
 it, so a retry repeats at most one save interval of work.
 """
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -52,11 +53,13 @@ hf_cache = modal.Volume.from_name("halo-mc-hf-cache", create_if_missing=True, ve
 )
 def campaign(mode: str) -> str:
     """Run the campaign script. Returns the log tail plus the exit code."""
+    env = {**os.environ, "RAY_NUM_CPUS": "8"}
     proc = subprocess.run(
         ["bash", "/opt/campaign/run_campaign.sh", mode],
         capture_output=True,
         text=True,
         timeout=3.5 * 60 * 60,
+        env=env,
     )
     tail = "\n".join((proc.stdout + proc.stderr).splitlines()[-60:])
     return f"exit={proc.returncode}\n{tail}"
