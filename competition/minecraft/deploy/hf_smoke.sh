@@ -23,7 +23,9 @@ backend=${GAME_BACKEND:-$([ "$mode" = smoke ] && echo fake || echo mineflayer)}
 # one = the vLLM server shares GPU 0 with the trainer (a single-card h200 job).
 gpu_layout=${GPU_LAYOUT:-two}
 if [ "$gpu_layout" = one ]; then
-  server_cuda=0; train_cuda=0; server_mem=0.30
+  # One card must hold both: the BF16 20B needs ~40 GB of weights before its KV cache,
+  # so the server's share stays just under what the trainer's LoRA backward needs.
+  server_cuda=0; train_cuda=0; server_mem=${VLLM_MEM_FRACTION:-0.55}
 else
   server_cuda=1; train_cuda=0; server_mem=0.85
 fi
