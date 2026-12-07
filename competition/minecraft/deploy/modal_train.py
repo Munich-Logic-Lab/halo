@@ -1,0 +1,63 @@
+"""The Minecraft GRPO campaign on Modal: one container, two H200 GPUs.
+
+The campaign image already holds both Python stacks and the game, and its
+ENTRYPOINT (`/opt/campaign/run_campaign.sh`) brings the whole run up. This file
+puts that image on two GPUs, mounts the two volumes, and runs it.
+
+    modal run competition/minecraft/deploy/modal_train.py --mode smoke
+
+Volumes:
+    halo-mc-campaign-scratch  /scratch   checkpoints, logs, dataset, paper jars
+    halo-mc-hf-cache          /mnt/hf    the Hugging Face cache, shared with modal_vllm.py
+
+GPU Functions are preemptible on Modal. `run_campaign.sh` saves every 15 steps
+(train mode), and `retries` restarts a preempted call from the last start; the
+trainer resumes through `resume_from_checkpoint` only when the caller asks for
+it, so a retry repeats at most one save interval of work.
+"""
+
+import subprocess
+
+import modal
+
+CAMPAIGN_IMAGE = "ghcr.io/chrissiwaffler/halo-mc-campaign:smoke"
+
+app = modal.App("halo-mc-campaign")
+
+# add_python is required: Modal cannot read the Python version out of the
+# campaign image on its own.
+image = (
+    modal.Image.from_registry(CAMPAIGN_IMAGE, add_python="3.12")
+    .pip_install("typing_extensions")
+    .entrypoint([])
+)
+
+scratch = modal.Volume.from_name("halo-mc-campaign-scratch", create_if_missing=True, version=2)
+hf_cache = modal.Volume.from_name("halo-mc-hf-cache", create_if_missing=True, version=2)
+
+
+@app.function(
+    image=image,
+    gpu="H200:2",
+    cpu=32,
+    memory=131072,
+    volumes={"/scratch": scratch, "/mnt/hf": hf_cache},
+    secrets=[modal.Secret.from_name("huggingface-secret")],
+    timeout=4 * 60 * 60,
+    retries=modal.Retries(max_retries=2, initial_delay=5.0),
+)
+def campaign(mode: str) -> str:
+    """Run the campaign script. Returns the log tail plus the exit code."""
+    proc = subprocess.run(
+        ["bash", "/opt/campaign/run_campaign.sh", mode],
+        capture_output=True,
+        text=True,
+        timeout=3.5 * 60 * 60,
+    )
+    tail = "\n".join((proc.stdout + proc.stderr).splitlines()[-60:])
+    return f"exit={proc.returncode}\n{tail}"
+
+
+@app.local_entrypoint()
+def main(mode: str = "smoke"):
+    print(campaign.remote(mode))

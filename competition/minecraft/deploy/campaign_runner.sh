@@ -37,13 +37,15 @@ export NCCL_SOCKET_IFNAME="^docker,veth,lo"
 
 # Hopper has no FA4: the reference run_node.sh pins eager attention there.
 attention=(--attn_implementation=eager)
+# Hopper has no FA4: the config pins eager attention on this GPU family.
+attention=(--attn_implementation=eager)
 if [ "$mode" = smoke ]; then
-  overrides=(--max_steps=3 --eval_on_start=false --eval_strategy=no --save_steps=3 \
+  overrides=("${attention[@]}" --max_steps=3 --eval_on_start=false --eval_strategy=no --save_steps=3 \
              --save_total_limit=1 --report_to=none --output_dir=$SCRATCH/checkpoints/minecraft-smoke)
   game_backend=fake
   tasks=(wood_age stone_age smelting iron_age)
 else
-  overrides=(--attn_implementation=eager --save_steps=15 --report_to=wandb \
+  overrides=("${attention[@]}" --save_steps=15 --report_to=wandb \
              --output_dir=$SCRATCH/checkpoints/minecraft-train)
   game_backend=mineflayer
   tasks=(wood_age stone_age smelting iron_age)
@@ -80,6 +82,8 @@ src, dst, dataset_dir, port = sys.argv[1:5]
 text = open(src).read()
 text = text.replace("- <dataset dir written by build_dataset.py>", f"- {dataset_dir}")
 text = text.replace("http://localhost:8765", f"http://localhost:{port}")
+# The R3 capture gate did not come up in the image env; none = standard IS correction.
+text = text.replace("routing_replay: rollout", "routing_replay: none")
 # One rollout server (TP=1, GPU 1) instead of the recipe's two TP=2 servers.
 text = text.replace(
     '- url: "http://localhost:8000"\n  group_port: 51216\n'
@@ -92,6 +96,8 @@ PY
 server_env_python=/opt/server-env/bin/python
 server_env_path=/opt/server-env/bin:/usr/local/bin:/usr/bin:/bin
 export VLLM_SERVER_DEV_MODE=1
+export VLLM_USE_V2_MODEL_RUNNER=1
+export VLLM_ENABLE_R3=1
 log "starting vLLM rollout server on GPU 1"
 CUDA_VISIBLE_DEVICES=1 \
 PYTHONPATH=/opt/vllm_patches:/opt/nccl_compat:/opt/server-env/dist-packages \
