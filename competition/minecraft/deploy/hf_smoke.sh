@@ -57,7 +57,7 @@ python3 - "$MC/halo_env/configs/gptoss-20b-minecraft-lora.yaml" "$run_config" "$
 import sys
 src, dst, dataset_dir, port = sys.argv[1:5]
 text = open(src).read()
-text = text.replace("- <dataset dir written by build_dataset.py>", f"- {dataset_dir}")
+text = text.replace("- <dataset dir written by build_dataset.py>", f"- {dataset_dir}/train.jsonl")
 text = text.replace("http://localhost:8765", f"http://localhost:{port}")
 # Single rollout server: this job runs one TP=1 server on GPU 1.
 text = text.replace(
