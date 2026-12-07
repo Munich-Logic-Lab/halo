@@ -116,6 +116,13 @@ NCCL_IB_DISABLE=1 NCCL_NET=Socket NCCL_SOCKET_IFNAME="^docker,veth,lo" \
   "${overrides[@]}" 2>&1 | tee "$SCRATCH/logs/train.log" || exit_code=$?
 
 log "trainer exit code $exit_code"
+if [ "$exit_code" != 0 ]; then
+  # Ray's own logs name the real cause when actors die (GCS/raylet state is
+  # invisible through the job log otherwise).
+  for rf in /tmp/ray/session_latest/logs/gcs_server.log /tmp/ray/session_latest/logs/raylet.log; do
+    [ -f "$rf" ] && { echo "── $rf (last 30) ──"; tail -30 "$rf" >&2; }
+  done
+fi
 if [ "$mode" = smoke ]; then
   ckpt=$(find "$SCRATCH/checkpoints/minecraft-smoke" -maxdepth 2 -name "config.json" 2>/dev/null | head -1)
   log "merged save: ${ckpt:-MISSING}"
