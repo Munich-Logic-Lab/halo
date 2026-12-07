@@ -41,8 +41,8 @@ PYTHONPATH="$ROOT/minecraft" python3 -m mcgame.server --backend fake --port "$GA
 game_pid=$!
 trap 'kill "$game_pid" 2>/dev/null || true' EXIT
 deadline=$((SECONDS + 120))
-until curl -fsS "http://127.0.0.1:$GAME_PORT/v1/health" >/dev/null 2>&1; do
-  [ "$SECONDS" -lt "$deadline" ] || { log "game service never got healthy"; exit 1; }
+until python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:$GAME_PORT/v1/health', timeout=5)" 2>/dev/null; do
+  [ "$SECONDS" -lt "$deadline" ] || { log "game service never got healthy"; tail -20 "$SCRATCH/logs/game.log" >&2 || true; exit 1; }
   sleep 3
 done
 log "game service healthy"
@@ -86,7 +86,7 @@ CUDA_VISIBLE_DEVICES=1 setsid nohup vllm serve unsloth/gpt-oss-20b-BF16 \
   </dev/null >> "$SCRATCH/logs/vllm.log" 2>&1 &
 
 deadline=$((SECONDS + 1800))
-until curl -fsS http://127.0.0.1:8000/health >/dev/null 2>&1; do
+until python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)" 2>/dev/null; do
   if ! pgrep -f "vllm.entrypoints" >/dev/null; then
     log "vLLM server died during startup:"; tail -40 "$SCRATCH/logs/vllm.log" >&2; exit 1
   fi
