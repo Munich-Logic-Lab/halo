@@ -22,7 +22,7 @@ from pathlib import Path
 
 import modal
 
-CAMPAIGN_DOCKERFILE = "competition/minecraft/deploy/containers/campaign.Dockerfile"
+REPO_ROOT = Path(__file__).resolve().parents[4]  # halo-private: this file lives in competition/minecraft/deploy
 
 app = modal.App("halo-mc-campaign")
 
@@ -36,16 +36,16 @@ def _campaign_image() -> modal.Image:
     there, because Modal re-imports this script inside a container as
     /root/modal_train.py, where the repo does not exist.
     """
-    dockerfile = Path(__file__).resolve().parents[4] / CAMPAIGN_DOCKERFILE
+    dockerfile = REPO_ROOT / "competition/minecraft/deploy/containers/campaign.Dockerfile"
     return (
-        modal.Image.from_dockerfile(dockerfile, context_dir=dockerfile.parents[4])
+        modal.Image.from_dockerfile(dockerfile, context_dir=REPO_ROOT)
         .pip_install("modal==1.6.2")  # the runner imports this inside the container
         .entrypoint([])
     )
 
 
 # Modal builds it once and caches it by content hash, so later runs skip the build.
-image = _campaign_image.local()
+image = _campaign_image.local() if (REPO_ROOT / "uv.lock").exists() else modal.Image.debian_slim()
 
 
 scratch = modal.Volume.from_name("halo-mc-campaign-scratch", create_if_missing=True, version=2)
