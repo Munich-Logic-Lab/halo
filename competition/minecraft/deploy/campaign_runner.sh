@@ -26,7 +26,9 @@ export TMPDIR=$SCRATCH/tmp
 mkdir -p "$SCRATCH/tmp" "$SCRATCH/logs" "$SCRATCH/checkpoints" "$HF_HOME"
 cd "$ROOT"
 
-log() { echo "[$(date -u +%H:%M:%S)] $*" >&2; }
+# Every step also lands on $SCRATCH/logs/runner.log: when the host kills the
+# function, the job log loses its tail, but the mounted volume keeps it.
+log() { echo "[$(date -u +%H:%M:%S)] $*" | tee -a "$SCRATCH/logs/runner.log" >&2; }
 
 # ── trainer env (base image: torch 2.11 + FA3 + halo) ───────────────────────
 export PYTHONPATH="$ROOT:$ROOT/minecraft"
@@ -152,5 +154,5 @@ if [ "$mode" = smoke ]; then
   log "merged save: ${ckpt:-MISSING}; adapter save: ${adapter:-MISSING}"
   [ -n "$ckpt" ] || exit_code=1
 fi
-log "done; job exits, billing stops"
+log "done (exit $exit_code); job exits, billing stops"
 exit "$exit_code"
