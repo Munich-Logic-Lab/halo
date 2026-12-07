@@ -23,9 +23,11 @@ app = modal.App("halo-mc-ray-probe")
 # halo:hopper is the campaign image's trainer base: the same ray and Halo
 # trainer stack, pulled anonymously from ECR Public. (ghcr.io/chrissiwaffler/
 # halo-mc-campaign:smoke needs registry credentials, which the campaign run
-# uses; the CPU probe only needs the trainer env.)
+# uses; the CPU probe only needs the trainer env.) No add_python here: the
+# image's own interpreter must stay first on PATH, or ray and halo would be
+# missing from the function's view.
 image = (
-    modal.Image.from_registry(CAMPAIGN_IMAGE, add_python="3.12")
+    modal.Image.from_registry(CAMPAIGN_IMAGE)
     .pip_install("modal==1.6.2")  # the runner imports this inside the container
     .entrypoint([])
     .env({"HF_HOME": "/root/.cache/huggingface"})
@@ -66,6 +68,7 @@ def _ray_probe() -> str:
         print(msg, flush=True)
 
     emit(f"cpu_count={os.cpu_count()}")
+    emit(f"ray={ray.__version__}")
 
     @ray.remote(max_restarts=-1)
     class ProbeActor:
@@ -80,7 +83,13 @@ def _ray_probe() -> str:
         def sweep(self) -> str:
             return _limits()
 
-    ray.init(ignore_reinit_error=True, include_dashboard=False, logging_level=logging.ERROR)
+    ray.init(
+        ignore_reinit_error=True,
+        include_dashboard=False,
+        num_cpus=8,
+        logging_level=logging.INFO,
+        log_to_driver=True,
+    )
     emit("ray.init ok")
     watcher = Watcher.remote()
     emit("sweep at start:\n" + ray.get(watcher.sweep.remote()))

@@ -12,7 +12,21 @@
 set -euo pipefail
 
 mode=${1:-smoke}
-case "$mode" in *train*) mode=train ;; *) mode=smoke ;; esac
+case "$mode" in
+  stack-only) ;; # Paper + sidecar + one real episode, no trainer and no GPU
+  *train*) mode=train ;;
+  *) mode=smoke ;;
+esac
+# smoke = fake backend, 3 steps. train = mineflayer, W&B on. stack-only = the real
+# game stack alone, so a cent-level cpu-basic job proves Paper and the sidecar first.
+backend=${GAME_BACKEND:-$([ "$mode" = smoke ] && echo fake || echo mineflayer)}
+# one = the vLLM server shares GPU 0 with the trainer (a single-card h200 job).
+gpu_layout=${GPU_LAYOUT:-two}
+if [ "$gpu_layout" = one ]; then
+  server_cuda=0; train_cuda=0; server_mem=0.30
+else
+  server_cuda=1; train_cuda=0; server_mem=0.85
+fi
 
 ROOT=/repo
 MC=$ROOT/competition/minecraft
@@ -58,12 +72,35 @@ PYTHON_ENV_DIR=/opt/trainervenv
 PYTHON_ENV=$PYTHON_ENV_DIR/bin/python
 export PATH="$PYTHON_ENV_DIR/bin:$PATH"
 
-# ── game service ─────────────────────────────────────────────────────────────
-log "game service (fake) on port $GAME_PORT"
-PYTHONPATH="$ROOT/competition/minecraft" python3 -m mcgame.server --backend fake --port "$GAME_PORT" \
+# ── the game stack ───────────────────────────────────────────────────────────
+# The trainer env is the interpreter the service and the stack scripts run on, so
+# the job needs no image rebuild when the game side changes.
+export PYTHONPATH="$ROOT:$ROOT/competition/minecraft${PYTHONPATH:+:$PYTHONPATH}"
+export PATH="$PYTHON_ENV_DIR/bin:$PATH"
+WORLD_COUNT=${WORLD_COUNT:-$([ "$gpu_layout" = one ] && echo 4 || echo 8)}
+RCON_PASSWORD=${RCON_PASSWORD:-campaign-rcon}
+stack_pid=
+if [ "$backend" = mineflayer ]; then
+  log "Paper x$WORLD_COUNT + Mineflayer sidecar (log: $SCRATCH/logs/paper.log)"
+  bash "$MC/mineflayer/start_stack.sh" "$WORLD_COUNT" "$RCON_PASSWORD" >> "$SCRATCH/logs/paper.log" 2>&1 &
+  stack_pid=$!
+  trap 'kill "${game_pid:-}" "${stack_pid:-}" 2>/dev/null || true' EXIT
+  deadline=$((SECONDS + 900))
+  until (echo >/dev/tcp/127.0.0.1/"${SIDECAR_PORT:-8780}") 2>/dev/null; do
+    if ! kill -0 "$stack_pid" 2>/dev/null; then
+      log "the Paper/sidecar stack died:"; tail -40 "$SCRATCH/logs/paper.log" >&2; exit 1
+    fi
+    [ "$SECONDS" -lt "$deadline" ] || { log "sidecar not up in 900s"; tail -40 "$SCRATCH/logs/paper.log" >&2; exit 1; }
+    sleep 10
+  done
+  log "sidecar up"
+fi
+
+log "game service ($backend) on port $GAME_PORT"
+python3 -m mcgame.server --backend "$backend" --port "$GAME_PORT" \
   >> "$SCRATCH/logs/game.log" 2>&1 &
 game_pid=$!
-trap 'kill "$game_pid" 2>/dev/null || true' EXIT
+trap 'kill "${game_pid:-}" "${stack_pid:-}" 2>/dev/null || true' EXIT
 deadline=$((SECONDS + 120))
 until python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:$GAME_PORT/v1/health', timeout=5)" 2>/dev/null; do
   [ "$SECONDS" -lt "$deadline" ] || { log "game service never got healthy"; tail -20 "$SCRATCH/logs/game.log" >&2 || true; exit 1; }
@@ -71,8 +108,19 @@ until python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.
 done
 log "game service healthy"
 
+# ── stack-only: one real episode through the service, then stop ──────────────
+if [ "$mode" = stack-only ]; then
+  log "playing one episode on the $backend backend"
+  set +e
+  python3 "$MC/deploy/stack_probe.py" --port "$GAME_PORT"
+  code=$?
+  set -e
+  log "stack-only exit code $code"
+  exit "$code"
+fi
+
 # ── dataset ──────────────────────────────────────────────────────────────────
-PYTHONPATH="$ROOT/competition/minecraft" python3 "$MC/halo_env/build_dataset.py" \
+python3 "$MC/halo_env/build_dataset.py" \
   --out "$SCRATCH/minecraft-tasks" --tasks wood_age stone_age smelting iron_age
 
 # ── run config ───────────────────────────────────────────────────────────────
@@ -108,9 +156,9 @@ export NCCL_IB_DISABLE=1
 export NCCL_NET=Socket
 export NCCL_SOCKET_IFNAME="^docker,veth,lo"
 export NCCL_P2P_LEVEL=NVL
-log "starting vLLM rollout server on GPU 1 (the image's patched vLLM)"
-CUDA_VISIBLE_DEVICES=1 setsid nohup vllm serve unsloth/gpt-oss-20b-BF16 \
-  --port 8000 --tensor-parallel-size 1 --gpu-memory-utilization 0.85 --dtype auto \
+log "starting vLLM rollout server on GPU $server_cuda (memory fraction $server_mem)"
+CUDA_VISIBLE_DEVICES=$server_cuda setsid nohup vllm serve unsloth/gpt-oss-20b-BF16 \
+  --port 8000 --tensor-parallel-size 1 --gpu-memory-utilization "$server_mem" --dtype auto \
   --weight-transfer-config '{"backend": "nccl"}' --moe-backend triton \
   --return-tokens-as-token-ids --logprobs-mode processed_logprobs \
   --enable-prefix-caching --enable-auto-tool-choice \
@@ -131,21 +179,18 @@ log "vLLM healthy"
 
 # ── trainer (GPU 0, eager attention per the Hopper reference) ────────────────
 # Hopper has no FA4 and the job's venv has no FA2, so eager (run_node.sh's Hopper choice).
-# Rows are bounded by the tokenizer's window, 32k for gpt-oss, and an eager backward
-# on a 32k row needs more than the 140 GB card; the smoke caps the window instead.
-# Hopper has no FA4 and the job's venv has no FA2, so eager (run_node.sh's Hopper choice).
 # Environmental rows carry no config max_length; max_train_row_tokens is the bound that
 # keeps an eager backward inside one 140 GB card.
 overrides=(--attn_implementation=eager --max_train_row_tokens=8192 --gradient_checkpointing=true)
+# W&B holds the live curves; its key arrives as a secret, never on the command line.
+# Halo sets WANDB_PROJECT from project_name, so the project is named here, not by an env var.
 if [ "$mode" = smoke ]; then
   overrides+=(--max_steps=3 --eval_on_start=false --eval_strategy=no --save_steps=3 \
-              --save_total_limit=1 --report_to=none --output_dir=$OUTPUT_ROOT/minecraft-smoke)
+              --save_total_limit=1 --output_dir=$OUTPUT_ROOT/minecraft-smoke)
 else
-  # W&B holds the live curves; its key arrives as a secret, never on the command line.
-  # Halo sets WANDB_PROJECT from project_name, so the project is named here, not by an env var.
-  overrides+=(--save_steps=15 --report_to=wandb --output_dir=$OUTPUT_ROOT/minecraft-train \
-              --project_name=munich-logic-lab/halo-minecraft)
+  overrides+=(--save_steps=15 --output_dir=$OUTPUT_ROOT/minecraft-train)
 fi
+overrides+=(--report_to=wandb --project_name=munich-logic-lab/halo-minecraft)
 
 # Ray workers inherit the ray head daemon's environment, so the trainer's paths go on
 # PATH and PYTHONPATH before the head starts, or an actor cannot import the env factory.
@@ -163,12 +208,12 @@ export WANDB_MODE=${WANDB_MODE:-run}
 export WANDB_SERVICE_WAIT=300
 export WANDB_START_METHOD=${WANDB_START_METHOD:-thread}
 # A job without the W&B secret still trains: the run logs locally and reports "none".
-if [ "$mode" = train ] && [ -z "${WANDB_API_KEY:-}" ]; then
+if [ -z "${WANDB_API_KEY:-}" ]; then
   log "WANDB_API_KEY is unset: training without W&B telemetry"
   overrides=("${overrides[@]//--report_to=wandb/--report_to=none}")
 fi
 exit_code=0
-CUDA_VISIBLE_DEVICES=0 DIST_NCCL_TIMEOUT_MINUTES=60 \
+CUDA_VISIBLE_DEVICES=$train_cuda DIST_NCCL_TIMEOUT_MINUTES=60 \
 PYTHONPATH="$ROOT:$ROOT/competition/minecraft" \
 NCCL_IB_DISABLE=1 NCCL_NET=Socket NCCL_SOCKET_IFNAME="^docker,veth,lo" \
 "$PYTHON_ENV" -m torch.distributed.run --nproc_per_node=1 "$MC/halo_env/train.py" "$run_config" \
@@ -182,10 +227,8 @@ if [ "$exit_code" != 0 ]; then
     [ -f "$rf" ] && { echo "── $rf (last 30) ──"; tail -30 "$rf" >&2; }
   done
 fi
-if [ "$mode" = smoke ]; then
-  ckpt=$(find "$OUTPUT_ROOT/minecraft-smoke" -maxdepth 2 -name "config.json" 2>/dev/null | head -1)
-  log "merged save: ${ckpt:-MISSING}"
-  [ -n "$ckpt" ] || exit_code=1
-fi
+ckpt=$(find "$OUTPUT_ROOT/minecraft-$mode" -maxdepth 2 -name "config.json" 2>/dev/null | head -1)
+log "merged save: ${ckpt:-MISSING}"
+[ -n "$ckpt" ] || exit_code=1
 log "done; job exits, billing stops"
 exit "$exit_code"
