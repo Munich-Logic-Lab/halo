@@ -76,8 +76,9 @@ def campaign(mode: str) -> str:
         timeout=3.5 * 60 * 60,
         env=env,
     )
-    tail = "\n".join((proc.stdout + proc.stderr).splitlines()[-60:])
-    return f"exit={proc.returncode}\n{tail}"
+    lines = (proc.stdout + proc.stderr).splitlines()
+    print("\n".join(lines), flush=True)  # the app log keeps the whole run
+    return f"exit={proc.returncode}\n" + "\n".join(lines[-120:])
 
 
 @app.local_entrypoint()
