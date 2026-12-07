@@ -35,8 +35,6 @@ export NCCL_IB_DISABLE=1
 export NCCL_NET=Socket
 export NCCL_SOCKET_IFNAME="^docker,veth,lo"
 
-# Hopper has no FA4: the reference run_node.sh pins eager attention there.
-attention=(--attn_implementation=eager)
 # Hopper has no FA4: the config pins eager attention on this GPU family.
 attention=(--attn_implementation=eager)
 budget=${RAY_NUM_CPUS:-128}
@@ -70,7 +68,7 @@ fi
 python3 -m mcgame.server --backend "$game_backend" --port "$GAME_PORT" \
   >> "$SCRATCH/logs/game.log" 2>&1 &
 game_pid=$!
-trap 'kill "$game_pid" "$stack_pid" 2>/dev/null || true' EXIT
+trap 'kill "${game_pid:-}" "${stack_pid:-}" 2>/dev/null || true' EXIT
 
 deadline=$((SECONDS + 120))
 until curl -fsS "http://127.0.0.1:$GAME_PORT/v1/health" >/dev/null 2>&1; do

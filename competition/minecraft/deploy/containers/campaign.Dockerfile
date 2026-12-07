@@ -50,8 +50,12 @@ RUN apt-get update \
 
 # The patched server env, isolated under /opt/server-env. The launcher prepends
 # it to PYTHONPATH only for the vLLM process, so the trainer never sees it.
-COPY --from=server-env /usr/local/lib/python3.12/dist-packages /opt/server-env/dist-packages
-COPY --from=server-env /usr/local/bin /opt/server-env/bin
+# vllm/vllm-openai keeps its packages in the system sitepackages, so the whole
+# /usr/local tree comes over: the runner needs /opt/server-env/bin/python, and
+# /opt/server-env/dist-packages names the same site-packages.
+COPY --from=server-env /usr/local /opt/server-env
+# The runner's two names for the server env, both on the copied tree.
+RUN ln -sfn /opt/server-env/lib/python3.12/site-packages /opt/server-env/dist-packages
 COPY --from=server-env /opt/gpt_oss_text_tool_parser.py /opt/
 COPY --from=server-env /opt/gpt_oss_reasoning_parser.py /opt/
 COPY --from=server-env /opt/vllm_patches /opt/vllm_patches
