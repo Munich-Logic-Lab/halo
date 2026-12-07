@@ -35,7 +35,7 @@ SCRATCH=/scratch
 OUTPUT_ROOT=${OUTPUT_ROOT:-$SCRATCH/checkpoints}
 GAME_PORT=8765
 # The image's own interpreter; the trainer env replaces it after a sync.
-TRAINER_PYTHON_DIR=${TRAINER_PYTHON_DIR:-/usr/bin}  # /usr/bin/python3 is the image's own; no bin/ dir to add
+GAME_PYTHON=${GAME_PYTHON:-/usr/bin/python3}  # the image's own interpreter; nothing to put on PATH
 export HF_HOME=${HF_HOME:-/scratch/hf}
 export HALO_DATA_ROOT=$SCRATCH
 export TMPDIR=$SCRATCH/tmp
@@ -67,7 +67,6 @@ export MKL_NUM_THREADS=$OMP_NUM_THREADS
 # ── the Python the game stack runs on ────────────────────────────────────────
 # The game side needs httpx, not the training stack: on a 16 GB CPU-only job a
 # full `uv sync` fills memory and the runner dies without a message.
-export PATH="$TRAINER_PYTHON_DIR/bin:$PATH"
 if [ "$mode" = stack-only ]; then
   # The server image has no JVM and no Node, and the sidecar builds a native module,
   # so the stack tools come from the distribution: build-essential is what its gyp needs.
@@ -77,7 +76,7 @@ if [ "$mode" = stack-only ]; then
   apt-get install -y -qq --no-install-recommends \
     openjdk-21-jre-headless nodejs npm build-essential python3-dev >> "$SCRATCH/logs/apt.log" 2>&1 \
     || { log "apt failed"; tail -20 "$SCRATCH/logs/apt.log" >&2; exit 1; }
-  log "java: $(java -version 2>&1 | head -1) node: $(node -v) npm: $(npm -v) python: $("$TRAINER_PYTHON_DIR/bin/python" --version 2>&1)"
+  log "java: $(java -version 2>&1 | head -1) node: $(node -v) npm: $(npm -v) python: $("$GAME_PYTHON" --version 2>&1)"
 else
   # ── trainer env: the exact locked stack, built in-job ──────────────────────
   log "installing uv + syncing the locked trainer environment"
@@ -86,7 +85,7 @@ else
   export PATH="$HOME/.local/bin:$PATH"
   uv sync --frozen --no-dev
 fi
-PYTHON_ENV_DIR=${UV_PROJECT_ENVIRONMENT:-$TRAINER_PYTHON_DIR}
+PYTHON_ENV_DIR=${UV_PROJECT_ENVIRONMENT:-/usr}
 PYTHON_ENV=$PYTHON_ENV_DIR/bin/python
 export PATH="$PYTHON_ENV_DIR/bin:$PATH"
 

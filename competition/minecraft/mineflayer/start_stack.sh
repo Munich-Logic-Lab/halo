@@ -12,6 +12,7 @@
 set -euo pipefail
 
 count=${1:?usage: start_stack.sh <world_count> <rcon_password>}
+sidecar_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)  # relative to this script, not the caller
 password=${2:?usage: start_stack.sh <world_count> <rcon_password>}
 paper_version=${PAPER_VERSION:-1.21.4}
 seed=${WORLD_SEED:-halo}
@@ -57,7 +58,7 @@ simulation-distance=6
 spawn-protection=0
 max-players=64
 PROPS
-  if [ -f "$PWD/server-config/bukkit.yml" ]; then cp "$PWD/server-config/bukkit.yml" "$dir/bukkit.yml"; fi
+  if [ -f "$sidecar_dir/server-config/bukkit.yml" ]; then cp "$sidecar_dir/server-config/bukkit.yml" "$dir/bukkit.yml"; fi
   (cd "$dir" && java -Xms"$memory" -Xmx"$memory" -jar "$jar" --nogui) >> "$mc_root/world-$i.log" 2>&1 &
   pids+=($!)
 done
@@ -85,7 +86,11 @@ export MC_VERSION=1.21.4
 export VIEWER_PORT_BASE=3100
 export VIEWER_PORTS=$count
 export SIDECAR_PORT=${SIDECAR_PORT:-8780}
-(cd "$PWD" && node src/server.js) >> "$mc_root/sidecar.log" 2>&1 &
+if [ ! -d "$sidecar_dir/node_modules" ]; then
+  echo "installing the sidecar's Node modules in $sidecar_dir"
+  (cd "$sidecar_dir" && npm ci --omit=dev) >> "$mc_root/npm.log" 2>&1 || { echo "npm ci failed:"; tail -20 "$mc_root/npm.log" >&2; exit 1; }
+fi
+(cd "$sidecar_dir" && node src/server.js) >> "$mc_root/sidecar.log" 2>&1 &
 pids+=($!)
 
 deadline=$((SECONDS + 120))
