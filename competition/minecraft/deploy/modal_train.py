@@ -22,20 +22,24 @@ from pathlib import Path
 
 import modal
 
-DOCKERFILE = Path(__file__).resolve().parent / "containers" / "campaign.Dockerfile"
-CONTEXT_DIR = DOCKERFILE.resolve().parents[4]  # halo-private: the Dockerfile's COPY paths start there
+def _campaign_image() -> modal.Image:
+    """The repo's campaign Dockerfile as a Modal image. Runs at build time only: the script is
+    re-imported inside the container as /root/modal_train.py, where the walks below do not exist."""
+    dockerfile = Path(__file__).resolve().parent / "containers" / "campaign.Dockerfile"
+    context = dockerfile.parents[4]  # halo-private: the Dockerfile's COPY paths start there
+    return (
+        modal.Image.from_dockerfile(dockerfile, context_dir=context)
+        .pip_install("modal==1.6.2")  # the runner imports this inside the container
+        .entrypoint([])
+    )
+
 
 app = modal.App("halo-mc-campaign")
 
-# The campaign image is built on Modal's own builder from the repo's
-# Dockerfile. Its bases are anonymous pulls (ECR Public halo:hopper, Docker Hub
-# vllm/vllm-openai), so no registry account is needed; Modal caches the result
-# by content hash, so the one-time build is free on later runs.
-image = (
-    modal.Image.from_dockerfile(DOCKERFILE, context_dir=CONTEXT_DIR)
-    .pip_install("modal==1.6.2")  # the runner imports this inside the container
-    .entrypoint([])
-)
+# The campaign image is built on Modal's own builder, so no registry account is
+# needed (its bases are anonymous ECR Public and Docker Hub pulls). Modal caches
+# the result by content hash, so later runs skip the build.
+image = _campaign_image()
 
 scratch = modal.Volume.from_name("halo-mc-campaign-scratch", create_if_missing=True, version=2)
 hf_cache = modal.Volume.from_name("halo-mc-hf-cache", create_if_missing=True, version=2)
