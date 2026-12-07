@@ -136,6 +136,9 @@ else
   overrides+=(--save_steps=15 --report_to=wandb --output_dir=$SCRATCH/checkpoints/minecraft-train)
 fi
 
+# Ray workers inherit the ray head daemon's environment, so the trainer's paths go on
+# PATH and PYTHONPATH before the head starts, or an actor cannot import the env factory.
+export PYTHONPATH="$ROOT:$ROOT/competition/minecraft${PYTHONPATH:+:$PYTHONPATH}"
 log "starting a capped Ray head ($RAY_NUM_CPUS CPUs)"
 # ray is in the trainer env this script built, not on the image's PATH.
 "$PYTHON_ENV_DIR/bin/ray" start --head --num-cpus="$RAY_NUM_CPUS" --include-dashboard=false --disable-usage-stats \
