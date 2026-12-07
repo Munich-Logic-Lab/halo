@@ -17,11 +17,13 @@ case "$mode" in *train*) mode=train ;; *) mode=smoke ;; esac
 ROOT=/repo
 MC=$ROOT/competition/minecraft
 SCRATCH=/scratch
+# Checkpoints outlive the job only on a mounted bucket: -v hf://buckets/<user>/halo-runs:/outputs
+OUTPUT_ROOT=${OUTPUT_ROOT:-$SCRATCH/checkpoints}
 GAME_PORT=8765
 export HF_HOME=${HF_HOME:-/scratch/hf}
 export HALO_DATA_ROOT=$SCRATCH
 export TMPDIR=$SCRATCH/tmp
-mkdir -p "$SCRATCH/tmp" "$SCRATCH/logs" "$SCRATCH/checkpoints" "$HF_HOME"
+mkdir -p "$SCRATCH/tmp" "$SCRATCH/logs" "$OUTPUT_ROOT" "$HF_HOME"
 cp "$MC/halo_env/configs/gptoss-20b-minecraft-lora.yaml" "$SCRATCH/original-config.yaml"
 cd "$ROOT"
 
@@ -137,9 +139,11 @@ log "vLLM healthy"
 overrides=(--attn_implementation=eager --max_train_row_tokens=8192 --gradient_checkpointing=true)
 if [ "$mode" = smoke ]; then
   overrides+=(--max_steps=3 --eval_on_start=false --eval_strategy=no --save_steps=3 \
-              --save_total_limit=1 --report_to=none --output_dir=$SCRATCH/checkpoints/minecraft-smoke)
+              --save_total_limit=1 --report_to=none --output_dir=$OUTPUT_ROOT/minecraft-smoke)
 else
-  overrides+=(--save_steps=15 --report_to=wandb --output_dir=$SCRATCH/checkpoints/minecraft-train)
+  # W&B holds the live curves; its key arrives as a secret, never on the command line.
+  overrides+=(--save_steps=15 --report_to=wandb --output_dir=$OUTPUT_ROOT/minecraft-train \
+              --wandb_project=${WANDB_PROJECT:-halo-minecraft})
 fi
 
 # Ray workers inherit the ray head daemon's environment, so the trainer's paths go on
@@ -152,6 +156,16 @@ log "starting a capped Ray head ($RAY_NUM_CPUS CPUs)"
 export RAY_ADDRESS=auto
 
 log "trainer starting ($mode)"
+# Defaults a single-process torchrun launch needs: online mode, a longer service
+# wait, and a thread-backed service instead of a forked process.
+export WANDB_MODE=${WANDB_MODE:-run}
+export WANDB_SERVICE_WAIT=300
+export WANDB_START_METHOD=${WANDB_START_METHOD:-thread}
+# A job without the W&B secret still trains: the run logs locally and reports "none".
+if [ "$mode" = train ] && [ -z "${WANDB_API_KEY:-}" ]; then
+  log "WANDB_API_KEY is unset: training without W&B telemetry"
+  overrides=("${overrides[@]//--report_to=wandb/--report_to=none}")
+fi
 exit_code=0
 CUDA_VISIBLE_DEVICES=0 DIST_NCCL_TIMEOUT_MINUTES=60 \
 PYTHONPATH="$ROOT:$ROOT/competition/minecraft" \
@@ -168,7 +182,7 @@ if [ "$exit_code" != 0 ]; then
   done
 fi
 if [ "$mode" = smoke ]; then
-  ckpt=$(find "$SCRATCH/checkpoints/minecraft-smoke" -maxdepth 2 -name "config.json" 2>/dev/null | head -1)
+  ckpt=$(find "$OUTPUT_ROOT/minecraft-smoke" -maxdepth 2 -name "config.json" 2>/dev/null | head -1)
   log "merged save: ${ckpt:-MISSING}"
   [ -n "$ckpt" ] || exit_code=1
 fi
