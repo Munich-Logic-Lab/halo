@@ -37,7 +37,10 @@ def main() -> int:
         names = [tool["function"]["name"] for tool in tools]
         print(f"tools: {len(names)} ({', '.join(names[:6])}...)")
 
+        # /v1/reset answers one reply dict per requested episode (service.reset).
         (episode,) = call(args.port, "/v1/reset", {"episodes": [{"task": args.task, "seed": args.seed}]})
+        if isinstance(episode, list):  # an older reply shape: one dict per episode, wrapped
+            (episode,) = episode
         episode_id = episode["episode_id"]
         print(f"reset: episode {episode_id}")
         print(f"first observation: {episode.get('text', '')[:300]!r}")
@@ -50,7 +53,8 @@ def main() -> int:
     # either accepts or refuses with a reason. A refusal still proves the round trip.
     name = names[0]
     try:
-        (turn,) = call(args.port, "/v1/step", {"steps": [{"episode_id": episode_id, "tool": name, "args": {}}]})
+        reply = call(args.port, "/v1/step", {"steps": [{"episode_id": episode_id, "tool": name, "args": {}}]})
+        turn = reply[0] if isinstance(reply, list) else reply
         print(f"step {name}: done={turn.get('done')} text={turn.get('text', '')[:200]!r}")
     except Exception as error:
         print(f"step {name} failed: {type(error).__name__}: {error}")
