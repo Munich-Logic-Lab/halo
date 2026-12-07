@@ -22,24 +22,31 @@ from pathlib import Path
 
 import modal
 
+CAMPAIGN_DOCKERFILE = "competition/minecraft/deploy/containers/campaign.Dockerfile"
+
+app = modal.App("halo-mc-campaign")
+
+
+@app.function(serialized=True)
 def _campaign_image() -> modal.Image:
-    """The repo's campaign Dockerfile as a Modal image. Runs at build time only: the script is
-    re-imported inside the container as /root/modal_train.py, where the walks below do not exist."""
-    dockerfile = Path(__file__).resolve().parent / "containers" / "campaign.Dockerfile"
-    context = dockerfile.parents[4]  # halo-private: the Dockerfile's COPY paths start there
+    """The repo's campaign Dockerfile as a Modal image.
+
+    Decorated plain function: the client calls it once, at import, and every
+    container receives its result as data. The file walks inside would fail
+    there, because Modal re-imports this script inside a container as
+    /root/modal_train.py, where the repo does not exist.
+    """
+    dockerfile = Path(__file__).resolve().parents[4] / CAMPAIGN_DOCKERFILE
     return (
-        modal.Image.from_dockerfile(dockerfile, context_dir=context)
+        modal.Image.from_dockerfile(dockerfile, context_dir=dockerfile.parents[4])
         .pip_install("modal==1.6.2")  # the runner imports this inside the container
         .entrypoint([])
     )
 
 
-app = modal.App("halo-mc-campaign")
+# Modal builds it once and caches it by content hash, so later runs skip the build.
+image = _campaign_image.local()
 
-# The campaign image is built on Modal's own builder, so no registry account is
-# needed (its bases are anonymous ECR Public and Docker Hub pulls). Modal caches
-# the result by content hash, so later runs skip the build.
-image = _campaign_image()
 
 scratch = modal.Volume.from_name("halo-mc-campaign-scratch", create_if_missing=True, version=2)
 hf_cache = modal.Volume.from_name("halo-mc-hf-cache", create_if_missing=True, version=2)
