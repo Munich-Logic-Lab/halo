@@ -22,9 +22,13 @@ export HF_HOME=${HF_HOME:-/scratch/hf}
 export HALO_DATA_ROOT=$SCRATCH
 export TMPDIR=$SCRATCH/tmp
 mkdir -p "$SCRATCH/tmp" "$SCRATCH/logs" "$SCRATCH/checkpoints" "$HF_HOME"
+cp "$MC/halo_env/configs/gptoss-20b-minecraft-lora.yaml" "$SCRATCH/original-config.yaml"
 cd "$ROOT"
 
 log() { echo "[$(date -u +%H:%M:%S)] $*" >&2; }
+
+# The raylet starts one worker per local CPU slot and dies with EAGAIN when RLIMIT_NPROC caps it.
+log "process ids $(ulimit -u), cpus $(nproc)"
 
 # ── trainer env: the exact locked stack, built in-job ────────────────────────
 log "installing uv + syncing the locked trainer environment"
