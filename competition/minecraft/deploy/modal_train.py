@@ -25,7 +25,6 @@ import modal
 # Paths stay repo-relative: the container re-imports this module as
 # /root/modal_train.py, where no repo exists, so any Path() work at module
 # level would fail there. Only _campaign_image touches the filesystem.
-CAMPAIGN_DOCKERFILE = "competition/minecraft/deploy/containers/campaign.Dockerfile"
 
 app = modal.App("halo-mc-campaign")
 
@@ -39,8 +38,9 @@ def _campaign_image() -> modal.Image:
     there, because Modal re-imports this script inside a container as
     /root/modal_train.py, where the repo does not exist.
     """
-    repo = Path(__file__).resolve().parents[4]  # halo-private: this file lives in competition/minecraft/deploy
-    dockerfile = repo / CAMPAIGN_DOCKERFILE
+    # --repo anchors the path: Modal imports the script from a local copy, so __file__ has no repo above it.
+    repo = Path(os.getcwd())  # halo-private when launched by modal run
+    dockerfile = repo / "competition/minecraft/deploy/containers/campaign.Dockerfile"
     return (
         modal.Image.from_dockerfile(dockerfile, context_dir=repo)
         .pip_install("modal==1.6.2")  # the runner imports this inside the container
