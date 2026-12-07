@@ -261,6 +261,19 @@ class GameOverHttpTests(unittest.TestCase):
         self.assertEqual(reply["turns"], 2)
         self.client.close([episode])
 
+    def test_a_reset_can_replace_the_budget_and_turn_cap(self):
+        (first,) = self.client.reset([{"task": "wood_age", "seed": 5, "time_budget_s": 600, "max_turns": 3}])
+        episode = first["episode_id"]
+        self.assertIn("You have 10:00 of game time", first["task_prompt"])
+        (reply,) = self.client.step([{"episode_id": episode, "tool": "wait", "args": {"seconds": 300}}])
+        self.assertIn("time used 5:00 of 10:00", reply["text"])
+        self.assertFalse(reply["done"])
+        self.client.step([{"episode_id": episode, "tool": "wait", "args": {"seconds": 1}}])
+        (reply,) = self.client.step([{"episode_id": episode, "tool": "wait", "args": {"seconds": 1}}])
+        self.assertTrue(reply["done"])
+        self.assertEqual(reply["turns"], 3)
+        self.client.close([episode])
+
     def test_every_world_action_costs_game_time_in_the_fake(self):
         self.assertEqual(set(fake_backend.ACTION_SECONDS), WORLD_ACTIONS)
 

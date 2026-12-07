@@ -143,9 +143,17 @@ def _stop(process: subprocess.Popen | None) -> None:
     volumes={RUNS_DIR: volume},
 )
 def play_shard(
-    run: str, jobs: list[tuple[str, int, int]], model: str, llm_url: str, record: bool, ignore_providers: list[str]
+    run: str,
+    jobs: list[tuple[str, int, int]],
+    model: str,
+    llm_url: str,
+    record: bool,
+    ignore_providers: list[str],
+    max_turns: int | None = None,
+    time_budget_s: float | None = None,
 ) -> list[dict]:
-    """Play `jobs` (task, seed, repeat) one after another, each on a fresh world; return each episode's score."""
+    """Play `jobs` (task, seed, repeat) one after another, each on a fresh world; return each episode's score.
+    `max_turns` and `time_budget_s` replace every task's own cap and budget when set."""
     sys.path.insert(0, APP_DIR)
     from agent.llm_client import OpenAIChatClient  # noqa: PLC0415 - exists only inside the image
     from agent.loop import AgentConfig, run_episode  # noqa: PLC0415
@@ -199,7 +207,10 @@ def play_shard(
                 _wait_for(f"http://127.0.0.1:{SIDECAR_PORT}/health", 60)
                 client.extra_body["seed"] = repeat
                 result = run_episode(
-                    game, client, AgentConfig(task=task, seed=seed), log_dir=out / "logs" / f"r{repeat}"
+                    game,
+                    client,
+                    AgentConfig(task=task, seed=seed, task_max_turns=max_turns, task_time_budget_s=time_budget_s),
+                    log_dir=out / "logs" / f"r{repeat}",
                 )
                 if record:  # the recorder encodes once the episode has left the sidecar's overview
                     video = out / "logs" / f"{result.episode_id}.mp4"
@@ -236,10 +247,13 @@ def main(
     record: bool = True,
     only: str = "",
     ignore_providers: str = "",
+    max_turns: int = 0,
+    time_budget_min: float = 0,
     out: str = str(Path.home() / "Documents/projects/mc-runs"),
 ) -> None:
     """`only` plays just the listed task:seed:repeat episodes; `ignore_providers` names OpenRouter providers to skip
-    (one that cannot parse gpt-oss tool calls, say)."""
+    (one that cannot parse gpt-oss tool calls, say). `max_turns` and `time_budget_min` replace every task's own turn
+    cap and game-time budget; 0 keeps the task's."""
     sys.path.insert(0, str(_local))
     from agent.evaluate import summarize  # noqa: PLC0415 - the local side imports the repo's code by path
     from agent.loop import EpisodeResult  # noqa: PLC0415
@@ -255,7 +269,8 @@ def main(
         jobs = [(task, int(seed), int(repeat)) for task, seed, repeat in (spec.split(":") for spec in only.split(","))]
     skipped = [name for name in ignore_providers.split(",") if name]
     parts = [jobs[index::shards] for index in range(shards) if jobs[index::shards]]
-    calls = ((run, part, model, llm_url, record, skipped) for part in parts)
+    limits = (max_turns or None, time_budget_min * 60 or None)
+    calls = ((run, part, model, llm_url, record, skipped, *limits) for part in parts)
     rows = [row for part in play_shard.starmap(calls) for row in part]
     played = [row for row in rows if "score" in row]
     results = [
@@ -268,6 +283,8 @@ def main(
         "tasks": tasks.split(","),
         "seeds": list(range(TEST_SEED_OFFSET, TEST_SEED_OFFSET + seeds)),
         "repeats": repeats,
+        **({"max_turns": max_turns} if max_turns else {}),
+        **({"time_budget_min": time_budget_min} if time_budget_min else {}),
         "failed": [row for row in rows if "error" in row],
         **summarize(results),
         "per_repeat": {

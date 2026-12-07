@@ -38,6 +38,9 @@ class AgentConfig:
     task: str = "iron_age"
     seed: int = 0
     max_turns: int | None = None
+    # Replace the task's own turn cap and game-time budget in the service; None keeps the task's values.
+    task_max_turns: int | None = None
+    task_time_budget_s: float | None = None
     history_turns: int = 20
     keep_last_observations: int = 6
     max_no_tool_retries: int = 2
@@ -120,7 +123,12 @@ def run_episode(
 ) -> EpisodeResult:
     """Run one full Minecraft episode through `game_client` driven by `llm_client`."""
     tools = game_client.tools()
-    (initial,) = game_client.reset([{"task": config.task, "seed": config.seed}])
+    start = {"task": config.task, "seed": config.seed}
+    if config.task_max_turns is not None:
+        start["max_turns"] = config.task_max_turns
+    if config.task_time_budget_s is not None:
+        start["time_budget_s"] = config.task_time_budget_s
+    (initial,) = game_client.reset([start])
     episode_id = initial["episode_id"]
     score = initial["score"]
     done = bool(initial["done"])
