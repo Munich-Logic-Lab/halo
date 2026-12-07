@@ -55,9 +55,9 @@ _SANDBOX_ENV_NAMES = (
 # Ray's plasma socket lives under the temp dir and AF_UNIX paths cap at ~107 bytes: a deep TMPDIR crashes ray.init.
 _MAX_RAY_TEMP_DIR_LEN = 40
 _RAY_LINK_PARENT = "/tmp"
-# A bounded RLIMIT_NPROC must still leave this many process ids free beside Ray's own workers.
-_RAY_PROCESS_HEADROOM = 64
-_RLIMIT_NPROC_UNLIMITED = resource.RLIM_INFINITY
+# Fraction of a bounded RLIMIT_NPROC Ray's workers may hold; the rest is the trainer's own headroom.
+_RAY_PROCESS_SHARE = 0.8
+_RLIMIT_NPROC_UNLIMITED = -1  # RLIM_INFINITY, the value setrlimit reports for no limit
 
 
 class RolloutHTTPError(RuntimeError):
@@ -206,12 +206,33 @@ def require_worker_process_headroom() -> None:
     soft, hard = resource.getrlimit(resource.RLIMIT_NPROC)
     local_workers = 1 + os.cpu_count()  # the raylet and one worker per local CPU slot
     for ceiling in (soft, hard):
-        if 0 < ceiling < _RLIMIT_NPROC_UNLIMITED and ceiling - _RAY_PROCESS_HEADROOM < local_workers:
+        if ceiling != _RLIMIT_NPROC_UNLIMITED and local_workers > _RAY_PROCESS_SHARE * ceiling:
             raise RuntimeError(
                 f"RLIMIT_NPROC is {ceiling}, below the {local_workers} local Ray processes this host starts "
                 f"(1 raylet + {os.cpu_count()} CPU slots). Ray's raylet dies with EAGAIN on its first actor. "
                 f"Raise the limit (ulimit -u, or a container pids limit) or cut the Ray CPU count."
             )
+
+
+def require_pool_within_ray_cpus(actors_per_rank: int) -> None:
+    """Raise when one rank's actor pool cannot be placed on this node's Ray cluster.
+
+    An environment actor takes one Ray CPU by default, and the raylet gives a node the
+    CPU count its process sees. A host that reports more CPUs than its quota allows (a
+    container above a small cgroup quota) therefore sizes the pool for the host, and
+    actors wait for slots that never arrive. The check reads the running cluster, so a
+    head capped with `ray start --num-cpus` or `ray.init(num_cpus=...)` passes.
+    """
+    # Only a single-node cluster is sized by one host's CPU count; on a cluster an actor may land elsewhere.
+    if sum(node.get("Alive", False) for node in ray.nodes()) > 1:
+        return
+    limit = float(ray.cluster_resources().get("CPU", 0.0))
+    if actors_per_rank > limit:
+        raise RuntimeError(
+            f"rollout_actor_budget places {actors_per_rank} actor(s) on each rollout rank, but this Ray "
+            f"cluster has {limit:g} CPU(s): an actor takes one, so the rest never start. Cut rollout_actor_budget "
+            f"to {int(limit)} or below, or give the Ray head more CPUs."
+        )
 
 
 def ray_init_kwargs(**overrides) -> dict:

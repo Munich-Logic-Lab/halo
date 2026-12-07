@@ -29,6 +29,7 @@ from halo.environments.rollouts.ray_actors import (
     RolloutManager,
     _should_giveup,
     ray_init_kwargs,
+    require_pool_within_ray_cpus,
     require_worker_process_headroom,
 )
 from halo.environments.tasks.coding.code_contests import CodeContestsEnvironment
@@ -97,14 +98,37 @@ def test_a_short_ray_tmpdir_is_used_as_is(deep_temp_root, monkeypatch):
 
 def test_a_process_limit_below_the_local_workers_is_refused(monkeypatch):
     """A capped RLIMIT_NPROC lets the raylet spawn only part of its workers, and the first actor kills the node."""
-    monkeypatch.setattr(ray_actors, "os", SimpleNamespace(cpu_count=lambda: 92))
-    monkeypatch.setattr(ray_actors.resource, "getrlimit", lambda _: (8192, 8192))
-    with pytest.raises(RuntimeError, match="RLIMIT_NPROC is 8192"):
+    # Patch cpu_count alone: ray_actors.os is the global os module, so replacing it would hide getrlimit too.
+    monkeypatch.setattr(ray_actors.os, "cpu_count", lambda: 92)
+    # 93 local processes against a 100-process limit: above the 80 % share Ray may hold.
+    monkeypatch.setattr(ray_actors.resource, "getrlimit", lambda _: (100, 100))
+    with pytest.raises(RuntimeError, match="RLIMIT_NPROC is 100"):
         require_worker_process_headroom()
 
 
+def test_a_pool_above_the_rays_cpus_is_refused(monkeypatch):
+    """A host reporting more CPUs than its quota sizes the pool for the host, and the surplus actors never start."""
+    monkeypatch.setattr(ray_actors.ray, "nodes", lambda: [{"Alive": True}])
+    monkeypatch.setattr(ray_actors.ray, "cluster_resources", lambda: {"CPU": 16.0})
+    with pytest.raises(RuntimeError, match="16 CPU"):
+        require_pool_within_ray_cpus(128)
+
+
+def test_a_pool_within_the_rays_cpus_passes(monkeypatch):
+    monkeypatch.setattr(ray_actors.ray, "nodes", lambda: [{"Alive": True}])
+    monkeypatch.setattr(ray_actors.ray, "cluster_resources", lambda: {"CPU": 16.0})
+    require_pool_within_ray_cpus(16)
+
+
+def test_a_cluster_of_several_nodes_is_not_refused(monkeypatch):
+    """On a cluster another node may hold the slots, so one node's CPU count says nothing about the pool."""
+    monkeypatch.setattr(ray_actors.ray, "nodes", lambda: [{"Alive": True}, {"Alive": True}])
+    monkeypatch.setattr(ray_actors.ray, "cluster_resources", lambda: {"CPU": 16.0})
+    require_pool_within_ray_cpus(128)
+
+
 def test_unlimited_process_ids_pass_the_guard(monkeypatch):
-    monkeypatch.setattr(ray_actors, "os", SimpleNamespace(cpu_count=lambda: 92))
+    monkeypatch.setattr(ray_actors.os, "cpu_count", lambda: 92)
     unlimited = ray_actors._RLIMIT_NPROC_UNLIMITED
     monkeypatch.setattr(ray_actors.resource, "getrlimit", lambda _: (unlimited, unlimited))
     require_worker_process_headroom()

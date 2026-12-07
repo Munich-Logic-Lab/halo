@@ -141,6 +141,14 @@ Actors are async, so size the pool to the env's blocking per-episode cost, not t
 concurrency. Sandbox-backed envs (`code_contests`, `swe`) are CPU-bound and bursty; search/MCP envs
 are latency-bound, where more actors help only until the remote endpoint rate-limits.
 
+One actor takes one Ray CPU, and a node's raylet takes the CPU count its process sees. A container that reports more
+CPUs than its cgroup quota (a host-wide `nproc` above a small allocation) therefore sizes the pool for the host, and
+the surplus actors wait for slots that never arrive. The pool start refuses that case on a single-node cluster with
+the CPU count and the budget, so cap the head (`ray start --head --num-cpus=N` with `RAY_ADDRESS=auto`, or
+`ray.init(num_cpus=N)`) and keep `rollout_actor_budget` at or below it. A start-up burst also exceeds Ray's 60 s register
+timeout before the workers report in: `RAY_worker_maximum_startup_concurrency` and
+`RAY_worker_register_timeout_seconds` bound it.
+
 Leave the default unless `async/mean_rollout_latency` rises while the rollout servers sit idle. The
 trainer-side batch knobs live under
 [Async GRPO with Environments — Batch construction](../training-methods/async-grpo/objective.md#batch-construction).

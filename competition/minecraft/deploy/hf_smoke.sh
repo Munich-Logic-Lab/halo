@@ -27,8 +27,24 @@ cd "$ROOT"
 
 log() { echo "[$(date -u +%H:%M:%S)] $*" >&2; }
 
-# The raylet starts one worker per local CPU slot and dies with EAGAIN when RLIMIT_NPROC caps it.
-log "process ids $(ulimit -u), cpus $(nproc)"
+log "process ids $(ulimit -u), cpus $(nproc), cpu quota $(cat /sys/fs/cgroup/cpu.max 2>/dev/null || echo none)"
+
+# ── Ray inside this sandbox ──────────────────────────────────────────────────
+# The host reports more CPUs than the job's quota. Ray sizes its worker pool and
+# every thread pool from that count, so a pool sized for the host spans beyond
+# the quota and its workers never register inside the 60 s timeout. The head is
+# capped instead, and these settings keep the start-up burst and thread pools
+# small (every name is a RAY_CONFIG or CLI knob of ray 2.58.0).
+export RAY_NUM_CPUS=${RAY_NUM_CPUS:-16}
+export RAY_worker_maximum_startup_concurrency=4
+export RAY_worker_register_timeout_seconds=600
+export RAY_num_server_call_thread=1
+export RAY_gcs_server_rpc_client_thread_num=1
+export RAY_gcs_server_rpc_server_thread_num=1
+export RAY_worker_num_grpc_internal_threads=1
+export RAY_prestart_worker_first_driver=0
+export OMP_NUM_THREADS=${OMP_NUM_THREADS:-4}
+export MKL_NUM_THREADS=$OMP_NUM_THREADS
 
 # ── trainer env: the exact locked stack, built in-job ────────────────────────
 log "installing uv + syncing the locked trainer environment"
@@ -57,9 +73,9 @@ PYTHONPATH="$ROOT/competition/minecraft" python3 "$MC/halo_env/build_dataset.py"
 
 # ── run config ───────────────────────────────────────────────────────────────
 run_config=$SCRATCH/minecraft-$mode.yaml
-python3 - "$MC/halo_env/configs/gptoss-20b-minecraft-lora.yaml" "$run_config" "$SCRATCH/minecraft-tasks" "$GAME_PORT" <<'PY'
+python3 - "$MC/halo_env/configs/gptoss-20b-minecraft-lora.yaml" "$run_config" "$SCRATCH/minecraft-tasks" "$GAME_PORT" "$RAY_NUM_CPUS" <<'PY'
 import sys
-src, dst, dataset_dir, port = sys.argv[1:5]
+src, dst, dataset_dir, port, budget = sys.argv[1:6]
 text = open(src).read()
 text = text.replace("- <dataset dir written by build_dataset.py>", f"- {dataset_dir}/train.jsonl")
 text = text.replace("http://localhost:8765", f"http://localhost:{port}")
@@ -70,6 +86,11 @@ text = text.replace(
     '- url: "http://localhost:8000"\n  group_port: 51216\n'
     '- url: "http://localhost:8001"\n  group_port: 51217',
     '- url: "http://localhost:8000"\n  group_port: 51216')
+# The pool must fit the capped head, one actor per Ray CPU, and the trainer
+# joins that head instead of starting a cluster sized by the host's CPU count.
+text = text.replace("rollout_actor_budget: 128", f"rollout_actor_budget: {budget}")
+text = text.replace("max_concurrent_rollouts: 50", f"max_concurrent_rollouts: {budget}")
+text += "\nray_address: auto\n"
 open(dst, "w").write(text)
 PY
 
@@ -110,6 +131,11 @@ if [ "$mode" = smoke ]; then
 else
   overrides+=(--save_steps=15 --report_to=wandb --output_dir=$SCRATCH/checkpoints/minecraft-train)
 fi
+
+log "starting a capped Ray head ($RAY_NUM_CPUS CPUs)"
+ray start --head --num-cpus="$RAY_NUM_CPUS" --include-dashboard=false --disable-usage-stats \
+  > "$SCRATCH/logs/ray-head.log" 2>&1 || { log "ray head failed"; tail -20 "$SCRATCH/logs/ray-head.log" >&2; exit 1; }
+export RAY_ADDRESS=auto
 
 log "trainer starting ($mode)"
 exit_code=0
