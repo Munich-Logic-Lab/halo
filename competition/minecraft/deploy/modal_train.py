@@ -22,8 +22,8 @@ from pathlib import Path
 
 import modal
 
-DOCKERFILE = Path(__file__).resolve().parents[1] / "containers" / "campaign.Dockerfile"
-CONTEXT_DIR = DOCKERFILE.resolve().parents[3]
+DOCKERFILE = Path(__file__).resolve().parent / "containers" / "campaign.Dockerfile"
+CONTEXT_DIR = DOCKERFILE.resolve().parents[4]  # halo-private: the Dockerfile's COPY paths start there
 
 app = modal.App("halo-mc-campaign")
 
