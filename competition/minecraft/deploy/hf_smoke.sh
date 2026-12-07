@@ -59,6 +59,8 @@ src, dst, dataset_dir, port = sys.argv[1:5]
 text = open(src).read()
 text = text.replace("- <dataset dir written by build_dataset.py>", f"- {dataset_dir}/train.jsonl")
 text = text.replace("http://localhost:8765", f"http://localhost:{port}")
+# R3's routed-experts capture needs image-env gating that failed live; none = standard IS correction.
+text = text.replace("routing_replay: rollout", "routing_replay: none")
 # Single rollout server: this job runs one TP=1 server on GPU 1.
 text = text.replace(
     '- url: "http://localhost:8000"\n  group_port: 51216\n'
