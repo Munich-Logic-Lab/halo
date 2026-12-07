@@ -142,8 +142,9 @@ if [ "$mode" = smoke ]; then
               --save_total_limit=1 --report_to=none --output_dir=$OUTPUT_ROOT/minecraft-smoke)
 else
   # W&B holds the live curves; its key arrives as a secret, never on the command line.
+  # Halo sets WANDB_PROJECT from project_name, so the project is named here, not by an env var.
   overrides+=(--save_steps=15 --report_to=wandb --output_dir=$OUTPUT_ROOT/minecraft-train \
-              --wandb_project=${WANDB_PROJECT:-halo-minecraft})
+              --project_name=munich-logic-lab/halo-minecraft)
 fi
 
 # Ray workers inherit the ray head daemon's environment, so the trainer's paths go on
