@@ -33,7 +33,10 @@ def main() -> int:
     try:
         health = call(args.port, "/v1/health")
         print(f"health: {health}")
-        tools = call(args.port, "/v1/tools")["tools"]
+        # /v1/tools answers TOOL_SCHEMAS itself: a list of OpenAI function schemas.
+        tools = call(args.port, "/v1/tools")
+        if isinstance(tools, dict):
+            tools = tools["tools"]
         names = [tool["function"]["name"] for tool in tools]
         print(f"tools: {len(names)} ({', '.join(names[:6])}...)")
 
