@@ -35,7 +35,7 @@ SCRATCH=/scratch
 OUTPUT_ROOT=${OUTPUT_ROOT:-$SCRATCH/checkpoints}
 GAME_PORT=8765
 # The image's own interpreter; the trainer env replaces it after a sync.
-TRAINER_PYTHON_DIR=${TRAINER_PYTHON_DIR:-/usr/lib/python3.12}
+TRAINER_PYTHON_DIR=${TRAINER_PYTHON_DIR:-/usr/bin}  # /usr/bin/python3 is the image's own; no bin/ dir to add
 export HF_HOME=${HF_HOME:-/scratch/hf}
 export HALO_DATA_ROOT=$SCRATCH
 export TMPDIR=$SCRATCH/tmp

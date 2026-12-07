@@ -20,13 +20,14 @@ cache=${PAPER_CACHE_DIR:-/scratch/paper-jars}
 mc_root=${MC_ROOT:-/scratch/paper}
 mkdir -p "$cache" "$mc_root"
 
-# ── Paper jar (cached; the PaperMC API names the latest build of the version) ─
+# ── Paper jar (cached; the v3 "fill" API names the latest build of the version) ─
+# The old api.papermc.io/v2 endpoint answers 410, so the download URL comes from v3.
 jar=$cache/paper-$paper_version.jar
 if [ ! -s "$jar" ]; then
-  build=$(curl -fsS "https://api.papermc.io/v2/projects/paper/versions/$paper_version/builds" \
-    | python3 -c 'import json,sys; print(json.load(sys.stdin)["builds"][-1]["build"])')
-  curl -fsSL -o "$jar" \
-    "https://api.papermc.io/v2/projects/paper/versions/$paper_version/builds/$build/downloads/paper-$paper_version-$build.jar"
+  url=$(curl -fsS "https://fill.papermc.io/v3/projects/paper/versions/$paper_version/builds" \
+    | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["downloads"]["server:default"]["url"])') \
+    || { echo "the PaperMC v3 API named no build for $paper_version" >&2; exit 1; }
+  curl -fsSL -o "$jar" "$url"
 fi
 
 pids=()
