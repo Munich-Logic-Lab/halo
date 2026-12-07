@@ -15,7 +15,7 @@ mode=${1:-smoke}
 case "$mode" in *train*) mode=train ;; *) mode=smoke ;; esac
 
 ROOT=/repo
-MC=$ROOT/minecraft
+MC=$ROOT/competition/minecraft
 SCRATCH=/scratch
 GAME_PORT=8765
 export HF_HOME=${HF_HOME:-/scratch/hf}
@@ -36,7 +36,7 @@ PYTHON_ENV=/opt/trainervenv/bin/python
 
 # ── game service ─────────────────────────────────────────────────────────────
 log "game service (fake) on port $GAME_PORT"
-PYTHONPATH="$ROOT/minecraft" python3 -m mcgame.server --backend fake --port "$GAME_PORT" \
+PYTHONPATH="$ROOT/competition/minecraft" python3 -m mcgame.server --backend fake --port "$GAME_PORT" \
   >> "$SCRATCH/logs/game.log" 2>&1 &
 game_pid=$!
 trap 'kill "$game_pid" 2>/dev/null || true' EXIT
@@ -48,7 +48,7 @@ done
 log "game service healthy"
 
 # ── dataset ──────────────────────────────────────────────────────────────────
-PYTHONPATH="$ROOT/minecraft" python3 "$MC/halo_env/build_dataset.py" \
+PYTHONPATH="$ROOT/competition/minecraft" python3 "$MC/halo_env/build_dataset.py" \
   --out "$SCRATCH/minecraft-tasks" --tasks wood_age stone_age smelting iron_age
 
 # ── run config ───────────────────────────────────────────────────────────────
@@ -107,6 +107,7 @@ fi
 log "trainer starting ($mode)"
 exit_code=0
 CUDA_VISIBLE_DEVICES=0 DIST_NCCL_TIMEOUT_MINUTES=60 \
+PYTHONPATH="$ROOT:$ROOT/competition/minecraft" \
 NCCL_IB_DISABLE=1 NCCL_NET=Socket NCCL_SOCKET_IFNAME="^docker,veth,lo" \
 "$PYTHON_ENV" -m torch.distributed.run --nproc_per_node=1 "$MC/halo_env/train.py" "$run_config" \
   "${overrides[@]}" 2>&1 | tee "$SCRATCH/logs/train.log" || exit_code=$?
