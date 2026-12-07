@@ -87,7 +87,7 @@ CUDA_VISIBLE_DEVICES=1 setsid nohup vllm serve unsloth/gpt-oss-20b-BF16 \
 
 deadline=$((SECONDS + 1800))
 until python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)" 2>/dev/null; do
-  if ! pgrep -f "vllm.entrypoints" >/dev/null; then
+  if ! pgrep -f "vllm serve" >/dev/null; then
     log "vLLM server died during startup:"; tail -40 "$SCRATCH/logs/vllm.log" >&2; exit 1
   fi
   [ "$SECONDS" -lt "$deadline" ] || { log "vLLM not healthy in 1800s"; tail -40 "$SCRATCH/logs/vllm.log" >&2; exit 1; }
