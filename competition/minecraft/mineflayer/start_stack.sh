@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Starts N Paper 1.21.4 servers and the Mineflayer sidecar WITHOUT docker, for a
+# single-container job (HF Jobs). One host, so each world gets its own game port
+# and RCON port; the sidecar addresses them via MC_WORLDS="host:port:rconPort,...".
+#
+#   start_stack.sh <world_count> <rcon_password>
+#
+# Environment: PAPER_VERSION (default 1.21.4), WORLD_SEED (default halo),
+# WORLD_MEMORY (default 2G), SIDECAR_PORT (default 8780). Paper jars cache in
+# $PAPER_CACHE_DIR (default /scratch/paper-jars). Keeps the servers in the
+# foreground set: the caller traps and kills this script's pid to stop them.
+set -euo pipefail
+
+count=${1:?usage: start_stack.sh <world_count> <rcon_password>}
+password=${2:?usage: start_stack.sh <world_count> <rcon_password>}
+paper_version=${PAPER_VERSION:-1.21.4}
+seed=${WORLD_SEED:-halo}
+memory=${WORLD_MEMORY:-2G}
+cache=${PAPER_CACHE_DIR:-/scratch/paper-jars}
+mc_root=${MC_ROOT:-/scratch/paper}
+mkdir -p "$cache" "$mc_root"
+
+# ── Paper jar (cached; the PaperMC API names the latest build of the version) ─
+jar=$cache/paper-$paper_version.jar
+if [ ! -s "$jar" ]; then
+  build=$(curl -fsS "https://api.papermc.io/v2/projects/paper/versions/$paper_version/builds" \
+    | python3 -c 'import json,sys; print(json.load(sys.stdin)["builds"][-1]["build"])')
+  curl -fsSL -o "$jar" \
+    "https://api.papermc.io/v2/projects/paper/versions/$paper_version/builds/$build/downloads/paper-$paper_version-$build.jar"
+fi
+
+pids=()
+cleanup() {
+  for pid in "${pids[@]:-}"; do kill "$pid" 2>/dev/null || true; done
+}
+trap cleanup EXIT
+
+# ── N Paper servers, game port 25565+i, RCON port 25575+i ────────────────────
+world_specs=()
+for i in $(seq 1 "$count"); do
+  dir=$mc_root/world-$i
+  game_port=$((25565 + i - 1))
+  rcon_port=$((25575 + i - 1))
+  mkdir -p "$dir"
+  echo "eula=true" > "$dir/eula.txt"
+  cat > "$dir/server.properties" <<PROPS
+server-port=$game_port
+online-mode=false
+enable-rcon=true
+rcon.port=$rcon_port
+rcon.password=$password
+level-seed=$seed
+difficulty=normal
+view-distance=6
+simulation-distance=6
+spawn-protection=0
+max-players=64
+PROPS
+  if [ -f "$PWD/server-config/bukkit.yml" ]; then cp "$PWD/server-config/bukkit.yml" "$dir/bukkit.yml"; fi
+  (cd "$dir" && java -Xms"$memory" -Xmx"$memory" -jar "$jar" --nogui) >> "$mc_root/world-$i.log" 2>&1 &
+  pids+=($!)
+done
+
+# Wait for every game port, then flip each world's engine mode (the sidecar's
+# SETUP_COMMANDS expect a started world).
+for i in $(seq 1 "$count"); do
+  port=$((25565 + i - 1))
+  deadline=$((SECONDS + 240))
+  until (echo >/dev/tcp/127.0.0.1/"$port") 2>/dev/null; do
+    [ "$SECONDS" -lt "$deadline" ] || { echo "world $i never opened port $port" >&2; exit 1; }
+    sleep 5
+  done
+  echo "world $i up on $port"
+done
+
+# ── Mineflayer sidecar ───────────────────────────────────────────────────────
+worlds=$(python3 -c "
+print(','.join(f'127.0.0.1:{25565 + i}:{25575 + i}' for i in range($count)))")
+export MC_WORLDS=$worlds
+export RCON_PASSWORD=$password
+export BOTS_PER_WORLD=1
+export FREEZE_BETWEEN_ACTIONS=true
+export MC_VERSION=1.21.4
+export VIEWER_PORT_BASE=3100
+export VIEWER_PORTS=$count
+export SIDECAR_PORT=${SIDECAR_PORT:-8780}
+(cd "$PWD" && node src/server.js) >> "$mc_root/sidecar.log" 2>&1 &
+pids+=($!)
+
+deadline=$((SECONDS + 120))
+until curl -fsS "http://127.0.0.1:${SIDECAR_PORT:-8780}/health" >/dev/null 2>&1; do
+  [ "$SECONDS" -lt "$deadline" ] || { echo "sidecar never got healthy" >&2; tail -20 "$mc_root/sidecar.log" >&2; exit 1; }
+  sleep 3
+done
+echo "sidecar healthy: $worlds"
+
+wait
