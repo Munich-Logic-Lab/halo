@@ -92,6 +92,8 @@ text = text.replace(
 # joins that head instead of starting a cluster sized by the host's CPU count.
 text = text.replace("rollout_actor_budget: 128", f"rollout_actor_budget: {budget}")
 text = text.replace("max_concurrent_rollouts: 50", f"max_concurrent_rollouts: {budget}")
+# An eval round must fit the in-flight cap, so it follows the capped pool too.
+text = text.replace("eval_rollout_batch_size: 50", f"eval_rollout_batch_size: {budget}")
 text += "\nray_address: auto\n"
 open(dst, "w").write(text)
 PY
