@@ -52,7 +52,9 @@ export UV_PROJECT_ENVIRONMENT=/opt/trainervenv
 curl -LsSf https://astral.sh/uv/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
 uv sync --frozen --no-dev
-PYTHON_ENV=/opt/trainervenv/bin/python
+PYTHON_ENV_DIR=/opt/trainervenv
+PYTHON_ENV=$PYTHON_ENV_DIR/bin/python
+export PATH="$PYTHON_ENV_DIR/bin:$PATH"
 
 # ── game service ─────────────────────────────────────────────────────────────
 log "game service (fake) on port $GAME_PORT"
@@ -133,7 +135,8 @@ else
 fi
 
 log "starting a capped Ray head ($RAY_NUM_CPUS CPUs)"
-ray start --head --num-cpus="$RAY_NUM_CPUS" --include-dashboard=false --disable-usage-stats \
+# ray is in the trainer env this script built, not on the image's PATH.
+"$PYTHON_ENV_DIR/bin/ray" start --head --num-cpus="$RAY_NUM_CPUS" --include-dashboard=false --disable-usage-stats \
   > "$SCRATCH/logs/ray-head.log" 2>&1 || { log "ray head failed"; tail -20 "$SCRATCH/logs/ray-head.log" >&2; exit 1; }
 export RAY_ADDRESS=auto
 
