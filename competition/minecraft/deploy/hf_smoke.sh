@@ -14,12 +14,15 @@ set -euo pipefail
 mode=${1:-smoke}
 case "$mode" in
   stack-only) ;; # Paper + sidecar + one real episode, no trainer and no GPU
+  test) ;;      # mineflayer, a few steps, W&B: the real-game loop proved
   *train*) mode=train ;;
   *) mode=smoke ;;
 esac
-# smoke = fake backend, 3 steps. train = mineflayer, W&B on. stack-only = the real
-# game stack alone, so a cent-level cpu-basic job proves Paper and the sidecar first.
-backend=${GAME_BACKEND:-$([ "$mode" = smoke ] && echo fake || echo mineflayer)}
+# smoke = fake backend, 3 steps. train = mineflayer, the full run. test = mineflayer,
+# W&B on, a few steps: the real-game loop proved before the full run.
+# stack-only = the real game stack alone, so a cent-level cpu job proves Paper and the sidecar first.
+case "$mode" in train|test) backend_default=mineflayer ;; *) backend_default=fake ;; esac
+backend=${GAME_BACKEND:-$backend_default}
 # one = the vLLM server shares GPU 0 with the trainer (a single-card h200 job).
 gpu_layout=${GPU_LAYOUT:-two}
 if [ "$gpu_layout" = one ]; then
@@ -86,6 +89,22 @@ if [ "$mode" = stack-only ]; then
     || { log "nodejs install failed"; tail -20 "$SCRATCH/logs/apt.log" >&2; exit 1; }
   log "java: $(java -version 2>&1 | head -1) node: $(node -v) npm: $(npm -v) python: $("$GAME_PYTHON" --version 2>&1)"
 else
+  # The GPU jobs run the real game when the backend is mineflayer, so they need
+  # the JVM and Node 22 the same way the stack-only job does.
+  if [ "$backend" = mineflayer ]; then
+    log "installing the game stack's JVM and Node 22"
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update -qq >> "$SCRATCH/logs/apt.log" 2>&1
+    apt-get install -y -qq --no-install-recommends \
+      openjdk-21-jre-headless build-essential python3-dev ca-certificates curl gnupg \
+      >> "$SCRATCH/logs/apt.log" 2>&1 \
+      || { log "apt failed"; tail -20 "$SCRATCH/logs/apt.log" >&2; exit 1; }
+    curl -fsSL https://deb.nodesource.com/setup_22.x | bash - >> "$SCRATCH/logs/nodesource.log" 2>&1 \
+      || { log "nodesource setup failed"; tail -20 "$SCRATCH/logs/nodesource.log" >&2; exit 1; }
+    apt-get install -y -qq nodejs >> "$SCRATCH/logs/apt.log" 2>&1 \
+      || { log "nodejs install failed"; tail -20 "$SCRATCH/logs/apt.log" >&2; exit 1; }
+  fi
+
   # ── trainer env: the exact locked stack, built in-job ──────────────────────
   log "installing uv + syncing the locked trainer environment"
   export UV_PROJECT_ENVIRONMENT=/opt/trainervenv
@@ -209,12 +228,18 @@ log "vLLM healthy"
 overrides=(--attn_implementation=eager --max_train_row_tokens=8192 --gradient_checkpointing=true)
 # W&B holds the live curves; its key arrives as a secret, never on the command line.
 # Halo sets WANDB_PROJECT from project_name, so the project is named here, not by an env var.
-if [ "$mode" = smoke ]; then
-  overrides+=(--max_steps=3 --eval_on_start=false --eval_strategy=no --save_steps=3 \
-              --save_total_limit=1 --output_dir=$OUTPUT_ROOT/minecraft-smoke)
-else
-  overrides+=(--save_steps=15 --output_dir=$OUTPUT_ROOT/minecraft-train)
-fi
+case "$mode" in
+  smoke)
+    overrides+=(--max_steps=3 --eval_on_start=false --eval_strategy=no --save_steps=3 \
+                --save_total_limit=1 --output_dir=$OUTPUT_ROOT/minecraft-smoke) ;;
+  test)
+    # A few real-game steps with W&B and a merged save: the proof before the full run.
+    overrides+=(${TEST_MAX_STEPS:+--max_steps=$TEST_MAX_STEPS} --eval_on_start=false --eval_strategy=no \
+                --save_steps=${TEST_SAVE_STEPS:-3} --save_total_limit=1 \
+                --output_dir=$OUTPUT_ROOT/minecraft-test) ;;
+  train)
+    overrides+=(--save_steps=15 --output_dir=$OUTPUT_ROOT/minecraft-train) ;;
+esac
 overrides+=(--report_to=wandb --project_name=munich-logic-lab/halo-minecraft)
 
 # Ray workers inherit the ray head daemon's environment, so the trainer's paths go on
