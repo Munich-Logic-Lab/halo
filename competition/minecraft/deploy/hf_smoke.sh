@@ -128,9 +128,10 @@ done
 log "vLLM healthy"
 
 # ── trainer (GPU 0, eager attention per the Hopper reference) ────────────────
-# run_node.sh's Hopper path: FA2 as the backend, eager for gpt-oss's head_dim, which has
-# no FA2 kernel. checkpointing keeps the backward activations in budget.
-overrides=(--attn_implementation=flash_attention_2 --gradient_checkpointing=true)
+# Hopper has no FA4 and the job's venv has no FA2, so eager (run_node.sh's Hopper choice).
+# Rows are bounded by the tokenizer's window, 32k for gpt-oss, and an eager backward
+# on a 32k row needs more than the 140 GB card; the smoke caps the window instead.
+overrides=(--attn_implementation=eager --max_length=8192 --gradient_checkpointing=true)
 if [ "$mode" = smoke ]; then
   overrides+=(--max_steps=3 --eval_on_start=false --eval_strategy=no --save_steps=3 \
               --save_total_limit=1 --report_to=none --output_dir=$SCRATCH/checkpoints/minecraft-smoke)
