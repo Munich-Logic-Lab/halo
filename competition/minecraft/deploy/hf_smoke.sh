@@ -242,6 +242,7 @@ CUDA_VISIBLE_DEVICES=$server_cuda PYTHONPATH="$server_pythonpath" setsid nohup "
 
 deadline=$((SECONDS + 1800))
 until python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)" 2>/dev/null; do
+  # The pattern matches both "vllm serve" and "/opt/server-env/bin/vllm serve".
   if ! pgrep -f "vllm serve" >/dev/null; then
     log "vLLM server died during startup:"; tail -40 "$SCRATCH/logs/vllm.log" >&2; exit 1
   fi
