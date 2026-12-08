@@ -17,6 +17,7 @@ through the `wandb-secret`.
 
 import os
 import subprocess
+from pathlib import Path
 
 import modal
 
