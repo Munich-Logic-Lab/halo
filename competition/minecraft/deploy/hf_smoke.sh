@@ -308,11 +308,17 @@ log "merged save: ${ckpt:-MISSING}"
 if [ -z "$ckpt" ]; then
   exit_code=1
 else
-  # A failed glob must not kill the runner under pipefail: count with find.
-  shards=$(find "$(dirname "$ckpt")" -maxdepth 1 -name "model-streaming-*.safetensors" | wc -l)
+  # The merged save streams its shards for minutes after the trainer exits 0,
+  # so wait for the full set instead of checking once.
+  shard_dir=$(dirname "$ckpt")
+  for _ in $(seq 1 60); do
+    shards=$(find "$shard_dir" -maxdepth 1 -name "model-streaming-*.safetensors" | wc -l)
+    [ "$shards" -ge 5 ] && break
+    sleep 10
+  done
   log "merged shards: $shards"
   if [ "$shards" -lt 5 ]; then
-    log "the save is incomplete: fewer than 5 shards"
+    log "the save is incomplete: fewer than 5 shards after 10 minutes"
     exit_code=1
   elif [ -n "$BUCKET_DEST" ]; then
     # The API upload blocks until the bucket holds every byte, unlike the FUSE mount.
