@@ -280,9 +280,22 @@ export WANDB_ENTITY=${WANDB_ENTITY:-munich-logic-lab}
 # PATH and PYTHONPATH before the head starts, or an actor cannot import the env factory.
 export PYTHONPATH="$ROOT:$ROOT/competition/minecraft${PYTHONPATH:+:$PYTHONPATH}"
 log "starting a capped Ray head ($RAY_NUM_CPUS CPUs)"
-# ray is in the trainer env this script built, not on the image's PATH.
-"$PYTHON_ENV_DIR/bin/ray" start --head --num-cpus="$RAY_NUM_CPUS" --include-dashboard=false --disable-usage-stats \
-  > "$SCRATCH/logs/ray-head.log" 2>&1 || { log "ray head failed"; tail -20 "$SCRATCH/logs/ray-head.log" >&2; exit 1; }
+# ray is in the trainer env this script built, not on the image's PATH. On hosts
+# where the raylet or GCS cannot start (some sandboxes), an in-process capped
+# init is the equivalent the trainer joins by RAY_ADDRESS=auto anyway.
+started_head=false
+if "$PYTHON_ENV_DIR/bin/ray" start --head --num-cpus="$RAY_NUM_CPUS" --include-dashboard=false --disable-usage-stats \
+  > "$SCRATCH/logs/ray-head.log" 2>&1; then
+  started_head=true
+  log "ray head up via the CLI"
+else
+  log "ray start CLI failed; falling back to an in-process head"; tail -20 "$SCRATCH/logs/ray-head.log" >&2 || true
+  "$PYTHON_ENV" - <<'RAYPY' || { log "in-process ray head failed too"; exit 1; }
+import ray
+ray.init(num_cpus=int(__import__("os").environ["RAY_NUM_CPUS"]), include_dashboard=False, ignore_reinit_error=True)
+import time; time.sleep(10**9)  # the head lives in this process; the trainer joins it
+RAYPY
+fi
 export RAY_ADDRESS=auto
 
 log "trainer starting ($mode)"
