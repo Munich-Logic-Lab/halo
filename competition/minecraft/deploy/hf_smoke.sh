@@ -283,7 +283,24 @@ case "$mode" in
                 --save_steps=${TEST_SAVE_STEPS:-3} --save_total_limit=1 \
                 --output_dir=$OUTPUT_ROOT/minecraft-test$RUN_SUFFIX) ;;
   train)
-    overrides+=(--save_steps=15 --output_dir=$OUTPUT_ROOT/minecraft-train$RUN_SUFFIX) ;;
+    # TRAIN_MAX_STEPS caps the run when the platform window, not the schedule, ends it;
+    # unset runs the config's own 300. RESUME_FROM (a run suffix, e.g. 193015) resumes
+    # the same output dir from its last checkpoint after a kill.
+    resume_args=()
+    if [ -n "${RESUME_FROM:-}" ]; then
+      out_dir=$OUTPUT_ROOT/minecraft-train-run-$RESUME_FROM
+      last_ckpt=$(find "$out_dir" -maxdepth 1 -name 'checkpoint-*' -type d 2>/dev/null | sort -V | tail -1)
+      [ -n "$last_ckpt" ] || { log "resume: no checkpoint under $out_dir"; exit 1; }
+      log "resuming $out_dir from $last_ckpt"
+      resume_args+=(--resume_from_checkpoint="$last_ckpt" --output_dir="$out_dir")
+    else
+      resume_args+=(--output_dir=$OUTPUT_ROOT/minecraft-train$RUN_SUFFIX)
+    fi
+    # eval_on_start=false: the step-0 eval spends ten minutes and tells nothing the
+    # banked parity baseline has not. eval_steps 50 from the config never fires in a
+    # 30-step window, so no eval round runs mid-flight either.
+    overrides+=(${TRAIN_MAX_STEPS:+--max_steps=$TRAIN_MAX_STEPS} --eval_on_start=false \
+                --save_steps=15 --save_total_limit=3 "${resume_args[@]}") ;;
 esac
 overrides+=(--project_name=halo-minecraft)
 export WANDB_ENTITY=${WANDB_ENTITY:-munich-logic-lab}
