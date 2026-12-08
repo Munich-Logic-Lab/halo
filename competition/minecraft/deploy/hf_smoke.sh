@@ -220,7 +220,10 @@ export NCCL_NET=Socket
 export NCCL_SOCKET_IFNAME="^docker,veth,lo"
 export NCCL_P2P_LEVEL=NVL
 log "starting vLLM rollout server on GPU $server_cuda (memory fraction $server_mem)"
-CUDA_VISIBLE_DEVICES=$server_cuda setsid nohup vllm serve unsloth/gpt-oss-20b-BF16 \
+# The HF image has vllm on PATH; the campaign image keeps it under /opt/server-env.
+vllm_bin=${VLLM_BIN:-vllm}
+command -v "$vllm_bin" >/dev/null 2>&1 || vllm_bin=/opt/server-env/bin/vllm
+CUDA_VISIBLE_DEVICES=$server_cuda setsid nohup "$vllm_bin" serve unsloth/gpt-oss-20b-BF16 \
   --port 8000 --tensor-parallel-size 1 --gpu-memory-utilization "$server_mem" --dtype auto \
   --weight-transfer-config '{"backend": "nccl"}' --moe-backend triton \
   --return-tokens-as-token-ids --logprobs-mode processed_logprobs \
