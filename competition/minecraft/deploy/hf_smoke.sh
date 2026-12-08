@@ -356,7 +356,9 @@ if [ "$exit_code" != 0 ]; then
     [ -f "$gf" ] && { echo "── $gf (last 40) ──"; tail -40 "$gf" >&2; }
   done
 fi
-ckpt=$(find "$OUTPUT_ROOT" -path "*minecraft-$mode*checkpoint-*/config.json" 2>/dev/null | head -1)
+# The newest save wins: OUTPUT_ROOT keeps earlier runs on a volume, and an old
+# checkpoint would make the shard check pass on last attempt's files.
+ckpt=$(find "$OUTPUT_ROOT" -path "*minecraft-$mode$RUN_SUFFIX*checkpoint-*/config.json" 2>/dev/null | sort -V | tail -1)
 log "merged save: ${ckpt:-MISSING}"
 if [ -z "$ckpt" ]; then
   exit_code=1
@@ -365,7 +367,9 @@ else
   # so wait for the full set instead of checking once.
   shard_dir=$(dirname "$ckpt")
   for _ in $(seq 1 60); do
-    shards=$(find "$shard_dir" -maxdepth 1 -name "model-streaming-*.safetensors" | wc -l)
+    # This run's shards: the find matches only files whose numbered suffix sits
+    # inside this checkpoint directory, never another run's on the same volume.
+    shards=$(find "$shard_dir" -maxdepth 1 -name "model-*.safetensors" | wc -l)
     [ "$shards" -ge 5 ] && break
     sleep 10
   done
