@@ -283,33 +283,43 @@ export WANDB_ENTITY=${WANDB_ENTITY:-munich-logic-lab}
 # Ray workers inherit the ray head daemon's environment, so the trainer's paths go on
 # PATH and PYTHONPATH before the head starts, or an actor cannot import the env factory.
 export PYTHONPATH="$ROOT:$ROOT/competition/minecraft${PYTHONPATH:+:$PYTHONPATH}"
-log "starting a capped Ray head ($RAY_NUM_CPUS CPUs)"
-# ray is in the trainer env this script built, not on the image's PATH. On hosts
-# where the raylet or GCS cannot start (some sandboxes), an in-process capped
-# init is the equivalent the trainer joins by RAY_ADDRESS=auto anyway.
-started_head=false
-if "$PYTHON_ENV_DIR/bin/ray" start --head --num-cpus="$RAY_NUM_CPUS" --include-dashboard=false --disable-usage-stats \
-  > "$SCRATCH/logs/ray-head.log" 2>&1; then
-  started_head=true
-  log "ray head up via the CLI"
-else
-  log "ray start CLI failed; falling back to an in-process head"; tail -20 "$SCRATCH/logs/ray-head.log" >&2 || true
-  # The head lives in a background process; RAY_ADDRESS=auto lets the trainer join it.
-  "$PYTHON_ENV" - <<'RAYPY' > "$SCRATCH/logs/ray-head.log" 2>&1 &
+# A preset head is the HF shape: the sandbox reports more CPUs than its quota,
+# so a capped head keeps the pool inside it. Only export RAY_ADDRESS when a head
+# actually came up; with none running, Halo's own in-process ray.init is the head
+# and the trainer must not try to join one.
+if [ "${RAY_ADDRESS:-}" = auto ] || [ -n "${FORCE_RAY_HEAD:-}" ]; then
+  log "starting a capped Ray head ($RAY_NUM_CPUS CPUs)"
+  if "$PYTHON_ENV_DIR/bin/ray" start --head --num-cpus="$RAY_NUM_CPUS" \
+       --include-dashboard=false --disable-usage-stats \
+       > "$SCRATCH/logs/ray-head.log" 2>&1; then
+    log "ray head up via the CLI"
+    export RAY_ADDRESS=auto
+  else
+    log "ray start CLI failed:"; tail -20 "$SCRATCH/logs/ray-head.log" >&2
+    log "falling back to an in-process head"
+    "$PYTHON_ENV" - <<'RAYPY' > "$SCRATCH/logs/ray-head.log" 2>&1 &
 import os, time
 import ray
 ray.init(num_cpus=int(os.environ["RAY_NUM_CPUS"]), include_dashboard=False, ignore_reinit_error=True)
-ray_ready = ray.init  # silence linters; the head is up
 time.sleep(10**9)  # hold the head open for the trainer's lifetime
 RAYPY
-  ray_bg_pid=$!
-  trap 'kill "${game_pid:-}" "${stack_pid:-}" "${ray_bg_pid:-}" 2>/dev/null || true' EXIT
-  for _ in $(seq 1 60); do
-    "$PYTHON_ENV" -c "import ray; ray.init(address='auto', ignore_reinit_error=True)" >/dev/null 2>&1 && { log "in-process ray head up"; break; }
-    sleep 5
-  done
+    ray_bg_pid=$!
+    trap 'kill "${game_pid:-}" "${stack_pid:-}" "${ray_bg_pid:-}" 2>/dev/null || true' EXIT
+    head_up=false
+    for _ in $(seq 1 60); do
+      if "$PYTHON_ENV" -c "import ray; ray.init(address='auto', ignore_reinit_error=True)" >/dev/null 2>&1; then
+        head_up=true; break
+      fi
+      sleep 5
+    done
+    if [ "$head_up" = true ]; then
+      log "in-process ray head up"
+      export RAY_ADDRESS=auto
+    else
+      log "no ray head could start; the trainer will init its own"
+    fi
+  fi
 fi
-export RAY_ADDRESS=auto
 
 log "trainer starting ($mode)"
 # Defaults a single-process torchrun launch needs: online mode, a longer service
