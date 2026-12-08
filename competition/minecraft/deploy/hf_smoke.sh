@@ -223,7 +223,14 @@ log "starting vLLM rollout server on GPU $server_cuda (memory fraction $server_m
 # The HF image has vllm on PATH; the campaign image keeps it under /opt/server-env.
 vllm_bin=${VLLM_BIN:-vllm}
 command -v "$vllm_bin" >/dev/null 2>&1 || vllm_bin=/opt/server-env/bin/vllm
-CUDA_VISIBLE_DEVICES=$server_cuda setsid nohup "$vllm_bin" serve unsloth/gpt-oss-20b-BF16 \
+# The campaign image's server packages ride PYTHONPATH too; on the HF image this
+# is already the interpreter's own path and the assignment is harmless.
+if [ -d /opt/server-env/lib/python3.12/dist-packages ]; then
+  server_pythonpath="/opt/vllm_patches:/opt/server-env/lib/python3.12/dist-packages"
+else
+  server_pythonpath="${PYTHONPATH:-}"
+fi
+CUDA_VISIBLE_DEVICES=$server_cuda PYTHONPATH="$server_pythonpath" setsid nohup "$vllm_bin" serve unsloth/gpt-oss-20b-BF16 \
   --port 8000 --tensor-parallel-size 1 --gpu-memory-utilization "$server_mem" --dtype auto \
   --weight-transfer-config '{"backend": "nccl"}' --moe-backend triton \
   --return-tokens-as-token-ids --logprobs-mode processed_logprobs \
