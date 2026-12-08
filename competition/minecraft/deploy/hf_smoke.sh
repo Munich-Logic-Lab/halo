@@ -38,6 +38,9 @@ MC=$ROOT/competition/minecraft
 SCRATCH=/scratch
 # Checkpoints outlive the job only on a mounted bucket: -v hf://buckets/<user>/halo-runs:/outputs
 OUTPUT_ROOT=${OUTPUT_ROOT:-$SCRATCH/checkpoints}
+# The trainer refuses a non-empty output_dir, and a bucket keeps earlier attempts,
+# so each run writes to its own directory named after the job.
+RUN_SUFFIX="-${JOB_ID:-run-$(date -u +%H%M%S)}"
 GAME_PORT=8765
 # The image's own interpreter; the trainer env replaces it after a sync.
 GAME_PYTHON=${GAME_PYTHON:-/usr/bin/python3}  # the image's own interpreter; nothing to put on PATH
@@ -244,14 +247,14 @@ overrides=(--attn_implementation=eager --max_train_row_tokens=8192 --gradient_ch
 case "$mode" in
   smoke)
     overrides+=(--max_steps=3 --eval_on_start=false --eval_strategy=no --save_steps=3 \
-                --save_total_limit=1 --output_dir=$OUTPUT_ROOT/minecraft-smoke) ;;
+                --save_total_limit=1 --output_dir=$OUTPUT_ROOT/minecraft-smoke$RUN_SUFFIX) ;;
   test)
     # A few real-game steps with W&B and a merged save: the proof before the full run.
     overrides+=(${TEST_MAX_STEPS:+--max_steps=$TEST_MAX_STEPS} --eval_on_start=false --eval_strategy=no \
                 --save_steps=${TEST_SAVE_STEPS:-3} --save_total_limit=1 \
-                --output_dir=$OUTPUT_ROOT/minecraft-test) ;;
+                --output_dir=$OUTPUT_ROOT/minecraft-test$RUN_SUFFIX) ;;
   train)
-    overrides+=(--save_steps=15 --output_dir=$OUTPUT_ROOT/minecraft-train) ;;
+    overrides+=(--save_steps=15 --output_dir=$OUTPUT_ROOT/minecraft-train$RUN_SUFFIX) ;;
 esac
 overrides+=(--project_name=halo-minecraft)
 export WANDB_ENTITY=${WANDB_ENTITY:-munich-logic-lab}
