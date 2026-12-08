@@ -54,8 +54,12 @@ RUN apt-get update \
 # /usr/local tree comes over: the runner needs /opt/server-env/bin/python, and
 # /opt/server-env/dist-packages names the same site-packages.
 COPY --from=server-env /usr/local /opt/server-env
-# The runner's two names for the server env, both on the copied tree.
-RUN ln -sfn /opt/server-env/lib/python3.12/site-packages /opt/server-env/dist-packages
+# The vllm image keeps its packages under /usr/local but runs the SYSTEM
+# /usr/bin/python3, so the launcher's python is a symlink to it and the copied
+# packages sit on the path the runner already exports.
+RUN ln -sfn /usr/bin/python3 /opt/server-env/bin/python \
+    && ln -sfn /usr/bin/python3 /opt/server-env/bin/python3 \
+    && ln -sfn /opt/server-env/lib/python3.12/dist-packages /opt/server-env/dist-packages
 COPY --from=server-env /opt/gpt_oss_text_tool_parser.py /opt/
 COPY --from=server-env /opt/gpt_oss_reasoning_parser.py /opt/
 COPY --from=server-env /opt/vllm_patches /opt/vllm_patches
