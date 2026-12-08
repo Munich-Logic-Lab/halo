@@ -210,7 +210,11 @@ text = text.replace("max_concurrent_rollouts: 50", f"max_concurrent_rollouts: {b
 text = text.replace("eval_rollout_batch_size: 50", f"eval_rollout_batch_size: {budget}")
 # report_to already sits in the config: replace it, or ruamel refuses the duplicate key.
 text = text.replace('report_to: ["none"]', f"report_to: [\"{report_to}\"]")
-text += "\nray_address: auto\n"
+# A preset head (ray_address: auto) is the HF shape: the sandbox reports more CPUs
+# than its quota, so a capped CLI head keeps the pool inside it. On a host whose
+# CPU count is real (Modal), Halo's own in-process init is the simpler head.
+if [ "${RAY_ADDRESS:-}" = auto ]; then
+  text += "\nray_address: auto\n"
 open(dst, "w").write(text)
 PY
 
