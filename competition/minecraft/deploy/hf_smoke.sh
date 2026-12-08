@@ -267,9 +267,12 @@ log "vLLM healthy"
 # keeps an eager backward inside one 140 GB card. 16384 OOM'd live (the first 16k row
 # asked for 30.9 GiB with 30.7 free): eager materializes the heads x T x T score
 # matrix in fp32 for backward, a transient the flash-family activation table does not
-# model. 12288 admits about half the rows 8192 dropped whole (_admit_row) and leaves
-# the eager transient about 17 GiB of headroom.
-MAX_TRAIN_ROW_TOKENS=${MAX_TRAIN_ROW_TOKENS:-12288}
+# model. 12288 then survived a full step but OOM'd on step 2 with 24 GiB reserved and
+# unallocated: eager's per-shape transients fragment the caching allocator, so
+# expandable_segments lets the reserve grow back, and 10240 leaves the 15 GiB
+# transient real headroom beside the 109 GiB steady state.
+MAX_TRAIN_ROW_TOKENS=${MAX_TRAIN_ROW_TOKENS:-10240}
+export PYTORCH_CUDA_ALLOC_CONF=${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}
 overrides=(--attn_implementation=eager --max_train_row_tokens=$MAX_TRAIN_ROW_TOKENS --gradient_checkpointing=true)
 # W&B holds the live curves; its key arrives as a secret, never on the command line.
 # Halo sets WANDB_PROJECT from project_name, so the project is named here, not by an env var.
