@@ -33,7 +33,7 @@ def _image() -> modal.Image:
     repo = Path(os.getcwd())  # halo-private when launched by modal run
     return (
         modal.Image.from_registry("public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0")
-        .pip_install("modal==1.6.2")  # the runner imports this inside the container
+        .run_commands("python3 -m pip install --no-cache-dir 'modal==1.6.2'")  # the image has no bare python/pip
         .add_local_dir(str(repo), remote_path="/repo", copy=True,
                        ignore=[".git", ".venv", "**/__pycache__", "node_modules"])
         .entrypoint([])
