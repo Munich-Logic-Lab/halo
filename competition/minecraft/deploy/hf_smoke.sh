@@ -116,7 +116,10 @@ else
   export UV_PROJECT_ENVIRONMENT=/opt/trainervenv
   curl -LsSf https://astral.sh/uv/install.sh | sh
   export PATH="$HOME/.local/bin:$PATH"
-  uv sync --frozen --no-dev
+  # causal-conv1d has no prebuilt wheel for this platform and its source build
+  # needs nvcc: the desktop venv drops it the same way and halo's dispatch
+  # falls back to a torch implementation.
+  uv sync --frozen --no-dev --no-install-package causal-conv1d
 fi
 PYTHON_ENV_DIR=${UV_PROJECT_ENVIRONMENT:-/usr}
 PYTHON_ENV=$PYTHON_ENV_DIR/bin/python
