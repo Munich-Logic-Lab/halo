@@ -50,11 +50,11 @@ scratch = modal.Volume.from_name("halo-mc-campaign-scratch", create_if_missing=T
 @app.function(
     image=image,
     gpu="H200:2",
-    cpu=32,
-    memory=131072,
+    cpu=46,  # the HF h200x2 shape: the pool runs 16 actors beside the trainer
+    memory=204800,
     volumes={"/scratch": scratch},
     secrets=[modal.Secret.from_name("huggingface-secret"), modal.Secret.from_name("wandb-secret")],
-    timeout=3 * 60 * 60,
+    timeout=6 * 60 * 60,  # headroom over the worst seen; billing stops when the run returns
     retries=modal.Retries(max_retries=0),  # a failed run must not re-bill
 )
 def campaign(mode: str) -> str:
@@ -66,14 +66,16 @@ def campaign(mode: str) -> str:
     env = {
         **os.environ,
         # No RAY_ADDRESS/CLI head: the host's CPU count is real here, so Halo's
-        # in-process init is the head (the HF cap exists for quota mismatch only).
-        # RAY_NUM_CPUS now only sizes the actor pool and the world count.
-        "RAY_NUM_CPUS": os.environ.get("RAY_NUM_CPUS", "8"),
+        # in-process init is the head. RAY_NUM_CPUS sizes the actor pool and the
+        # world count; 16 matches the HF h200x2 run that proved the loop.
+        "RAY_NUM_CPUS": os.environ.get("RAY_NUM_CPUS", "16"),
         # The test mode's step cap: without it the trainer runs the config's
         # full 300 steps, which the function timeout kills mid-flight.
         "TEST_MAX_STEPS": os.environ.get("TEST_MAX_STEPS", "3"),
         "WANDB_ENTITY": "munich-logic-lab",
-        "WORLD_COUNT": os.environ.get("WORLD_COUNT", "8"),
+        # The world count follows the actor pool: one actor holds one bot in one
+        # world, and the sidecar refuses a reset when every world is full.
+        "WORLD_COUNT": os.environ.get("WORLD_COUNT", "16"),
         # The checkpoint stays on the Modal volume; there is no bucket to sync to.
         "OUTPUT_ROOT": "/scratch/checkpoints",
         # Ray's sockets and GCS storage must sit on LOCAL disk: the volume is a
