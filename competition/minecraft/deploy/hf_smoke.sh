@@ -290,11 +290,20 @@ if "$PYTHON_ENV_DIR/bin/ray" start --head --num-cpus="$RAY_NUM_CPUS" --include-d
   log "ray head up via the CLI"
 else
   log "ray start CLI failed; falling back to an in-process head"; tail -20 "$SCRATCH/logs/ray-head.log" >&2 || true
-  "$PYTHON_ENV" - <<'RAYPY' || { log "in-process ray head failed too"; exit 1; }
+  # The head lives in a background process; RAY_ADDRESS=auto lets the trainer join it.
+  "$PYTHON_ENV" - <<'RAYPY' > "$SCRATCH/logs/ray-head.log" 2>&1 &
+import os, time
 import ray
-ray.init(num_cpus=int(__import__("os").environ["RAY_NUM_CPUS"]), include_dashboard=False, ignore_reinit_error=True)
-import time; time.sleep(10**9)  # the head lives in this process; the trainer joins it
+ray.init(num_cpus=int(os.environ["RAY_NUM_CPUS"]), include_dashboard=False, ignore_reinit_error=True)
+ray_ready = ray.init  # silence linters; the head is up
+time.sleep(10**9)  # hold the head open for the trainer's lifetime
 RAYPY
+  ray_bg_pid=$!
+  trap 'kill "${game_pid:-}" "${stack_pid:-}" "${ray_bg_pid:-}" 2>/dev/null || true' EXIT
+  for _ in $(seq 1 60); do
+    "$PYTHON_ENV" -c "import ray; ray.init(address='auto', ignore_reinit_error=True)" >/dev/null 2>&1 && { log "in-process ray head up"; break; }
+    sleep 5
+  done
 fi
 export RAY_ADDRESS=auto
 
