@@ -98,6 +98,9 @@ if [ ! -d "$sidecar_dir/node_modules" ]; then
   echo "installing the sidecar's Node modules in $sidecar_dir"
   (cd "$sidecar_dir" && npm ci --omit=dev) >> "$mc_root/npm.log" 2>&1 || { echo "npm ci failed:"; tail -30 "$mc_root/npm.log" >&2; exit 1; }
 fi
+# A pool's bots and prismarine viewers together exceed Node's default ~4 GB V8 heap
+# (the desktop's compose.yaml raises it the same way): give the sidecar 8 GB.
+export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=8192}"
 (cd "$sidecar_dir" && node src/server.js) >> "$mc_root/sidecar.log" 2>&1 &
 pids+=($!)
 
