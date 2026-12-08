@@ -308,7 +308,8 @@ log "merged save: ${ckpt:-MISSING}"
 if [ -z "$ckpt" ]; then
   exit_code=1
 else
-  shards=$(ls "$(dirname "$ckpt")"/model-streaming-*.safetensors 2>/dev/null | wc -l)
+  # A failed glob must not kill the runner under pipefail: count with find.
+  shards=$(find "$(dirname "$ckpt")" -maxdepth 1 -name "model-streaming-*.safetensors" | wc -l)
   log "merged shards: $shards"
   if [ "$shards" -lt 5 ]; then
     log "the save is incomplete: fewer than 5 shards"
