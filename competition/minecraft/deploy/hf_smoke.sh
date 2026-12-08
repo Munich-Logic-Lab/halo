@@ -300,8 +300,18 @@ if [ "$exit_code" != 0 ]; then
     [ -f "$gf" ] && { echo "── $gf (last 40) ──"; tail -40 "$gf" >&2; }
   done
 fi
-ckpt=$(find "$OUTPUT_ROOT/minecraft-$mode" -maxdepth 2 -name "config.json" 2>/dev/null | head -1)
+# A mounted bucket commits in the background: the job's last writes must be flushed
+# before the container exits, or the save lands half-written.
+log "flushing $OUTPUT_ROOT to the bucket"
+command -v sync >/dev/null && sync "$OUTPUT_ROOT" 2>/dev/null || true
+ckpt=$(find "$OUTPUT_ROOT" -path "*minecraft-$mode*checkpoint-*/config.json" 2>/dev/null | head -1)
 log "merged save: ${ckpt:-MISSING}"
-[ -n "$ckpt" ] || exit_code=1
+if [ -n "$ckpt" ]; then
+  shards=$(find "$(dirname "$ckpt")" -name "model-streaming-*.safetensors" 2>/dev/null | wc -l)
+  log "merged shards: $shards"
+  [ "$shards" -ge 5 ] || { log "the save is incomplete: fewer than 5 shards"; exit_code=1; }
+else
+  exit_code=1
+fi
 log "done; job exits, billing stops"
 exit "$exit_code"
