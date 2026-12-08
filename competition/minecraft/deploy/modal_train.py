@@ -54,8 +54,8 @@ scratch = modal.Volume.from_name("halo-mc-campaign-scratch", create_if_missing=T
     memory=131072,
     volumes={"/scratch": scratch},
     secrets=[modal.Secret.from_name("huggingface-secret"), modal.Secret.from_name("wandb-secret")],
-    timeout=4 * 60 * 60,
-    retries=modal.Retries(max_retries=2, initial_delay=5.0),
+    timeout=3 * 60 * 60,
+    retries=modal.Retries(max_retries=0),  # a failed run must not re-bill
 )
 def campaign(mode: str) -> str:
     """Run the HF runner. Returns the log tail plus the exit code.
