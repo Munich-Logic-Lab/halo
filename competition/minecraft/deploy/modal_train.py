@@ -67,6 +67,8 @@ def campaign(mode: str) -> str:
         **os.environ,
         # No RAY_ADDRESS/CLI head: the host's CPU count is real here, so Halo's
         # in-process init is the head (the HF cap exists for quota mismatch only).
+        # RAY_NUM_CPUS now only sizes the actor pool and the world count.
+        "RAY_NUM_CPUS": os.environ.get("RAY_NUM_CPUS", "8"),
         "WANDB_ENTITY": "munich-logic-lab",
         "WORLD_COUNT": os.environ.get("WORLD_COUNT", "8"),
         # The checkpoint stays on the Modal volume; there is no bucket to sync to.
