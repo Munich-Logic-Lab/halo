@@ -67,8 +67,17 @@ hf_cache = modal.Volume.from_name("halo-mc-hf-cache", create_if_missing=True, ve
     retries=modal.Retries(max_retries=2, initial_delay=5.0),
 )
 def campaign(mode: str) -> str:
-    """Run the campaign script. Returns the log tail plus the exit code."""
-    env = {**os.environ, "RAY_NUM_CPUS": "8"}
+    """Run the campaign script. Returns the log tail plus the exit code.
+
+    The env carries the settings the HF runs proved: a Ray head capped to the
+    actor pool (8), W&B entity, and the world count that follows the pool.
+    """
+    env = {
+        **os.environ,
+        "RAY_NUM_CPUS": os.environ.get("RAY_NUM_CPUS", "8"),
+        "WANDB_ENTITY": "munich-logic-lab",
+        "WORLD_COUNT": os.environ.get("RAY_NUM_CPUS", "8"),
+    }
     proc = subprocess.run(
         ["bash", "/opt/campaign/run_campaign.sh", mode],
         capture_output=True,
