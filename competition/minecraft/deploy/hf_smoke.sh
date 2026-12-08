@@ -248,9 +248,12 @@ CUDA_VISIBLE_DEVICES=$server_cuda PYTHONPATH="$server_pythonpath" setsid nohup "
   </dev/null >> "$SCRATCH/logs/vllm.log" 2>&1 &
 
 deadline=$((SECONDS + 1800))
+# A grace window first: pgrep can run before the exec even lands, and a healthy
+# server then dies on a false negative.
+grace_until=$((SECONDS + 30))
 until python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)" 2>/dev/null; do
   # The pattern matches both "vllm serve" and "/opt/server-env/bin/vllm serve".
-  if ! pgrep -f "vllm serve" >/dev/null; then
+  if [ "$SECONDS" -ge "$grace_until" ] && ! pgrep -f "vllm serve" >/dev/null; then
     log "vLLM server died during startup:"; tail -40 "$SCRATCH/logs/vllm.log" >&2; exit 1
   fi
   [ "$SECONDS" -lt "$deadline" ] || { log "vLLM not healthy in 1800s"; tail -40 "$SCRATCH/logs/vllm.log" >&2; exit 1; }
