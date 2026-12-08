@@ -190,7 +190,7 @@ fi
 # ── run config ───────────────────────────────────────────────────────────────
 run_config=$SCRATCH/minecraft-$mode.yaml
 python3 - "$MC/halo_env/configs/gptoss-20b-minecraft-lora.yaml" "$run_config" "$SCRATCH/minecraft-tasks" "$GAME_PORT" "$RAY_NUM_CPUS" "$report_to" <<'PY'
-import sys
+import os, sys
 src, dst, dataset_dir, port, budget, report_to = sys.argv[1:7]
 text = open(src).read()
 text = text.replace("- <dataset dir written by build_dataset.py>", f"- {dataset_dir}/train.jsonl")
@@ -213,8 +213,8 @@ text = text.replace('report_to: ["none"]', f"report_to: [\"{report_to}\"]")
 # A preset head (ray_address: auto) is the HF shape: the sandbox reports more CPUs
 # than its quota, so a capped CLI head keeps the pool inside it. On a host whose
 # CPU count is real (Modal), Halo's own in-process init is the simpler head.
-if [ "${RAY_ADDRESS:-}" = auto ]; then
-  text += "\nray_address: auto\n"
+if os.environ.get("RAY_ADDRESS") == "auto":
+    text += "\nray_address: auto\n"
 open(dst, "w").write(text)
 PY
 
