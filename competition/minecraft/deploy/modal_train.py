@@ -69,6 +69,9 @@ def campaign(mode: str) -> str:
         # in-process init is the head (the HF cap exists for quota mismatch only).
         # RAY_NUM_CPUS now only sizes the actor pool and the world count.
         "RAY_NUM_CPUS": os.environ.get("RAY_NUM_CPUS", "8"),
+        # The test mode's step cap: without it the trainer runs the config's
+        # full 300 steps, which the function timeout kills mid-flight.
+        "TEST_MAX_STEPS": os.environ.get("TEST_MAX_STEPS", "3"),
         "WANDB_ENTITY": "munich-logic-lab",
         "WORLD_COUNT": os.environ.get("WORLD_COUNT", "8"),
         # The checkpoint stays on the Modal volume; there is no bucket to sync to.
