@@ -1,0 +1,29 @@
+{
+  "run": "modal-grpo-test-3steps",
+  "date": "2026-12-08",
+  "started_utc": "2026-12-08T19:07:35+00:00",
+  "finished_utc": "2026-12-08T20:07:00+00:00",
+  "host": "Modal (H200:2, 46 vCPU, 200 GiB RAM, app ap-7NWLK71Wbn8YYb1LPAlVQh)",
+  "mode": "environmental GRPO test: 3 optimizer steps, mineflayer backend, W&B on",
+  "model": "unsloth/gpt-oss-20b-BF16 (LoRA r=64, alpha=128)",
+  "steps_completed": 3,
+  "trainer_exit_code": 0,
+  "episode_errors": 0,
+  "step_wall_times_s": [1222.4, 813.1, 732.1],
+  "total_wall_time_min": 42.3,
+  "wandb_run": "env-grpo-minecraft-gmm-minecraft-test-run-190800",
+  "wandb_url": "https://wandb.ai/munich-logic-lab/halo-minecraft/runs/e5311789",
+  "checkpoint": "checkpoints/minecraft-test-run-190800/checkpoint-3 (9/9 safetensors shards, trainer_state.json, adapter resume files)",
+  "checkpoint_location": "Modal volume halo-mc-campaign-scratch",
+  "commands": [
+    "modal run --detach competition/minecraft/deploy/modal_train.py --mode test",
+    "logs: modal app logs ap-7NWLK71Wbn8YYb1LPAlVQh; volume: modal volume get halo-mc-campaign-scratch <path>"
+  ],
+  "fixes_proven": [
+    "f9b24559 Modal pool matches HF h200x2: 16 actors, 46 CPUs, 6 h timeout",
+    "99cd2a7b RCON on 25700+: the +10 offset collided with a game port from world 11",
+    "70e9f0ab env emits outcome/solve_rate: per-task solve rate on W&B, eval success verdicts",
+    "4a52b64e shard check pinned to this run's checkpoint on the shared volume"
+  ],
+  "notes": "First fully green real-game GRPO run on Modal. Halo deals training rows by length, so these 3 steps sampled iron_age rows only. Rewards: step 1 +0.0047, step 2 -0.0852, step 3 -0.0297 (iron_age is the hardest task; 3 steps do not move it). Purpose was stack proof, not learning."
+}
