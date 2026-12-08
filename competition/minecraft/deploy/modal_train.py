@@ -78,16 +78,24 @@ def campaign(mode: str) -> str:
         "TMPDIR": "/tmp",
         "RAY_TMPDIR": "/tmp",
     }
-    proc = subprocess.run(
+    # Stream the runner line by line: Modal shows stdout live on the dashboard,
+    # and a captured-then-printed blob is invisible until the function returns.
+    env["PYTHONUNBUFFERED"] = "1"
+    proc = subprocess.Popen(
         ["bash", "/repo/competition/minecraft/deploy/hf_smoke.sh", mode],
-        capture_output=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
         text=True,
-        timeout=3.5 * 60 * 60,
         env=env,
     )
-    lines = (proc.stdout + proc.stderr).splitlines()
-    print("\n".join(lines), flush=True)  # the app log keeps the whole run
-    return f"exit={proc.returncode}\n" + "\n".join(lines[-120:])
+    lines: list[str] = []
+    assert proc.stdout is not None
+    for line in proc.stdout:  # tee: live on the dashboard, kept for the return
+        print(line, end="", flush=True)
+        lines.append(line)
+    return_code = proc.wait(timeout=300)
+    scratch.commit()  # the volume keeps the logs and checkpoints after exit
+    return f"exit={return_code}\n" + "\n".join(lines[-120:])
 
 
 @app.local_entrypoint()
