@@ -106,10 +106,10 @@ class MinecraftEnvironmentTests(unittest.TestCase):
 class StepSummaryMetricsTests(unittest.TestCase):
     """The callback must inject the train-summary keys into every training log dict."""
 
-    def _callback(self, samples_per_step=24):
+    def _callback(self, samples_per_step=24, steps_total=300):
         from halo_env.step_summary_metrics import PerStepTrainSummary  # noqa: PLC0415 - needs the Halo image
 
-        return PerStepTrainSummary(samples_per_step=samples_per_step)
+        return PerStepTrainSummary(samples_per_step=samples_per_step, steps_total=steps_total)
 
     def test_injects_summary_keys_into_training_dicts(self):
         import time
@@ -125,6 +125,38 @@ class StepSummaryMetricsTests(unittest.TestCase):
         self.assertGreater(logs["train_steps_per_second"], 0.0)
         self.assertEqual(logs["train_samples_per_second"], logs["train_steps_per_second"] * 24)
         self.assertEqual(logs["train_loss"], 2.0)
+
+    def test_progress_series_report_the_run_position(self):
+        import time
+        import types
+
+        callback = self._callback(steps_total=300)
+        callback.on_train_begin(args=None, state=None, control=None)
+        callback.on_step_end(args=None, state=None, control=None)
+        time.sleep(0.01)
+        callback.on_step_end(args=None, state=None, control=None)
+        state = types.SimpleNamespace(global_step=2)
+        logs = {"loss": 1.0}
+        callback.on_log(args=None, state=state, control=None, logs=logs)
+        self.assertEqual(logs["progress/steps_done"], 2)
+        self.assertEqual(logs["progress/steps_total"], 300)
+        self.assertEqual(logs["progress/steps_remaining"], 298)
+        self.assertAlmostEqual(logs["progress/fraction"], 2 / 300)
+        self.assertGreater(logs["progress/eta_seconds"], 0.0)
+
+    def test_progress_eta_shrinks_as_steps_pass(self):
+        import types
+
+        callback = self._callback(steps_total=10)
+        callback.on_train_begin(args=None, state=None, control=None)
+        callback.on_step_end(args=None, state=None, control=None)
+        logs1 = {"loss": 1.0}
+        callback.on_log(args=None, state=types.SimpleNamespace(global_step=1), control=None, logs=logs1)
+        callback.on_step_end(args=None, state=None, control=None)
+        logs2 = {"loss": 1.0}
+        callback.on_log(args=None, state=types.SimpleNamespace(global_step=2), control=None, logs=logs2)
+        # ETA at step 2 holds fewer remaining steps than at step 1, at the same mean step time.
+        self.assertLess(logs2["progress/eta_seconds"], logs1["progress/eta_seconds"])
 
     def test_train_loss_is_the_running_mean(self):
         callback = self._callback()
@@ -171,7 +203,12 @@ class StepSummaryMetricsTests(unittest.TestCase):
         try:
             spec.loader.exec_module(probe)
             built = environmental.configure_balancing_and_build_callbacks(
-                None, types.SimpleNamespace(per_device_train_batch_size=1, gradient_accumulation_steps=24), None, None
+                None,
+                types.SimpleNamespace(
+                    per_device_train_batch_size=1, gradient_accumulation_steps=24, max_steps=300
+                ),
+                None,
+                None,
             )
         finally:
             for name, module in stubs.items():
@@ -184,6 +221,7 @@ class StepSummaryMetricsTests(unittest.TestCase):
 
         self.assertIsInstance(built[-1], PerStepTrainSummary)
         self.assertEqual(built[-1].samples_per_step, 24)
+        self.assertEqual(built[-1].steps_total, 300)
 
 
 if __name__ == "__main__":

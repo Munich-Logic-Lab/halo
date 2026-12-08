@@ -30,7 +30,9 @@ def _append_step_summary_callback(environmental) -> None:
         samples_per_step = (
             training_config.per_device_train_batch_size * training_config.gradient_accumulation_steps
         )
-        callbacks.append(PerStepTrainSummary(samples_per_step=samples_per_step))
+        callbacks.append(
+            PerStepTrainSummary(samples_per_step=samples_per_step, steps_total=training_config.max_steps)
+        )
         return callbacks
 
     environmental.configure_balancing_and_build_callbacks = build_callbacks_with_step_summary
