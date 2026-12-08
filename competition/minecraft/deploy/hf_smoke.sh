@@ -158,7 +158,7 @@ log "game service healthy"
 if [ "$mode" = stack-only ]; then
   log "playing one episode on the $backend backend"
   set +e
-  python3 "$MC/deploy/stack_probe.py" --port "$GAME_PORT"
+  PYTHONPATH="$game_pythonpath" python3 "$MC/deploy/stack_probe.py" --port "$GAME_PORT"
   code=$?
   set -e
   log "stack-only exit code $code"
@@ -166,7 +166,7 @@ if [ "$mode" = stack-only ]; then
 fi
 
 # ── dataset ──────────────────────────────────────────────────────────────────
-python3 "$MC/halo_env/build_dataset.py" \
+PYTHONPATH="$game_pythonpath" python3 "$MC/halo_env/build_dataset.py" \
   --out "$SCRATCH/minecraft-tasks" --tasks wood_age stone_age smelting iron_age
 
 # report_to is a list-typed field, so it rides the YAML, not the CLI.
