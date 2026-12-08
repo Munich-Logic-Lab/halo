@@ -295,6 +295,10 @@ if [ "$exit_code" != 0 ]; then
   for rf in /tmp/ray/session_latest/logs/gcs_server.log /tmp/ray/session_latest/logs/raylet.log; do
     [ -f "$rf" ] && { echo "── $rf (last 30) ──"; tail -30 "$rf" >&2; }
   done
+  # The sidecar's own log names a connection drop the game service only sees as a 500.
+  for gf in /scratch/paper/sidecar.log /scratch/paper/npm.log /scratch/logs/game.log; do
+    [ -f "$gf" ] && { echo "── $gf (last 40) ──"; tail -40 "$gf" >&2; }
+  done
 fi
 ckpt=$(find "$OUTPUT_ROOT/minecraft-$mode" -maxdepth 2 -name "config.json" 2>/dev/null | head -1)
 log "merged save: ${ckpt:-MISSING}"
