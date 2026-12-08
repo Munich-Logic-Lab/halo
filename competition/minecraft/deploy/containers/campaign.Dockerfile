@@ -57,10 +57,11 @@ COPY --from=server-env /usr/local /opt/server-env
 # The vllm image keeps its packages under /usr/local but runs the SYSTEM
 # /usr/bin/python3, so the launcher's python is a symlink to it and the copied
 # packages sit on the path the runner already exports.
+# The build check mirrors the runner: the copied packages ride PYTHONPATH, since
+# the base image's own interpreter does not look under /opt/server-env.
 RUN ln -sfn /usr/bin/python3 /opt/server-env/bin/python \
     && ln -sfn /usr/bin/python3 /opt/server-env/bin/python3 \
     && ln -sfn /opt/server-env/lib/python3.12/dist-packages /opt/server-env/dist-packages \
-    # The build check mirrors the runner: the copied packages ride PYTHONPATH.
     && PYTHONPATH=/opt/server-env/lib/python3.12/dist-packages /opt/server-env/bin/python -c 'import vllm; print(vllm.__version__)'
 COPY --from=server-env /opt/gpt_oss_text_tool_parser.py /opt/
 COPY --from=server-env /opt/gpt_oss_reasoning_parser.py /opt/
