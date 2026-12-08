@@ -167,11 +167,18 @@ fi
 python3 "$MC/halo_env/build_dataset.py" \
   --out "$SCRATCH/minecraft-tasks" --tasks wood_age stone_age smelting iron_age
 
+# report_to is a list-typed field, so it rides the YAML, not the CLI.
+report_to="wandb"
+if [ -z "${WANDB_API_KEY:-}" ]; then
+  log "WANDB_API_KEY is unset: training without W&B telemetry"
+  report_to="none"
+fi
+
 # ── run config ───────────────────────────────────────────────────────────────
 run_config=$SCRATCH/minecraft-$mode.yaml
-python3 - "$MC/halo_env/configs/gptoss-20b-minecraft-lora.yaml" "$run_config" "$SCRATCH/minecraft-tasks" "$GAME_PORT" "$RAY_NUM_CPUS" <<'PY'
+python3 - "$MC/halo_env/configs/gptoss-20b-minecraft-lora.yaml" "$run_config" "$SCRATCH/minecraft-tasks" "$GAME_PORT" "$RAY_NUM_CPUS" "$report_to" <<'PY'
 import sys
-src, dst, dataset_dir, port, budget = sys.argv[1:6]
+src, dst, dataset_dir, port, budget, report_to = sys.argv[1:7]
 text = open(src).read()
 text = text.replace("- <dataset dir written by build_dataset.py>", f"- {dataset_dir}/train.jsonl")
 text = text.replace("http://localhost:8765", f"http://localhost:{port}")
@@ -188,7 +195,7 @@ text = text.replace("rollout_actor_budget: 128", f"rollout_actor_budget: {budget
 text = text.replace("max_concurrent_rollouts: 50", f"max_concurrent_rollouts: {budget}")
 # An eval round must fit the in-flight cap, so it follows the capped pool too.
 text = text.replace("eval_rollout_batch_size: 50", f"eval_rollout_batch_size: {budget}")
-text += "\nray_address: auto\n"
+text += f"\nray_address: auto\nreport_to: {report_to}\n"
 open(dst, "w").write(text)
 PY
 
@@ -240,7 +247,7 @@ case "$mode" in
   train)
     overrides+=(--save_steps=15 --output_dir=$OUTPUT_ROOT/minecraft-train) ;;
 esac
-overrides+=(--report_to=wandb --project_name=munich-logic-lab/halo-minecraft)
+overrides+=(--project_name=munich-logic-lab/halo-minecraft)
 
 # Ray workers inherit the ray head daemon's environment, so the trainer's paths go on
 # PATH and PYTHONPATH before the head starts, or an actor cannot import the env factory.
@@ -258,9 +265,11 @@ export WANDB_MODE=${WANDB_MODE:-run}
 export WANDB_SERVICE_WAIT=300
 export WANDB_START_METHOD=${WANDB_START_METHOD:-thread}
 # A job without the W&B secret still trains: the run logs locally and reports "none".
+# report_to is a list-typed field, so it rides the YAML, not the CLI.
+report_to="wandb"
 if [ -z "${WANDB_API_KEY:-}" ]; then
   log "WANDB_API_KEY is unset: training without W&B telemetry"
-  overrides=("${overrides[@]//--report_to=wandb/--report_to=none}")
+  report_to="none"
 fi
 exit_code=0
 CUDA_VISIBLE_DEVICES=$train_cuda DIST_NCCL_TIMEOUT_MINUTES=60 \
