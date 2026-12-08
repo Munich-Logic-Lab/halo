@@ -37,12 +37,14 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# ── N Paper servers, game port 25565+i, RCON port 25575+i ────────────────────
+# ── N Paper servers, game port 25565+i, RCON port 25700+i ───────────────────
+# RCON sits 25700+i-1: the old +10 offset collides at world 11, where 25575+10
+# equals world 6's game port 25565+10-1+10, and the bind fails at startup.
 world_specs=()
 for i in $(seq 1 "$count"); do
   dir=$mc_root/world-$i
   game_port=$((25565 + i - 1))
-  rcon_port=$((25575 + i - 1))
+  rcon_port=$((25700 + i - 1))
   mkdir -p "$dir"
   echo "eula=true" > "$dir/eula.txt"
   cat > "$dir/server.properties" <<PROPS
@@ -77,7 +79,7 @@ done
 
 # ── Mineflayer sidecar ───────────────────────────────────────────────────────
 worlds=$(python3 -c "
-print(','.join(f'127.0.0.1:{25565 + i}:{25575 + i}' for i in range($count)))")
+print(','.join(f'127.0.0.1:{25565 + i}:{25700 + i}' for i in range($count)))")
 export MC_WORLDS=$worlds
 export RCON_PASSWORD=$password
 export BOTS_PER_WORLD=1
