@@ -195,7 +195,9 @@ text = text.replace("rollout_actor_budget: 128", f"rollout_actor_budget: {budget
 text = text.replace("max_concurrent_rollouts: 50", f"max_concurrent_rollouts: {budget}")
 # An eval round must fit the in-flight cap, so it follows the capped pool too.
 text = text.replace("eval_rollout_batch_size: 50", f"eval_rollout_batch_size: {budget}")
-text += f"\nray_address: auto\nreport_to: {report_to}\n"
+# report_to already sits in the config: replace it, or ruamel refuses the duplicate key.
+text = text.replace('report_to: ["none"]', f"report_to: [\"{report_to}\"]")
+text += "\nray_address: auto\n"
 open(dst, "w").write(text)
 PY
 
