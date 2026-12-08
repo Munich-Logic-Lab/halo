@@ -79,6 +79,11 @@ def campaign(mode: str) -> str:
         # The real run's step count, set from the pace the probes verified: at
         # ~30 steps the 9 h window closes with the save done.
         "TRAIN_MAX_STEPS": os.environ.get("TRAIN_MAX_STEPS", "30"),
+        # The backend the runner plays: stack-only defaults to fake, so a real
+        # 64-world probe passes mineflayer here explicitly.
+        "GAME_BACKEND": os.environ.get("GAME_BACKEND", ""),
+        # Resumes an earlier run by its RUN_SUFFIX after a kill.
+        "RESUME_FROM": os.environ.get("RESUME_FROM", ""),
         # The checkpoint stays on the Modal volume; there is no bucket to sync to.
         "OUTPUT_ROOT": "/scratch/checkpoints",
         # Ray's sockets and GCS storage must sit on LOCAL disk: the volume is a
