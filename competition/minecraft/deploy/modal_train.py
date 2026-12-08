@@ -45,7 +45,9 @@ def _campaign_image() -> modal.Image:
     return (
         modal.Image.from_dockerfile(dockerfile, context_dir=repo)
         .pip_install("modal==1.6.2")  # the runner imports this inside the container
-        .add_local_dir(str(repo), remote_path="/repo", copy=True)
+        # .git must not ride the image: a commit during the build changes refs
+        # under it and Modal aborts the build as a concurrent modification.
+        .add_local_dir(str(repo), remote_path="/repo", copy=True, ignore=[".git", ".venv", "**/__pycache__", "node_modules"])
         .entrypoint([])
     )
 
