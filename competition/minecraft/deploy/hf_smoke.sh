@@ -251,7 +251,8 @@ case "$mode" in
   train)
     overrides+=(--save_steps=15 --output_dir=$OUTPUT_ROOT/minecraft-train) ;;
 esac
-overrides+=(--project_name=munich-logic-lab/halo-minecraft)
+overrides+=(--project_name=halo-minecraft)
+export WANDB_ENTITY=${WANDB_ENTITY:-munich-logic-lab}
 
 # Ray workers inherit the ray head daemon's environment, so the trainer's paths go on
 # PATH and PYTHONPATH before the head starts, or an actor cannot import the env factory.
