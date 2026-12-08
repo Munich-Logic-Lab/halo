@@ -1,19 +1,14 @@
-"""The Minecraft GRPO campaign on Modal: one container, two H200 GPUs.
+"""The Minecraft GRPO campaign on Modal: the HF-proven environment, one container.
 
-The campaign image already holds both Python stacks and the game, and its
-ENTRYPOINT (`/opt/campaign/run_campaign.sh`) brings the whole run up. This file
-puts that image on two GPUs, mounts the two volumes, and runs it.
+The runner is the same hf_smoke.sh that went green three times on HF Jobs: the
+patched Halo vLLM image IS the server (no merged stacks, no ABI clash), the
+trainer env is built in-job by `uv sync --frozen`, and the game stack installs
+its JVM and Node in-job. This file only puts that environment on Modal.
 
-    modal run competition/minecraft/deploy/modal_train.py --mode smoke
+    modal run competition/minecraft/deploy/modal_train.py --mode test
 
-Volumes:
-    halo-mc-campaign-scratch  /scratch   checkpoints, logs, dataset, paper jars
-    halo-mc-hf-cache          /mnt/hf    the Hugging Face cache, shared with modal_vllm.py
-
-GPU Functions are preemptible on Modal. `run_campaign.sh` saves every 15 steps
-(train mode), and `retries` restarts a preempted call from the last start; the
-trainer resumes through `resume_from_checkpoint` only when the caller asks for
-it, so a retry repeats at most one save interval of work.
+Checkpoints stay on the Modal volume `halo-mc-campaign-scratch` (there is no HF
+bucket to sync to); W&B telemetry goes through the `wandb-secret`.
 """
 
 import os
@@ -22,42 +17,32 @@ from pathlib import Path
 
 import modal
 
-# Paths stay repo-relative: the container re-imports this module as
-# /root/modal_train.py, where no repo exists, so any Path() work at module
-# level would fail there. Only _campaign_image touches the filesystem.
-
+# Paths stay launch-directory-relative: the container re-imports this module as
+# /root/modal_train.py, where no repo exists, so no Path() work runs at module
+# level.
 app = modal.App("halo-mc-campaign")
 
 
-@app.function(serialized=True)
-def _campaign_image() -> modal.Image:
-    """The repo's campaign Dockerfile as a Modal image.
+def _image() -> modal.Image:
+    """The patched Halo vLLM image plus the repo, as the HF runner expects it.
 
-    Decorated plain function: the client calls it once, at import, and every
-    container receives its result as data. The file walks inside would fail
-    there, because Modal re-imports this script inside a container as
-    /root/modal_train.py, where the repo does not exist.
+    The merged campaign image (two torch stacks in one root) dies in vLLM's
+    engine-core child with a flash-attn ABI clash, so the server runs in its
+    own image here and the trainer env is built in-job, exactly as on HF.
     """
-    # The launch directory anchors the path: Modal imports the script from a
-    # local copy, so __file__ has no repo above it.
     repo = Path(os.getcwd())  # halo-private when launched by modal run
-    dockerfile = repo / "competition/minecraft/deploy/containers/campaign.Dockerfile"
     return (
-        modal.Image.from_dockerfile(dockerfile, context_dir=repo)
+        modal.Image.from_registry("public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0")
         .pip_install("modal==1.6.2")  # the runner imports this inside the container
-        # .git must not ride the image: a commit during the build changes refs
-        # under it and Modal aborts the build as a concurrent modification.
-        .add_local_dir(str(repo), remote_path="/repo", copy=True, ignore=[".git", ".venv", "**/__pycache__", "node_modules"])
+        .add_local_dir(str(repo), remote_path="/repo", copy=True,
+                       ignore=[".git", ".venv", "**/__pycache__", "node_modules"])
         .entrypoint([])
     )
 
 
-# Modal builds it once and caches it by content hash, so later runs skip the build.
-image = _campaign_image.local()
-
+image = _image()
 
 scratch = modal.Volume.from_name("halo-mc-campaign-scratch", create_if_missing=True, version=2)
-hf_cache = modal.Volume.from_name("halo-mc-hf-cache", create_if_missing=True, version=2)
 
 
 @app.function(
@@ -65,16 +50,16 @@ hf_cache = modal.Volume.from_name("halo-mc-hf-cache", create_if_missing=True, ve
     gpu="H200:2",
     cpu=32,
     memory=131072,
-    volumes={"/scratch": scratch, "/mnt/hf": hf_cache},
+    volumes={"/scratch": scratch},
     secrets=[modal.Secret.from_name("huggingface-secret"), modal.Secret.from_name("wandb-secret")],
     timeout=4 * 60 * 60,
     retries=modal.Retries(max_retries=2, initial_delay=5.0),
 )
 def campaign(mode: str) -> str:
-    """Run the campaign script. Returns the log tail plus the exit code.
+    """Run the HF runner. Returns the log tail plus the exit code.
 
     The env carries the settings the HF runs proved: a Ray head capped to the
-    actor pool (8), W&B entity, and the world count that follows the pool.
+    actor pool (8), the W&B entity, and the world count that follows the pool.
     """
     env = {
         **os.environ,
@@ -84,11 +69,8 @@ def campaign(mode: str) -> str:
         # The checkpoint stays on the Modal volume; there is no bucket to sync to.
         "OUTPUT_ROOT": "/scratch/checkpoints",
     }
-    # The HF runner carries every proven fix (Ray cap, PYTHONPATH scoping,
-    # shard wait, API upload); the campaign image's own runner predates them.
-    runner = "/repo/competition/minecraft/deploy/hf_smoke.sh"
     proc = subprocess.run(
-        ["bash", runner, mode],
+        ["bash", "/repo/competition/minecraft/deploy/hf_smoke.sh", mode],
         capture_output=True,
         text=True,
         timeout=3.5 * 60 * 60,
@@ -100,5 +82,5 @@ def campaign(mode: str) -> str:
 
 
 @app.local_entrypoint()
-def main(mode: str = "smoke"):
+def main(mode: str = "test"):
     print(campaign.remote(mode))
