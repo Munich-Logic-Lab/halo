@@ -117,16 +117,18 @@ PYTHON_ENV=$PYTHON_ENV_DIR/bin/python
 export PATH="$PYTHON_ENV_DIR/bin:$PATH"
 
 # ── the game stack ───────────────────────────────────────────────────────────
-# The trainer env is the interpreter the service and the stack scripts run on, so
-# the job needs no image rebuild when the game side changes.
-export PYTHONPATH="$ROOT:$ROOT/competition/minecraft${PYTHONPATH:+:$PYTHONPATH}"
-export PATH="$PYTHON_ENV_DIR/bin:$PATH"
+# The game stack runs with the repo on PYTHONPATH, but the vLLM server that starts
+# LATER in this same shell must not: the image's patched site-packages are its only
+# halo, and a repo copy ahead of them would load two ncclUniqueId classes into one
+# process and fail the weight-sync init. The stack's PYTHONPATH is scoped below.
+game_pythonpath="$ROOT:$ROOT/competition/minecraft${PYTHONPATH:+:$PYTHONPATH}"
 WORLD_COUNT=${WORLD_COUNT:-$([ "$gpu_layout" = one ] && echo 4 || echo 8)}
 RCON_PASSWORD=${RCON_PASSWORD:-campaign-rcon}
 stack_pid=
 if [ "$backend" = mineflayer ]; then
   log "Paper x$WORLD_COUNT + Mineflayer sidecar (log: $SCRATCH/logs/paper.log)"
-  bash "$MC/mineflayer/start_stack.sh" "$WORLD_COUNT" "$RCON_PASSWORD" >> "$SCRATCH/logs/paper.log" 2>&1 &
+  PYTHONPATH="$game_pythonpath" bash "$MC/mineflayer/start_stack.sh" "$WORLD_COUNT" "$RCON_PASSWORD" \
+    >> "$SCRATCH/logs/paper.log" 2>&1 &
   stack_pid=$!
   trap 'kill "${game_pid:-}" "${stack_pid:-}" 2>/dev/null || true' EXIT
   deadline=$((SECONDS + 900))
@@ -141,7 +143,7 @@ if [ "$backend" = mineflayer ]; then
 fi
 
 log "game service ($backend) on port $GAME_PORT"
-python3 -m mcgame.server --backend "$backend" --port "$GAME_PORT" \
+PYTHONPATH="$game_pythonpath" python3 -m mcgame.server --backend "$backend" --port "$GAME_PORT" \
   >> "$SCRATCH/logs/game.log" 2>&1 &
 game_pid=$!
 trap 'kill "${game_pid:-}" "${stack_pid:-}" 2>/dev/null || true' EXIT
