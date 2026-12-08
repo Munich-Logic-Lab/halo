@@ -70,7 +70,7 @@ hf_cache = modal.Volume.from_name("halo-mc-hf-cache", create_if_missing=True, ve
     cpu=32,
     memory=131072,
     volumes={"/scratch": scratch, "/mnt/hf": hf_cache},
-    secrets=[modal.Secret.from_name("huggingface-secret")],
+    secrets=[modal.Secret.from_name("huggingface-secret"), modal.Secret.from_name("wandb-secret")],
     mounts=[modal.Mount.from_local_dir(_hf_runner_dir.local(), remote_path="/repo")],
     timeout=4 * 60 * 60,
     retries=modal.Retries(max_retries=2, initial_delay=5.0),
@@ -86,6 +86,8 @@ def campaign(mode: str) -> str:
         "RAY_NUM_CPUS": os.environ.get("RAY_NUM_CPUS", "8"),
         "WANDB_ENTITY": "munich-logic-lab",
         "WORLD_COUNT": os.environ.get("RAY_NUM_CPUS", "8"),
+        # The checkpoint stays on the Modal volume; there is no bucket to sync to.
+        "OUTPUT_ROOT": "/scratch/checkpoints",
     }
     # The HF runner carries every proven fix (Ray cap, PYTHONPATH scoping,
     # shard wait, API upload); the campaign image's own runner predates them.
