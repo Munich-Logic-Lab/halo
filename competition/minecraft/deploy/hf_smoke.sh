@@ -264,8 +264,13 @@ log "vLLM healthy"
 # ── trainer (GPU 0, eager attention per the Hopper reference) ────────────────
 # Hopper has no FA4 and the job's venv has no FA2, so eager (run_node.sh's Hopper choice).
 # Environmental rows carry no config max_length; max_train_row_tokens is the bound that
-# keeps an eager backward inside one 140 GB card.
-overrides=(--attn_implementation=eager --max_train_row_tokens=8192 --gradient_checkpointing=true)
+# keeps an eager backward inside one 140 GB card. 16384 admits the long iron_age
+# trajectories that 8192 dropped whole: an over-cap row leaves the batch entirely
+# (_admit_row), and 40% of step-1 rows were over 8192. Activations at b1 s16384 run
+# about 9 GB (the framework's own table: 4.5 GB at s8192, 18.1 GB at s32768), and the
+# eager score matrix is transient under gradient checkpointing, one row at a time.
+MAX_TRAIN_ROW_TOKENS=${MAX_TRAIN_ROW_TOKENS:-16384}
+overrides=(--attn_implementation=eager --max_train_row_tokens=$MAX_TRAIN_ROW_TOKENS --gradient_checkpointing=true)
 # W&B holds the live curves; its key arrives as a secret, never on the command line.
 # Halo sets WANDB_PROJECT from project_name, so the project is named here, not by an env var.
 case "$mode" in
