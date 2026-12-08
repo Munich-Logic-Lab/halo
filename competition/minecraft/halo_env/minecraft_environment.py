@@ -96,6 +96,9 @@ class MinecraftEnvironment(AsyncNativeToolUseEnvironment):
             metrics.update(
                 {
                     "outcome/root_reached": float(score["root_reached"]),
+                    # The framework's solve flag: the trainer slices it into task/<name>/solve_rate
+                    # and the eval rounds read their verdicts from it.
+                    "outcome/solve_rate": float(score["root_reached"]),
                     "outcome/milestones_reached": float(len(score["milestones_reached"])),
                     "episode/false_claims": float(score["false_claims"]),
                     "episode/invalid_actions": float(score["invalid_actions"]),

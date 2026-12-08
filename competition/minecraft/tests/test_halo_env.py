@@ -79,6 +79,7 @@ class MinecraftEnvironmentTests(unittest.TestCase):
         self.assertAlmostEqual(step.trajectory.total_reward, 1.0 - 0.1)
         metrics = environment.rollout_metrics(step.trajectory)
         self.assertEqual(metrics["outcome/root_reached"], 1.0)
+        self.assertEqual(metrics["outcome/solve_rate"], 1.0)
         self.assertEqual(metrics["episode/false_claims"], 1.0)
         environment.cleanup([episode])
 
