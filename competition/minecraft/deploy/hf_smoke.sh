@@ -122,7 +122,9 @@ export PATH="$PYTHON_ENV_DIR/bin:$PATH"
 # halo, and a repo copy ahead of them would load two ncclUniqueId classes into one
 # process and fail the weight-sync init. The stack's PYTHONPATH is scoped below.
 game_pythonpath="$ROOT:$ROOT/competition/minecraft${PYTHONPATH:+:$PYTHONPATH}"
-WORLD_COUNT=${WORLD_COUNT:-$([ "$gpu_layout" = one ] && echo 4 || echo 8)}
+# One actor holds one bot in one world, and the sidecar refuses a reset when every
+# world is full, so the world count follows the actor pool.
+WORLD_COUNT=${WORLD_COUNT:-$RAY_NUM_CPUS}
 RCON_PASSWORD=${RCON_PASSWORD:-campaign-rcon}
 stack_pid=
 if [ "$backend" = mineflayer ]; then
