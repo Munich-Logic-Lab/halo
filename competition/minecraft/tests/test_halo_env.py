@@ -9,6 +9,7 @@ import importlib.util
 import json
 import threading
 import unittest
+from pathlib import Path
 
 from halo_env.build_dataset import TEST_SEED_OFFSET, build_rows
 from mcgame.backend import build_backend
@@ -99,6 +100,90 @@ class MinecraftEnvironmentTests(unittest.TestCase):
         self.assertFalse(bad.done)
         self.assertIn("mined 1 oak_log", good.observation[-1]["content"])
         environment.cleanup([episode])
+
+
+@unittest.skipUnless(HALO_AVAILABLE, "needs the Halo image (torch and halo importable)")
+class StepSummaryMetricsTests(unittest.TestCase):
+    """The callback must inject the train-summary keys into every training log dict."""
+
+    def _callback(self, samples_per_step=24):
+        from halo_env.step_summary_metrics import PerStepTrainSummary  # noqa: PLC0415 - needs the Halo image
+
+        return PerStepTrainSummary(samples_per_step=samples_per_step)
+
+    def test_injects_summary_keys_into_training_dicts(self):
+        import time
+
+        callback = self._callback()
+        callback.on_train_begin(args=None, state=None, control=None)
+        callback.on_step_end(args=None, state=None, control=None)
+        time.sleep(0.01)
+        callback.on_step_end(args=None, state=None, control=None)
+        logs = {"loss": 2.0}
+        callback.on_log(args=None, state=None, control=None, logs=logs)
+        self.assertIn("train_runtime", logs)
+        self.assertGreater(logs["train_steps_per_second"], 0.0)
+        self.assertEqual(logs["train_samples_per_second"], logs["train_steps_per_second"] * 24)
+        self.assertEqual(logs["train_loss"], 2.0)
+
+    def test_train_loss_is_the_running_mean(self):
+        callback = self._callback()
+        callback.on_train_begin(args=None, state=None, control=None)
+        callback.on_step_end(args=None, state=None, control=None)
+        first = {"loss": 3.0}
+        callback.on_log(args=None, state=None, control=None, logs=first)
+        callback.on_step_end(args=None, state=None, control=None)
+        second = {"loss": 1.0}
+        callback.on_log(args=None, state=None, control=None, logs=second)
+        self.assertEqual(second["train_loss"], 2.0)
+
+    def test_eval_and_save_dicts_pass_through(self):
+        callback = self._callback()
+        callback.on_train_begin(args=None, state=None, control=None)
+        eval_logs = {"eval_loss": 1.0}
+        callback.on_log(args=None, state=None, control=None, logs=eval_logs)
+        self.assertNotIn("train_loss", eval_logs)
+        self.assertNotIn("train_runtime", eval_logs)
+
+    def test_train_py_appends_the_callback_to_the_roster(self):
+        """train.py must wrap the environmental script's callback build with ours last."""
+        import importlib.util
+        import types
+
+        environmental = types.ModuleType("scripts.training.grpo.environmental")
+
+        def original(args, training_config, model, context, **kwargs):
+            return ["base"]
+
+        environmental.configure_balancing_and_build_callbacks = original
+        spec = importlib.util.spec_from_file_location(
+            "halo_env_train_probe", Path(__file__).resolve().parent.parent / "halo_env" / "train.py"
+        )
+        probe = importlib.util.module_from_spec(spec)
+        # The file imports halo pieces; on the host, stub them out to test the wiring alone.
+        import sys
+
+        stubs = {}
+        for name in ("halo_env.registration", "halo.entrypoints.script", "scripts.training.grpo.environmental"):
+            stubs[name] = sys.modules.get(name)
+            sys.modules[name] = types.ModuleType(name)
+        sys.modules["scripts.training.grpo.environmental"] = environmental
+        try:
+            spec.loader.exec_module(probe)
+            built = environmental.configure_balancing_and_build_callbacks(
+                None, types.SimpleNamespace(per_device_train_batch_size=1, gradient_accumulation_steps=24), None, None
+            )
+        finally:
+            for name, module in stubs.items():
+                if module is None:
+                    sys.modules.pop(name, None)
+                else:
+                    sys.modules[name] = module
+        self.assertEqual(built[0], "base")
+        from halo_env.step_summary_metrics import PerStepTrainSummary  # noqa: PLC0415 - needs the Halo image
+
+        self.assertIsInstance(built[-1], PerStepTrainSummary)
+        self.assertEqual(built[-1].samples_per_step, 24)
 
 
 if __name__ == "__main__":
