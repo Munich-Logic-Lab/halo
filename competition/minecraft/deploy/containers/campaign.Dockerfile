@@ -59,7 +59,8 @@ COPY --from=server-env /usr/local /opt/server-env
 # packages sit on the path the runner already exports.
 RUN ln -sfn /usr/bin/python3 /opt/server-env/bin/python \
     && ln -sfn /usr/bin/python3 /opt/server-env/bin/python3 \
-    && ln -sfn /opt/server-env/lib/python3.12/dist-packages /opt/server-env/dist-packages
+    && ln -sfn /opt/server-env/lib/python3.12/dist-packages /opt/server-env/dist-packages \
+    && /opt/server-env/bin/python -c "import vllm; print(\\"server env ok\\", vllm.__version__)"
 COPY --from=server-env /opt/gpt_oss_text_tool_parser.py /opt/
 COPY --from=server-env /opt/gpt_oss_reasoning_parser.py /opt/
 COPY --from=server-env /opt/vllm_patches /opt/vllm_patches
