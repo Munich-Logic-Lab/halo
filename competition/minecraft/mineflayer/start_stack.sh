@@ -69,7 +69,9 @@ done
 # SETUP_COMMANDS expect a started world).
 for i in $(seq 1 "$count"); do
   port=$((25565 + i - 1))
-  deadline=$((SECONDS + 240))
+  # Sixty-four JVMs share the CPU at startup, so a world can take minutes to
+  # open its port: the deadline scales with the fleet, 240 s at 16, ~1000 s at 64.
+  deadline=$((SECONDS + 240 + count * 12))
   until (echo >/dev/tcp/127.0.0.1/"$port") 2>/dev/null; do
     [ "$SECONDS" -lt "$deadline" ] || { echo "world $i never opened port $port" >&2; exit 1; }
     sleep 5
