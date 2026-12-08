@@ -38,14 +38,22 @@ def _campaign_image() -> modal.Image:
     there, because Modal re-imports this script inside a container as
     /root/modal_train.py, where the repo does not exist.
     """
-    # --repo anchors the path: Modal imports the script from a local copy, so __file__ has no repo above it.
+    # The launch directory anchors the path: Modal imports the script from a
+    # local copy, so __file__ has no repo above it.
     repo = Path(os.getcwd())  # halo-private when launched by modal run
     dockerfile = repo / "competition/minecraft/deploy/containers/campaign.Dockerfile"
     return (
         modal.Image.from_dockerfile(dockerfile, context_dir=repo)
         .pip_install("modal==1.6.2")  # the runner imports this inside the container
+        .pip_install("hf" if False else "huggingface_hub")  # the checkpoint upload path
         .entrypoint([])
     )
+
+
+@app.function(serialized=True)
+def _hf_runner_dir() -> str:
+    """The repo directory, mounted at /repo as the HF runner expects."""
+    return str(Path(os.getcwd()))
 
 
 # Modal builds it once and caches it by content hash, so later runs skip the build.
@@ -63,6 +71,7 @@ hf_cache = modal.Volume.from_name("halo-mc-hf-cache", create_if_missing=True, ve
     memory=131072,
     volumes={"/scratch": scratch, "/mnt/hf": hf_cache},
     secrets=[modal.Secret.from_name("huggingface-secret")],
+    mounts=[modal.Mount.from_local_dir(_hf_runner_dir.local(), remote_path="/repo")],
     timeout=4 * 60 * 60,
     retries=modal.Retries(max_retries=2, initial_delay=5.0),
 )
@@ -78,8 +87,11 @@ def campaign(mode: str) -> str:
         "WANDB_ENTITY": "munich-logic-lab",
         "WORLD_COUNT": os.environ.get("RAY_NUM_CPUS", "8"),
     }
+    # The HF runner carries every proven fix (Ray cap, PYTHONPATH scoping,
+    # shard wait, API upload); the campaign image's own runner predates them.
+    runner = "/repo/competition/minecraft/deploy/hf_smoke.sh"
     proc = subprocess.run(
-        ["bash", "/opt/campaign/run_campaign.sh", mode],
+        ["bash", runner, mode],
         capture_output=True,
         text=True,
         timeout=3.5 * 60 * 60,
