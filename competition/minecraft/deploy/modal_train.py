@@ -73,6 +73,10 @@ def campaign(mode: str) -> str:
         "WORLD_COUNT": os.environ.get("WORLD_COUNT", "8"),
         # The checkpoint stays on the Modal volume; there is no bucket to sync to.
         "OUTPUT_ROOT": "/scratch/checkpoints",
+        # Ray's sockets and GCS storage must sit on LOCAL disk: the volume is a
+        # network filesystem, and AF_UNIX + GCS registration over it time out.
+        "TMPDIR": "/tmp",
+        "RAY_TMPDIR": "/tmp",
     }
     proc = subprocess.run(
         ["bash", "/repo/competition/minecraft/deploy/hf_smoke.sh", mode],
