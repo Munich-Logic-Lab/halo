@@ -109,9 +109,12 @@ def campaign(mode: str, knobs: dict[str, str] | None = None) -> str:
 @app.local_entrypoint()
 def main(mode: str = "test"):
     # The local shell carries the knobs; the container never sees them, so they
-    # ride as arguments.
+    # ride as arguments. An unset knob passes nothing, so the function defaults
+    # apply: an empty string would override them and fall through to the
+    # runner's own 16.
     knobs = {
-        name: os.environ.get(name, "")
+        name: value
         for name in ("GAME_BACKEND", "WORLD_COUNT", "RAY_NUM_CPUS", "TRAIN_MAX_STEPS", "TEST_MAX_STEPS", "RESUME_FROM")
+        if (value := os.environ.get(name))
     }
     print(campaign.remote(mode, knobs))
