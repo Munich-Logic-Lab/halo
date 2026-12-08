@@ -36,8 +36,11 @@ fi
 ROOT=/repo
 MC=$ROOT/competition/minecraft
 SCRATCH=/scratch
-# Checkpoints outlive the job only on a mounted bucket: -v hf://buckets/<user>/halo-runs:/outputs
+# Checkpoints go to local disk first and reach the bucket through the Hub API after
+# training: the FUSE-mounted bucket stops committing when the container exits, so a
+# streamed 42 GB save lands half-written. OUTPUT_ROOT stays the save target.
 OUTPUT_ROOT=${OUTPUT_ROOT:-$SCRATCH/checkpoints}
+BUCKET_DEST=${BUCKET_DEST:-}  # chrissi/halo-runs; empty = no upload
 # The trainer refuses a non-empty output_dir, and a bucket keeps earlier attempts,
 # so each run writes to its own directory named after the job.
 RUN_SUFFIX="-${JOB_ID:-run-$(date -u +%H%M%S)}"
@@ -300,18 +303,25 @@ if [ "$exit_code" != 0 ]; then
     [ -f "$gf" ] && { echo "── $gf (last 40) ──"; tail -40 "$gf" >&2; }
   done
 fi
-# A mounted bucket commits in the background: the job's last writes must be flushed
-# before the container exits, or the save lands half-written.
-log "flushing $OUTPUT_ROOT to the bucket"
-command -v sync >/dev/null && sync "$OUTPUT_ROOT" 2>/dev/null || true
 ckpt=$(find "$OUTPUT_ROOT" -path "*minecraft-$mode*checkpoint-*/config.json" 2>/dev/null | head -1)
 log "merged save: ${ckpt:-MISSING}"
-if [ -n "$ckpt" ]; then
-  shards=$(find "$(dirname "$ckpt")" -name "model-streaming-*.safetensors" 2>/dev/null | wc -l)
-  log "merged shards: $shards"
-  [ "$shards" -ge 5 ] || { log "the save is incomplete: fewer than 5 shards"; exit_code=1; }
-else
+if [ -z "$ckpt" ]; then
   exit_code=1
+else
+  shards=$(ls "$(dirname "$ckpt")"/model-streaming-*.safetensors 2>/dev/null | wc -l)
+  log "merged shards: $shards"
+  if [ "$shards" -lt 5 ]; then
+    log "the save is incomplete: fewer than 5 shards"
+    exit_code=1
+  elif [ -n "$BUCKET_DEST" ]; then
+    # The API upload blocks until the bucket holds every byte, unlike the FUSE mount.
+    dest_dir=$(dirname "${ckpt#$OUTPUT_ROOT/}")
+    log "uploading checkpoint to hf://buckets/$BUCKET_DEST/$dest_dir"
+    hf buckets sync "$(dirname "$ckpt")" "hf://buckets/$BUCKET_DEST/$dest_dir" \
+      >> "$SCRATCH/logs/upload.log" 2>&1 \
+      || { log "bucket upload failed"; tail -20 "$SCRATCH/logs/upload.log" >&2; exit_code=1; }
+    log "checkpoint uploaded"
+  fi
 fi
 log "done; job exits, billing stops"
 exit "$exit_code"
