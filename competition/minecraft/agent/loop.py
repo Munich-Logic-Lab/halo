@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from mcgame.client import GameClient, GameServiceError
+from mcgame.history import replies_to_shorten, shortened_reply
 
 from agent.llm_client import LLMClientBase, ToolCall
 from agent.logger import EpisodeLogger, save_sft_episode
@@ -78,16 +79,9 @@ def compact_messages(messages: list[dict], history_turns: int, keep_last_observa
             cutoff = assistant_indices[-history_turns]
             window = [*messages[:2], *messages[cutoff:]]
 
-    if keep_last_observations <= 0:
-        return window
-    tool_indices = [idx for idx, msg in enumerate(window) if msg.get("role") == "tool"]
-    shorten = set(tool_indices[:-keep_last_observations])
-    if not shorten:
-        return window
+    shorten = replies_to_shorten([msg.get("role", "") for msg in window], keep_last_observations)
     return [
-        {**msg, "content": (msg["content"].splitlines()[0] if msg["content"] else "") + " [older state omitted]"}
-        if idx in shorten
-        else msg
+        {**msg, "content": shortened_reply(msg["content"])} if idx in shorten else msg
         for idx, msg in enumerate(window)
     ]
 

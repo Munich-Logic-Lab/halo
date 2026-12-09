@@ -37,6 +37,11 @@ environment_type: minecraft
 max_turns: 160               # iron_age's turn cap, the longest training task; episodes end on game time first
 environment_kwargs:
   service_url: "http://localhost:8765"
+  # Older game replies shrink to their `last action:` line; the 3 latest stay whole. Halo trains each turn as its
+  # own row over the history before it, and with the full history 57% of iron_age turns and 40% of smelting turns
+  # ran past max_train_row_tokens 10240 and left the batch: the late turns, where smelting and iron happen. With 3,
+  # none did (3,296 logged turns, harmony template). Eval the result with the agent loop's --keep-last-observations 3.
+  keep_last_observations: 3
   false_claim_penalty: 0.1   # per `done` the game did not confirm
   reasoning_effort: low      # short turns: a game action needs little reasoning
   max_length_cutoff_recoveries: 2

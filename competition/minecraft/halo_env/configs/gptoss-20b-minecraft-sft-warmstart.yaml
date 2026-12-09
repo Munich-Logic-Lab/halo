@@ -1,0 +1,57 @@
+# SFT warm start for the Minecraft GRPO run: gpt-oss-20b LoRA on its own good turns (rejection sampling).
+#
+# Each row is one turn as GRPO trains it: the history the `minecraft` environment shows before the turn, then the
+# turn's reasoning and tool call as the last assistant message, the only one trained. Build the rows with
+#   PYTHONPATH=competition/minecraft python3 competition/minecraft/halo_env/build_sft_dataset.py \
+#     --logs <train-seed logs> --out <dataset dir> --keep-last-observations 3
+# where 3 is environment_kwargs.keep_last_observations in the GRPO config: the two views must match.
+#
+# Launch on Blackwell (FA4 carries gpt-oss's live sinks; Hopper falls back to eager attention, whose full score
+# matrix bounds the row length): competition/minecraft/deploy/modal_sft.py, or in the halo:blackwell image
+#   torchrun --nproc_per_node=<gpus> scripts/training/sft.py <this config> --dataset=<dataset dir>
+# The save is a merged HF checkpoint: point the GRPO config's model_name_or_path at it.
+
+# --- Model ---
+model_name_or_path: unsloth/gpt-oss-20b-BF16  # the GRPO run's base
+attn_implementation: flash_attention_4
+reset_sinks: false            # live sinks, as the rollout engine serves them; a neutralized sink would shift GRPO's log-probs
+moe_balancing: none           # as in the GRPO config
+chat_template: jinja-templates/gpt-oss/gpt-oss-harmony.jinja
+force_chat_template: true
+
+# --- LoRA ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules: [q_proj, k_proj, v_proj, o_proj, gate_up_proj, down_proj]
+merge_expert_lora_on_save: true  # a servable checkpoint the GRPO run loads as its base
+
+# --- Dataset ---
+dataset:
+- <dataset dir written by build_sft_dataset.py>
+conversation_field: prompt
+tools_field: tools
+reasoning_effort_field: reasoning_effort
+train_on_completions_only: true
+train_on_last_assistant_only: true      # the row's own turn; the history turns train in their own rows
+assistant_message_template: <|start|>assistant  # trains the turn's analysis and its call through <|call|>
+max_length: 10240             # the GRPO run's max_train_row_tokens; longer rows are dropped, as GRPO leaves them out
+
+# --- Training ---
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 16
+gradient_checkpointing: true
+num_train_epochs: 1.0
+learning_rate: 5.0e-05        # below the 1e-4 LoRA default: the rows are the model's own turns, a small step from it
+lr_scheduler_type: cosine
+warmup_steps: 20
+
+# --- Output ---
+output_dir: checkpoints/sft-oss-20b-minecraft-warmstart
+save_steps: 200
+save_total_limit: 2
+eval_strategy: steps
+eval_steps: 100
+logging_steps: 5
+report_to: ["none"]

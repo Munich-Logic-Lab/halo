@@ -1,0 +1,99 @@
+"""The SFT warm start on Modal: Halo's SFT script in the halo:blackwell image, on B200s with FA4.
+
+    ~/.local/bin/modal run competition/minecraft/deploy/modal_sft.py --dataset <local dataset dir> --gpus 2
+    ~/.local/bin/modal run competition/minecraft/deploy/modal_sft.py --check-only --dataset <local dataset dir>
+
+The dataset directory, written by halo_env/build_sft_dataset.py, is uploaded to the volume `halo-mc-sft` under
+datasets/<its name>; the checkpoints land under checkpoints/<run>. `--check-only` runs on CPU only: the environment tests
+that need Halo, and Halo's completion masking on the dataset's last row, which must train that row's reasoning and
+tool call and nothing of its history. `--max-steps` bounds a smoke run.
+"""
+
+import logging
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import modal
+
+logger = logging.getLogger(__name__)
+
+IMAGE = "public.ecr.aws/whitecircle/halo:blackwell-1.3.0"
+REPO = "/workspace"
+VOLUME_DIR = "/vol"
+CONFIG = "competition/minecraft/halo_env/configs/gptoss-20b-minecraft-sft-warmstart.yaml"
+
+# The container re-imports this file as /root/modal_sft.py, where no repository sits above it.
+_repo = Path(__file__).resolve().parents[3] if modal.is_local() else Path("/")
+_game = "competition/minecraft"
+ENV = {
+    "PYTHONPATH": f"{REPO}:{REPO}/{_game}",
+    "HF_HOME": f"{VOLUME_DIR}/hf",
+    "TMPDIR": "/tmp",
+    "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
+}
+image = (
+    modal.Image.from_registry(IMAGE)
+    .add_local_dir(_repo / "halo", f"{REPO}/halo", ignore=["**/__pycache__"])
+    .add_local_dir(_repo / "scripts", f"{REPO}/scripts", ignore=["**/__pycache__"])
+    .add_local_dir(_repo / "jinja-templates", f"{REPO}/jinja-templates")
+    .add_local_dir(
+        _repo / _game, f"{REPO}/{_game}", ignore=["**/__pycache__", "mineflayer", "runs", "**/node_modules"]
+    )
+)
+app = modal.App("halo-mc-sft", image=image)
+volume = modal.Volume.from_name("halo-mc-sft", create_if_missing=True)
+
+
+def _run(command: list[str]) -> None:
+    logger.warning("$ %s", " ".join(command))
+    subprocess.run(command, cwd=REPO, env={**os.environ, **ENV}, check=True)
+
+
+@app.function(cpu=4.0, memory=16384, timeout=1800, volumes={VOLUME_DIR: volume})
+def check(dataset: str) -> None:
+    """The Halo-side tests and the masking check, on CPU."""
+    tests = ["-k", "MinecraftEnvironmentTests", "-k", "DatasetTests"]  # the environment and both dataset builders
+    _run(
+        [sys.executable, "-m", "unittest", "discover", "-s", f"{_game}/tests", "-p", "test_halo_env.py", *tests, "-v"]
+    )
+    _run([sys.executable, f"{_game}/deploy/sft_row_check.py", f"{VOLUME_DIR}/datasets/{dataset}/train.jsonl"])
+    volume.commit()
+
+
+def _train(dataset: str, run: str, gpus: int, max_steps: int) -> None:
+    overrides = [
+        f"--dataset={VOLUME_DIR}/datasets/{dataset}",
+        f"--output_dir={VOLUME_DIR}/checkpoints/{run}",
+        *([f"--max_steps={max_steps}", f"--save_steps={max_steps}", f"--eval_steps={max_steps}"] if max_steps else []),
+    ]
+    try:
+        _run(["torchrun", f"--nproc_per_node={gpus}", "scripts/training/sft.py", CONFIG, *overrides])
+    finally:
+        volume.commit()
+
+
+@app.function(gpu="B200:1", cpu=16.0, memory=131072, timeout=12 * 3600, volumes={VOLUME_DIR: volume})
+def train_1(dataset: str, run: str, max_steps: int) -> None:
+    _train(dataset, run, 1, max_steps)
+
+
+@app.function(gpu="B200:2", cpu=32.0, memory=262144, timeout=12 * 3600, volumes={VOLUME_DIR: volume})
+def train_2(dataset: str, run: str, max_steps: int) -> None:
+    _train(dataset, run, 2, max_steps)
+
+
+@app.local_entrypoint()
+def main(
+    dataset: str, run: str = "sft-warmstart", gpus: int = 2, max_steps: int = 0, check_only: bool = False
+) -> None:
+    local = Path(dataset)
+    name = local.name
+    with volume.batch_upload(force=True) as batch:
+        for split in ("train.jsonl", "test.jsonl"):
+            batch.put_file(local / split, f"datasets/{name}/{split}")
+    if check_only:
+        check.remote(name)
+        return
+    {1: train_1, 2: train_2}[gpus].remote(name, run, max_steps)

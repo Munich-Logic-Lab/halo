@@ -6,15 +6,18 @@ claims priced as shaping.
 """
 
 import asyncio
+from collections.abc import Sequence
+from dataclasses import replace
 from typing import Any
 
 from mcgame.actions import TOOL_SCHEMAS
 from mcgame.client import GameClient, GameServiceError
+from mcgame.history import replies_to_shorten, shortened_reply
 
 from halo.config_validation import require_finite
 from halo.environments.episodes.episode_keys import COMPLETED_KEY, EPISODE_INVALID_KEY, EPISODE_INVALID_REASON_KEY
 from halo.environments.episodes.episode_scoring import EpisodeGrade
-from halo.environments.episodes.messages import StepOutcome, Trajectory
+from halo.environments.episodes.messages import Message, StepOutcome, Trajectory
 from halo.environments.protocols.native_tool_use import AsyncNativeToolUseEnvironment
 from halo.environments.tools.accounting import initial_tool_counters
 from halo.environments.tools.definitions import NativeTool, NativeToolRegistry, ToolArgumentError, ToolParameter
@@ -34,12 +37,27 @@ class MinecraftEnvironment(AsyncNativeToolUseEnvironment):
     DEFAULT_MAX_TURNS = 400
     SHAPING_COMPONENTS = ("false_claims",)
 
-    def __init__(self, service_url: str, false_claim_penalty: float = 0.1, request_timeout: float = 600.0, **kwargs):
+    def __init__(
+        self,
+        service_url: str,
+        false_claim_penalty: float = 0.1,
+        request_timeout: float = 600.0,
+        keep_last_observations: int = 0,
+        **kwargs,
+    ):
         """`service_url` is the game service's base URL. `false_claim_penalty` is charged per `done` the game did not
-        confirm."""
+        confirm. `keep_last_observations` > 0 keeps that many latest game replies whole and cuts older ones to their
+        first line, as the agent loop's flag of the same name does; 0 keeps the full history."""
         require_finite(type(self).__name__, ge=0, false_claim_penalty=false_claim_penalty)
+        if isinstance(keep_last_observations, bool) or not isinstance(keep_last_observations, int):
+            raise ValueError(f"keep_last_observations must be an int, got {keep_last_observations!r}")
+        if keep_last_observations < 0:
+            raise ValueError(f"keep_last_observations must be 0 (full history) or more, got {keep_last_observations}")
         self.client = GameClient(service_url, timeout=request_timeout)
         self.false_claim_penalty = false_claim_penalty
+        self.keep_last_observations = keep_last_observations
+        # A cut reply makes each turn's prompt no prefix of the next one's, so Halo trains per-turn rows.
+        self.rewrites_history_in_view = keep_last_observations > 0
         kwargs.setdefault("max_tool_calls_per_turn", 1)  # the contract runs one call per turn
         super().__init__(tool_registry=self._build_registry(), **kwargs)
 
@@ -48,6 +66,14 @@ class MinecraftEnvironment(AsyncNativeToolUseEnvironment):
         health = self.client.health()
         if not health.get("ok"):
             raise RuntimeError(f"game service at {self.client.base_url} is not healthy: {health}")
+
+    def observation_view(self, messages: Sequence[Message]) -> list[Message]:
+        view = super().observation_view(messages)
+        shorten = replies_to_shorten([message.role for message in view], self.keep_last_observations)
+        return [
+            replace(message, content=shortened_reply(message.content)) if index in shorten else message
+            for index, message in enumerate(view)
+        ]
 
     async def _reset_single_async(
         self, prompt: str | list[dict[str, str]], context: dict[str, Any] | None = None

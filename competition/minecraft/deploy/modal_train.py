@@ -8,7 +8,8 @@ installs its JVM and Node in-job. This file only puts that environment on Modal.
     modal run --detach competition/minecraft/deploy/modal_train.py --mode train
 
 The local entrypoint reads the caller's environment (GAME_BACKEND, WORLD_COUNT,
-RAY_NUM_CPUS, TRAIN_MAX_STEPS, TEST_MAX_STEPS, RESUME_FROM) and passes the values
+RAY_NUM_CPUS, TRAIN_MAX_STEPS, TEST_MAX_STEPS, RESUME_FROM, BASE_MODEL, TRAIN_WEIGHTS,
+TRAIN_ROWS) and passes the values
 as function arguments: a Modal function's container never inherits the local shell.
 
 Checkpoints stay on the Modal volume `halo-mc-campaign-scratch`; W&B telemetry goes
@@ -79,6 +80,9 @@ def campaign(mode: str, knobs: dict[str, str] | None = None) -> str:
         "WORLD_COUNT": knobs.get("WORLD_COUNT", "64"),
         "GAME_BACKEND": knobs.get("GAME_BACKEND", ""),
         "RESUME_FROM": knobs.get("RESUME_FROM", ""),
+        "BASE_MODEL": knobs.get("BASE_MODEL", ""),
+        "TRAIN_WEIGHTS": knobs.get("TRAIN_WEIGHTS", ""),
+        "TRAIN_ROWS": knobs.get("TRAIN_ROWS", ""),
         # The checkpoint stays on the Modal volume; there is no bucket to sync to.
         "OUTPUT_ROOT": "/scratch/checkpoints",
         # Ray's sockets and GCS storage must sit on LOCAL disk: the volume is a
@@ -114,7 +118,8 @@ def main(mode: str = "test"):
     # runner's own 16.
     knobs = {
         name: value
-        for name in ("GAME_BACKEND", "WORLD_COUNT", "RAY_NUM_CPUS", "TRAIN_MAX_STEPS", "TEST_MAX_STEPS", "RESUME_FROM")
+        for name in ("GAME_BACKEND", "WORLD_COUNT", "RAY_NUM_CPUS", "TRAIN_MAX_STEPS", "TEST_MAX_STEPS", "RESUME_FROM",
+                     "BASE_MODEL", "TRAIN_WEIGHTS", "TRAIN_ROWS")
         if (value := os.environ.get(name))
     }
     print(campaign.remote(mode, knobs))

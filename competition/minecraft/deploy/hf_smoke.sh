@@ -179,8 +179,18 @@ if [ "$mode" = stack-only ]; then
 fi
 
 # ── dataset ──────────────────────────────────────────────────────────────────
-PYTHONPATH="$game_pythonpath" python3 "$MC/halo_env/build_dataset.py" \
-  --out "$SCRATCH/minecraft-tasks" --tasks wood_age stone_age smelting iron_age
+# TRAIN_WEIGHTS ("smelting=0.35 iron_age=0.4 ...") sets the task mix over TRAIN_ROWS rows; unset, every task gets
+# the same 200 seeds.
+if [ -n "${TRAIN_WEIGHTS:-}" ]; then
+  # shellcheck disable=SC2086 # one task=share pair per word
+  dataset_args=(--train-rows "${TRAIN_ROWS:-2000}" --weights $TRAIN_WEIGHTS)
+else
+  dataset_args=(--tasks wood_age stone_age smelting iron_age)
+fi
+PYTHONPATH="$game_pythonpath" python3 "$MC/halo_env/build_dataset.py" --out "$SCRATCH/minecraft-tasks" "${dataset_args[@]}"
+
+# BASE_MODEL: the checkpoint both the trainer and the rollout server load, e.g. the SFT warm start's merged save.
+BASE_MODEL=${BASE_MODEL:-unsloth/gpt-oss-20b-BF16}
 
 # report_to is a list-typed field, so it rides the YAML, not the CLI.
 report_to="wandb"
@@ -191,10 +201,11 @@ fi
 
 # ── run config ───────────────────────────────────────────────────────────────
 run_config=$SCRATCH/minecraft-$mode.yaml
-python3 - "$MC/halo_env/configs/gptoss-20b-minecraft-lora.yaml" "$run_config" "$SCRATCH/minecraft-tasks" "$GAME_PORT" "$RAY_NUM_CPUS" "$report_to" <<'PY'
+python3 - "$MC/halo_env/configs/gptoss-20b-minecraft-lora.yaml" "$run_config" "$SCRATCH/minecraft-tasks" "$GAME_PORT" "$RAY_NUM_CPUS" "$report_to" "$BASE_MODEL" <<'PY'
 import os, sys
-src, dst, dataset_dir, port, budget, report_to = sys.argv[1:7]
+src, dst, dataset_dir, port, budget, report_to, base_model = sys.argv[1:8]
 text = open(src).read()
+text = text.replace("model_name_or_path: unsloth/gpt-oss-20b-BF16", f"model_name_or_path: {base_model}")
 text = text.replace("- <dataset dir written by build_dataset.py>", f"- {dataset_dir}/train.jsonl")
 text = text.replace("http://localhost:8765", f"http://localhost:{port}")
 # R3's routed-experts capture needs image-env gating that failed live; none = standard IS correction.
@@ -239,7 +250,7 @@ if [ -d /opt/server-env/lib/python3.12/dist-packages ]; then
 else
   server_pythonpath="${PYTHONPATH:-}"
 fi
-CUDA_VISIBLE_DEVICES=$server_cuda PYTHONPATH="$server_pythonpath" setsid nohup "$vllm_bin" serve unsloth/gpt-oss-20b-BF16 \
+CUDA_VISIBLE_DEVICES=$server_cuda PYTHONPATH="$server_pythonpath" setsid nohup "$vllm_bin" serve "$BASE_MODEL" \
   --port 8000 --tensor-parallel-size 1 --gpu-memory-utilization "$server_mem" --dtype auto \
   --weight-transfer-config '{"backend": "nccl"}' --moe-backend triton \
   --return-tokens-as-token-ids --logprobs-mode processed_logprobs \

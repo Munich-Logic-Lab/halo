@@ -11,9 +11,10 @@ import threading
 import unittest
 from pathlib import Path
 
-from halo_env.build_dataset import TEST_SEED_OFFSET, build_rows
+from halo_env.build_dataset import TEST_SEED_OFFSET, build_rows, parse_weights, weighted_rows
 from mcgame.backend import build_backend
 from mcgame.backends import register_builtin_backends
+from mcgame.history import OMITTED_SUFFIX
 from mcgame.server import build_server
 from mcgame.service import GameService
 from test_contract import WINNING_SCRIPT
@@ -31,6 +32,17 @@ class DatasetTests(unittest.TestCase):
         train = {row["seed"] for row in build_rows(["iron_age"], range(200))}
         test = {row["seed"] for row in build_rows(["iron_age"], range(TEST_SEED_OFFSET, TEST_SEED_OFFSET + 20))}
         self.assertFalse(train & test)
+
+    def test_weights_split_the_train_rows_by_share(self):
+        rows = weighted_rows(parse_weights(["smelting=0.6", "iron_age=0.3", "wood_age=0.1"]), 100)
+        counts = {task: sum(row["task"] == task for row in rows) for task in ("smelting", "iron_age", "wood_age")}
+        self.assertEqual(counts, {"smelting": 60, "iron_age": 30, "wood_age": 10})
+        self.assertEqual(sorted(row["seed"] for row in rows if row["task"] == "wood_age"), list(range(10)))
+
+    def test_weights_refuse_unknown_tasks_and_empty_shares(self):
+        for spec in ("diamond_age=0.5", "smelting", "smelting=0"):
+            with self.assertRaises(ValueError):
+                parse_weights([spec])
 
 
 def _call(tool: str, args: dict, call_id: str = "call") -> dict:
@@ -100,6 +112,42 @@ class MinecraftEnvironmentTests(unittest.TestCase):
         self.assertFalse(bad.done)
         self.assertIn("mined 1 oak_log", good.observation[-1]["content"])
         environment.cleanup([episode])
+
+    def test_short_history_cuts_older_replies_in_what_the_engine_reads(self):
+        from halo_env.minecraft_environment import MinecraftEnvironment  # noqa: PLC0415 - needs the Halo image
+
+        def play(environment):
+            async def run():
+                (episode,), _ = await environment.reset_async(["x"], [{"task": "iron_age", "seed": 1}])
+                step = None
+                for index, (tool, args) in enumerate(WINNING_SCRIPT[:3]):
+                    (step,) = await environment.step_async([episode], [""], [_call(tool, args, f"c{index}")])
+                environment.cleanup([episode])
+                return [message for message in step.observation if message["role"] == "tool"]
+
+            return asyncio.run(run())
+
+        full = self._environment()
+        self.assertFalse(full.rewrites_history_in_view)
+        self.assertFalse(any(m["content"].endswith(OMITTED_SUFFIX) for m in play(full)))
+
+        short = MinecraftEnvironment(
+            service_url=self.url, tool_success_reward=0.0, tool_error_penalty=0.05, keep_last_observations=1
+        )
+        self.assertTrue(short.rewrites_history_in_view)
+        replies = play(short)
+        self.assertEqual(len(replies), 3)
+        for older in replies[:-1]:
+            self.assertTrue(older["content"].startswith("last action:"), older["content"])
+            self.assertTrue(older["content"].endswith(OMITTED_SUFFIX))
+            self.assertNotIn("\n", older["content"])
+        self.assertIn("inventory:", replies[-1]["content"])
+
+    def test_short_history_refuses_a_negative_count(self):
+        from halo_env.minecraft_environment import MinecraftEnvironment  # noqa: PLC0415 - needs the Halo image
+
+        with self.assertRaises(ValueError):
+            MinecraftEnvironment(service_url=self.url, keep_last_observations=-1)
 
 
 @unittest.skipUnless(HALO_AVAILABLE, "needs the Halo image (torch and halo importable)")

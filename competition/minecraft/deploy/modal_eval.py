@@ -151,9 +151,14 @@ def play_shard(
     ignore_providers: list[str],
     max_turns: int | None = None,
     time_budget_s: float | None = None,
+    history_turns: int = 20,
+    keep_last_observations: int = 6,
+    fresh_world: bool = True,
 ) -> list[dict]:
-    """Play `jobs` (task, seed, repeat) one after another, each on a fresh world; return each episode's score.
-    `max_turns` and `time_budget_s` replace every task's own cap and budget when set."""
+    """Play `jobs` (task, seed, repeat) one after another; return each episode's score. `max_turns` and
+    `time_budget_s` replace every task's own cap and budget when set; `history_turns` and `keep_last_observations` are
+    the agent loop's history window. `fresh_world` generates a new world per episode, as the eval needs; without it
+    the shard keeps one world and restarts it only after a fault, which suits collecting training data."""
     sys.path.insert(0, APP_DIR)
     from agent.llm_client import OpenAIChatClient  # noqa: PLC0415 - exists only inside the image
     from agent.loop import AgentConfig, run_episode  # noqa: PLC0415
@@ -196,22 +201,22 @@ def play_shard(
             max_tokens=4096, stop=(), extra_body={"reasoning": {"effort": "low"},
             **({"provider": {"ignore": ignore_providers}} if ignore_providers else {})},
         )  # fmt: skip
+        server = sidecar = None
         for task, seed, repeat in jobs:
-            server = sidecar = None
             try:
-                server = _start_world(rcon_password, server_log)
-                sidecar = subprocess.Popen(
-                    ["node", "src/server.js"], cwd=f"{APP_DIR}/mineflayer", env=env, stdout=side_log,
-                    stderr=subprocess.STDOUT,
-                )  # fmt: skip
-                _wait_for(f"http://127.0.0.1:{SIDECAR_PORT}/health", 60)
+                if server is None:
+                    server = _start_world(rcon_password, server_log)
+                    sidecar = subprocess.Popen(
+                        ["node", "src/server.js"], cwd=f"{APP_DIR}/mineflayer", env=env, stdout=side_log,
+                        stderr=subprocess.STDOUT,
+                    )  # fmt: skip
+                    _wait_for(f"http://127.0.0.1:{SIDECAR_PORT}/health", 60)
                 client.extra_body["seed"] = repeat
-                result = run_episode(
-                    game,
-                    client,
-                    AgentConfig(task=task, seed=seed, task_max_turns=max_turns, task_time_budget_s=time_budget_s),
-                    log_dir=out / "logs" / f"r{repeat}",
-                )
+                config = AgentConfig(
+                    task=task, seed=seed, task_max_turns=max_turns, task_time_budget_s=time_budget_s,
+                    history_turns=history_turns, keep_last_observations=keep_last_observations,
+                )  # fmt: skip
+                result = run_episode(game, client, config, log_dir=out / "logs" / f"r{repeat}")
                 if record:  # the recorder encodes once the episode has left the sidecar's overview
                     video = out / "logs" / f"{result.episode_id}.mp4"
                     deadline = time.monotonic() + 120
@@ -225,10 +230,17 @@ def play_shard(
                     {"task": task, "seed": seed, "repeat": repeat, "error": f"{type(error).__name__}: {error}"}
                 )
                 logger.warning("r%d %s seed %d: failed: %s", repeat, task, seed, error)
-            finally:
-                _stop(sidecar)
+                _stop(sidecar)  # a fault may have left the world or the sidecar broken: the next episode starts both
                 _stop(server)
+                server = sidecar = None
+            finally:
+                if fresh_world:
+                    _stop(sidecar)
+                    _stop(server)
+                    server = sidecar = None
                 volume.commit()
+        _stop(sidecar)
+        _stop(server)
         _stop(recorder)
         _stop(service)
     volume.commit()
@@ -249,11 +261,15 @@ def main(
     ignore_providers: str = "",
     max_turns: int = 0,
     time_budget_min: float = 0,
+    history_turns: int = 20,
+    keep_last_observations: int = 6,
+    fresh_world: bool = True,
     out: str = str(Path.home() / "Documents/projects/mc-runs"),
 ) -> None:
     """`only` plays just the listed task:seed:repeat episodes; `ignore_providers` names OpenRouter providers to skip
     (one that cannot parse gpt-oss tool calls, say). `max_turns` and `time_budget_min` replace every task's own turn
-    cap and game-time budget; 0 keeps the task's."""
+    cap and game-time budget; 0 keeps the task's. `history_turns` and `keep_last_observations` set the agent loop's
+    history (0 and 0 is the full history); `--no-fresh-world` reuses one world per container, for training data."""
     sys.path.insert(0, str(_local))
     from agent.evaluate import summarize  # noqa: PLC0415 - the local side imports the repo's code by path
     from agent.loop import EpisodeResult  # noqa: PLC0415
@@ -270,7 +286,8 @@ def main(
     skipped = [name for name in ignore_providers.split(",") if name]
     parts = [jobs[index::shards] for index in range(shards) if jobs[index::shards]]
     limits = (max_turns or None, time_budget_min * 60 or None)
-    calls = ((run, part, model, llm_url, record, skipped, *limits) for part in parts)
+    history = (history_turns, keep_last_observations, fresh_world)
+    calls = ((run, part, model, llm_url, record, skipped, *limits, *history) for part in parts)
     rows = [row for part in play_shard.starmap(calls) for row in part]
     played = [row for row in rows if "score" in row]
     results = [
@@ -285,6 +302,9 @@ def main(
         "repeats": repeats,
         **({"max_turns": max_turns} if max_turns else {}),
         **({"time_budget_min": time_budget_min} if time_budget_min else {}),
+        "history_turns": history_turns,
+        "keep_last_observations": keep_last_observations,
+        "fresh_world": fresh_world,
         "failed": [row for row in rows if "error" in row],
         **summarize(results),
         "per_repeat": {
