@@ -1,0 +1,137 @@
+# Environmental GRPO: gpt-oss-20b LoRA on the Minecraft game service. Adapted from Halo's
+# examples/grpo/environmental/gptoss/vllm/gptoss-20b-code-contests-lora-ep1.yaml; read that recipe's comments for
+# the server flags and the trust-region knobs, which are unchanged here.
+#
+# Before launch:
+#   1. The game service runs and answers GET /v1/health at environment_kwargs.service_url, on a host the Ray actors
+#      reach: PYTHONPATH=competition/minecraft python3 -m mcgame.server --backend <backend> --host 0.0.0.0
+#   2. The dataset is built: PYTHONPATH=competition/minecraft python3 competition/minecraft/halo_env/build_dataset.py
+#      --out <dataset dir> --tasks wood_age stone_age smelting iron_age
+#      and `dataset` below points at that directory.
+#   3. Every Ray node exports PYTHONPATH=<repo>:<repo>/competition/minecraft before `ray start`.
+# Launch (4 train GPUs; 2 vLLM servers TP=2 on the other 4, as in the code-contests recipe):
+#   CUDA_VISIBLE_DEVICES=4,5,6,7 DIST_NCCL_TIMEOUT_MINUTES=60 PYTHONPATH=$PWD:$PWD/competition/minecraft \
+#     torchrun --nproc_per_node=4 competition/minecraft/halo_env/train.py <this config>
+
+# --- Model ---
+model_name_or_path: unsloth/gpt-oss-20b-BF16
+attn_implementation: flash_attention_4  # on Hopper, whose image has no FA4, pass --attn_implementation=eager
+reset_sinks: false
+chat_template: jinja-templates/gpt-oss/gpt-oss-harmony.jinja
+force_chat_template: true
+
+# --- Parallelism (4 train GPUs: pure data-parallel, ZeRO-2) ---
+expert_parallel_size: 1
+fsdp_reshard_after_forward: false
+
+# --- LoRA ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules: [q_proj, k_proj, v_proj, o_proj, gate_up_proj, down_proj]
+lora_modules_to_save: [embed_tokens, lm_head]
+merge_expert_lora_on_save: true
+
+# --- Environment ---
+environment_type: minecraft
+max_turns: 160               # iron_age's turn cap, the longest training task; episodes end on game time first
+environment_kwargs:
+  service_url: "http://localhost:8765"
+  false_claim_penalty: 0.1   # per `done` the game did not confirm
+  reasoning_effort: low      # short turns: a game action needs little reasoning
+  max_length_cutoff_recoveries: 2
+  no_tool_use_penalty: 0.2
+  turn_overflow_penalty: 0.2
+  length_cutoff_penalty: 0.05
+  tool_success_reward: 0.0   # the milestones are the objective; paying per call would reward busy work
+  tool_error_penalty: 0.05   # per refused call: an unknown tool, a malformed argument, a goal action the tree refuses
+
+# --- Rewards ---
+rewards:
+  - source: environment
+
+# --- Ray Workers ---
+rollout_actor_budget: 128
+max_concurrent_rollouts: 50
+
+# --- vLLM Servers ---
+rollout_server_configs:
+- url: "http://localhost:8000"
+  group_port: 51216
+- url: "http://localhost:8001"
+  group_port: 51217
+rollout_connection_timeout: 180.0
+request_timeout: 600.0
+max_retries: 1
+episode_timeout: 2700
+
+# --- Rollout Generation ---
+rollout_temperature: 1.0
+rollout_top_p: 1.0
+rollout_stop_tokens: ["<|call|>"]
+rollout_max_tokens: 4096          # per turn: one tool call after a short reasoning
+rollout_max_answer_tokens: 1024
+rollout_max_episode_tokens: 100000  # 160 turns of about 600 tokens each (observation and a short turn) fit under it
+rollout_reasoning_end_token: "<|end|><|start|>assistant<|channel|>final<|message|>"
+
+# --- Prefetch ---
+enable_prefetch: true
+
+# --- Dataset ---
+dataset:
+- <dataset dir written by build_dataset.py>
+context_fields: [task, seed]
+max_prompt_length: null
+
+# --- GRPO objective (as in the code-contests recipe) ---
+num_generations: 8
+use_chunked_grpo_logprobs: true
+loss_type: dapo
+beta: 0.0
+num_iterations: 1
+epsilon: 0.2
+isr_geo_band_min: 0.95
+isr_geo_band_max: 1.05
+isr_veto_min: 1.0e-4
+isr_opsm_delta: 0.05
+skip_update_masked_frac: 0.4
+early_stop_on_skipped_updates: true
+scale_rewards_std_floor: 0.2
+routing_replay: rollout
+num_generations_eval: 1
+scale_rewards: batch
+drop_degenerate_groups: true
+balance_token_mass: true
+top_entropy_quantile: 1.0
+mask_truncated_completions: false
+
+# --- Training ---
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+eval_rollout_batch_size: 50
+gradient_accumulation_steps: 24
+max_steps: 300
+learning_rate: 3.0e-06
+lr_scheduler_type: cosine
+warmup_steps: 10
+
+# --- Optimization ---
+moe_balancing: none
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+fp32_grad_reduce: true
+
+# --- Output ---
+output_dir: checkpoints/env-grpo-oss-20b-minecraft-lora
+save_steps: 15
+save_total_limit: 6
+
+# --- Eval ---
+eval_strategy: steps
+eval_steps: 50
+eval_on_start: true
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+report_to: ["none"]

@@ -25,7 +25,12 @@ from halo.checkpoint.parallel.reading import consensus_read
 from halo.diagnostics.phase_timers import Phase
 from halo.environments.rollout_config import resolve_reasoning_end_token_id
 from halo.environments.rollouts.episode_loop import RolloutResult
-from halo.environments.rollouts.ray_actors import RolloutManager, ray_init_kwargs
+from halo.environments.rollouts.ray_actors import (
+    RolloutManager,
+    ray_init_kwargs,
+    require_pool_within_ray_cpus,
+    require_worker_process_headroom,
+)
 from halo.environments.rollouts.rollout_pool import RolloutPoolPlan, resolve_rollout_pool
 from halo.models.introspection.unwrapping import unwrap_framework_wrappers
 from halo.runtime.collectives import broadcast_from_rank0
@@ -200,10 +205,12 @@ class AsyncRolloutMixin:
         return tools_schema
 
     def _start_rollout_pool(self) -> None:
+        require_worker_process_headroom()
         if not ray.is_initialized():
             ray.init(**ray_init_kwargs(address=self.async_config.ray_address))
 
         plan = self._resolve_rollout_pool()
+        require_pool_within_ray_cpus(plan.actors_per_rank)
         if is_global_main_process():
             logger.info(
                 f"Rollout pool: {plan.actors_per_rank} actors per rank from rollout_actor_budget "

@@ -7,6 +7,7 @@ import hashlib
 import inspect
 import logging
 import os
+import resource
 import tempfile
 import time
 import uuid
@@ -54,6 +55,9 @@ _SANDBOX_ENV_NAMES = (
 # Ray's plasma socket lives under the temp dir and AF_UNIX paths cap at ~107 bytes: a deep TMPDIR crashes ray.init.
 _MAX_RAY_TEMP_DIR_LEN = 40
 _RAY_LINK_PARENT = "/tmp"
+# Fraction of a bounded RLIMIT_NPROC Ray's workers may hold; the rest is the trainer's own headroom.
+_RAY_PROCESS_SHARE = 0.8
+_RLIMIT_NPROC_UNLIMITED = -1  # RLIM_INFINITY, the value setrlimit reports for no limit
 
 
 class RolloutHTTPError(RuntimeError):
@@ -191,6 +195,44 @@ def _short_ray_temp_dir() -> str | None:
     os.symlink(target, staged)
     os.replace(staged, link)  # atomic, so concurrent launches over one root agree on the link
     return link
+
+
+def require_worker_process_headroom() -> None:
+    """Raise unless this process's RLIMIT_NPROC can hold the local Ray processes: the raylet starts one worker
+    process per environment actor, and a pool larger than the limit kills the raylet with EAGAIN at its first actor.
+
+    A container or runner that caps processes fails here with the numbers instead of later inside Ray.
+    The limit of the creating process binds. When it binds nothing yet, both limits are read."""
+    soft, hard = resource.getrlimit(resource.RLIMIT_NPROC)
+    local_workers = 1 + os.cpu_count()  # the raylet and one worker per local CPU slot
+    for ceiling in (soft, hard):
+        if ceiling != _RLIMIT_NPROC_UNLIMITED and local_workers > _RAY_PROCESS_SHARE * ceiling:
+            raise RuntimeError(
+                f"RLIMIT_NPROC is {ceiling}, below the {local_workers} local Ray processes this host starts "
+                f"(1 raylet + {os.cpu_count()} CPU slots). Ray's raylet dies with EAGAIN on its first actor. "
+                f"Raise the limit (ulimit -u, or a container pids limit) or cut the Ray CPU count."
+            )
+
+
+def require_pool_within_ray_cpus(actors_per_rank: int) -> None:
+    """Raise when one rank's actor pool cannot be placed on this node's Ray cluster.
+
+    An environment actor takes one Ray CPU by default, and the raylet gives a node the
+    CPU count its process sees. A host that reports more CPUs than its quota allows (a
+    container above a small cgroup quota) therefore sizes the pool for the host, and
+    actors wait for slots that never arrive. The check reads the running cluster, so a
+    head capped with `ray start --num-cpus` or `ray.init(num_cpus=...)` passes.
+    """
+    # Only a single-node cluster is sized by one host's CPU count; on a cluster an actor may land elsewhere.
+    if sum(node.get("Alive", False) for node in ray.nodes()) > 1:
+        return
+    limit = float(ray.cluster_resources().get("CPU", 0.0))
+    if actors_per_rank > limit:
+        raise RuntimeError(
+            f"rollout_actor_budget places {actors_per_rank} actor(s) on each rollout rank, but this Ray "
+            f"cluster has {limit:g} CPU(s): an actor takes one, so the rest never start. Cut rollout_actor_budget "
+            f"to {int(limit)} or below, or give the Ray head more CPUs."
+        )
 
 
 def ray_init_kwargs(**overrides) -> dict:
@@ -499,22 +541,28 @@ class RolloutManager:
             actor_cls.remote(i, self.env_type, self.env_config, self._actor_pause_clock)
             for i in range(self.num_workers)
         ]
-        built = asyncio.gather(*(actor.build_scorers.remote() for actor in self._actors))
+        # A task, since a cancelled bare gather keeps a CancelledError nobody retrieves, which asyncio logs as an error.
+        built = asyncio.create_task(
+            _awaited(asyncio.gather(*(actor.build_scorers.remote() for actor in self._actors)))
+        )
         try:
             # Bounded as an episode is: an actor Ray cannot place, or a constructor that hangs, would hold the start.
-            await asyncio.wait_for(built, self.rollout_config.episode_timeout)
-        except BaseException as exc:
-            # Killed, not shut down: an actor Ray has not placed, or one still inside its constructor, runs no call.
-            for actor in (*self._actors, self._actor_pause_clock):
-                ray.kill(actor)
-            self._actors, self._actor_pause_clock = [], None
-            if isinstance(exc, TimeoutError):
+            # `wait` returns at the deadline instead of raising, so a TimeoutError from `result()` is an actor's own.
+            done, _ = await asyncio.wait([built], timeout=self.rollout_config.episode_timeout)
+            if not done:
                 raise RuntimeError(
                     f"The {self.num_workers} environment actors did not build their environments within "
                     f"episode_timeout={self.rollout_config.episode_timeout}s: Ray could not place them all, or an "
                     f"environment constructor hangs. Check `ray status` for pending actors, or raise episode_timeout "
                     f"for a slow constructor."
-                ) from None
+                )
+            built.result()
+        except BaseException:
+            # Killed, not shut down: an actor Ray has not placed, or one still inside its constructor, runs no call.
+            built.cancel()
+            for actor in (*self._actors, self._actor_pause_clock):
+                ray.kill(actor)
+            self._actors, self._actor_pause_clock = [], None
             raise
         self._started = True
         logger.info(f"Started {len(self._actors)} environment actors")

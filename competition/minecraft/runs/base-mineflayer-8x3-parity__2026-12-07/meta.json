@@ -1,0 +1,11 @@
+{
+  "run": "base-mineflayer-8x3-parity",
+  "date": "2026-12-07",
+  "started_utc": "2026-12-06T23:42:04+00:00",
+  "finished_utc": "2026-12-07T01:21:45+00:00",
+  "host": "desktop (RTX 5090, NixOS, docker)",
+  "episodes": 96,
+  "harness": "parity harness: reasoning_effort=low (top-level), stop <|call|> default, full-trajectory history — matches training rollout contract",
+  "supersedes": "runs/base-mineflayer-8x3__2026-12-06 (medium reasoning, compacted history - kept as ablation)",
+  "command": "PYTHONPATH=. python3 -m agent.evaluate --game-url http://127.0.0.1:8766 --llm-url http://127.0.0.1:8000/v1 --model openai/gpt-oss-20b --seeds 8 --repeats 3 --workers 8 --out <out>"
+}

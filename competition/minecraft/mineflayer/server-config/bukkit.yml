@@ -1,0 +1,4 @@
+# Merged into the server's bukkit.yml at start. Bots of new episodes join from one address in quick
+# succession, which the default throttle (4 s per address) refuses.
+settings:
+  connection-throttle: -1

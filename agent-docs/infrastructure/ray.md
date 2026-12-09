@@ -71,6 +71,11 @@ exit hangs.
   request, so a node without it books outages instead
   ([Outages](../training-methods/grpo/rewards/README.md#outages)).
 
+    A build that raises, a timeout of its own included, fails the start with the actor's error as Ray returns
+    it: a `RayTaskError` that names `EnvironmentActor.build_scorers` and ends with the line of the error the
+    actor raised. The placement error in the [Monitoring](#monitoring) table comes only from the start's own
+    `episode_timeout` deadline.
+
 The actor and the offline eval driver (`run_episode` in `halo/environments/rollouts/eval_runner.py`) play one
 episode loop, `play_episode` in `halo/environments/rollouts/episode_loop.py`: reset, the per-turn caps, the step
 context, the truncated close, the effort stamp and the cleanup. Both read replies with
@@ -135,6 +140,14 @@ Per-server load is `max_concurrent_rollouts × rollout ranks / num_servers` per 
 Actors are async, so size the pool to the env's blocking per-episode cost, not to HTTP
 concurrency. Sandbox-backed envs (`code_contests`, `swe`) are CPU-bound and bursty; search/MCP envs
 are latency-bound, where more actors help only until the remote endpoint rate-limits.
+
+One actor takes one Ray CPU, and a node's raylet takes the CPU count its process sees. A container that reports more
+CPUs than its cgroup quota (a host-wide `nproc` above a small allocation) therefore sizes the pool for the host, and
+the surplus actors wait for slots that never arrive. The pool start refuses that case on a single-node cluster with
+the CPU count and the budget, so cap the head (`ray start --head --num-cpus=N` with `RAY_ADDRESS=auto`, or
+`ray.init(num_cpus=N)`) and keep `rollout_actor_budget` at or below it. A start-up burst also exceeds Ray's 60 s register
+timeout before the workers report in: `RAY_worker_maximum_startup_concurrency` and
+`RAY_worker_register_timeout_seconds` bound it.
 
 Leave the default unless `async/mean_rollout_latency` rises while the rollout servers sit idle. The
 trainer-side batch knobs live under

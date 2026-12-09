@@ -1,0 +1,36 @@
+{
+  "run": "modal-grpo-train-64env-29steps",
+  "date": "2026-12-09",
+  "model": "unsloth/gpt-oss-20b-BF16 + LoRA r=64 alpha=128",
+  "checkpoint_evaluated": "checkpoint-15 (merged save at optimizer step 15)",
+  "backend": "mineflayer",
+  "reasoning_effort": "not recorded in the run config",
+  "temperature": 1.0,
+  "max_steps_planned": 30,
+  "steps_completed": 29,
+  "episodes": 696,
+  "trainer_errors": 0,
+  "started_utc": "2026-12-09T00:24:26+00:00",
+  "finished_utc": "2026-12-09T09:24:26+00:00",
+  "wandb_url": "https://forge.coreweave.com/wandb/munich-logic-lab/halo-minecraft/runs/8f52e444",
+  "checkpoint_location": "Modal volume halo-mc-campaign-scratch, under checkpoints/minecraft-train-run-002426/",
+  "per_step_reward": [
+    {"step": 1, "reward": -0.0191},
+    {"step": 5, "reward": -0.0861},
+    {"step": 10, "reward": 0.0275},
+    {"step": 15, "reward": 0.0071},
+    {"step": 20, "reward": 0.2675},
+    {"step": 25, "reward": 0.3072},
+    {"step": 29, "reward": 0.2959}
+  ],
+  "reward_mean": 0.1249,
+  "solve_rate_events": {
+    "iron_age_solves": "step 3 (1 of 16 rows, 0.0625) and step 18 (2 of 23 rows, 0.087); no trend",
+    "smelting_sampling_started": "step 3"
+  },
+  "cost_usd": 92,
+  "cost_per_step_usd": 3.1,
+  "train_wall_time_h": 8.85,
+  "identity_check": "same training contract as runs/base-mineflayer-8x3-parity__2026-12-07 and runs/modal-grpo-test-3steps__2026-12-08: stop <|call|>, full history, temperature 1.0. Reasoning effort is not recorded in this run's config, so it is not confirmed equal to the baseline's low.",
+  "eval": "pending: checkpoint-15 vs banked parity baseline (62/96, mean objective 0.84), desktop 5090, results to be appended"
+}
