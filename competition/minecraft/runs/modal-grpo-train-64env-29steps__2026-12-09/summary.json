@@ -14,6 +14,10 @@
   "finished_utc": "2026-12-09T09:24:26+00:00",
   "wandb_url": "https://forge.coreweave.com/wandb/munich-logic-lab/halo-minecraft/runs/8f52e444",
   "checkpoint_location": "Modal volume halo-mc-campaign-scratch, under checkpoints/minecraft-train-run-002426/",
+  "checkpoint_url": "https://huggingface.co/munichlogiclab/halo-minecraft-gpt-oss-20b-lora",
+  "checkpoint_resume_url": "https://huggingface.co/munichlogiclab/halo-minecraft-gpt-oss-20b-lora-resume",
+  "rollouts_url": "https://huggingface.co/datasets/munichlogiclab/halo-minecraft-gpt-oss-20b-lora-rollouts",
+  "sft_dataset_url": "https://huggingface.co/datasets/munichlogiclab/halo-minecraft-gpt-oss-20b-lora-rollouts-sft",
   "per_step_reward": [
     {"step": 1, "reward": -0.0191},
     {"step": 5, "reward": -0.0861},

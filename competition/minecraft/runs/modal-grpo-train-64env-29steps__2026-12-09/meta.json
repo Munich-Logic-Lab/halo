@@ -17,8 +17,11 @@
   "wandb_url": "https://forge.coreweave.com/wandb/munich-logic-lab/halo-minecraft/runs/8f52e444",
   "checkpoint_saved": "checkpoint-15 (step-15 weights, complete: 9 shards 41.8 GB, trainer_state, optimizer, adapters)",
   "checkpoint_gap": "steps 16-29 exist as completions only; the timeout killed the process before checkpoint-30",
-  "checkpoint_location": "Modal volume halo-mc-campaign-scratch, under checkpoints/minecraft-train-run-002426/",
+  "checkpoint_location": "Modal volume halo-mc-campaign-scratch, under checkpoints/minecraft-train-run-002426/; published to https://huggingface.co/munichlogiclab/halo-minecraft-gpt-oss-20b-lora (all 9 shards, config and index SHA-256 identical to the volume copy)",
+  "checkpoint_resume_bundle": "https://huggingface.co/munichlogiclab/halo-minecraft-gpt-oss-20b-lora-resume (resume_adapter, optimizer.pt, scheduler.pt, rng_state.pth, prefetch_pending, trainer_state.json)",
   "completions": "29 parquet dirs, 696 episodes, 4.4 MB",
+  "completions_location": "https://huggingface.co/datasets/munichlogiclab/halo-minecraft-gpt-oss-20b-lora-rollouts (rollouts.parquet, run.log)",
+  "sft_dataset": "https://huggingface.co/datasets/munichlogiclab/halo-minecraft-gpt-oss-20b-lora-rollouts-sft (290 of the 696 episodes, positive group advantage, structured tool_calls)",
   "cost_usd": 92,
   "cost_per_step_usd": 3.1,
   "commands": [
