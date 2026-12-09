@@ -2,7 +2,8 @@
 
 The adapter tests run everywhere, against a stub sidecar. The live tests need the stack of `mineflayer/`
 running and skip cleanly without it; the scripted `iron_age` game also needs MINEFLAYER_SCRIPTED=1, since it
-plays several minutes of real Minecraft.
+plays several minutes of real Minecraft, and the tests that shape terrain need MINEFLAYER_RCON, the
+host:port:password of the one world the sidecar plays in.
 
     cd competition/minecraft && python3 -m unittest tests.test_mineflayer
     MINEFLAYER_SCRIPTED=1 python3 -m unittest tests.test_mineflayer.ScriptedIronAgeTests
@@ -11,6 +12,8 @@ plays several minutes of real Minecraft.
 import json
 import logging
 import os
+import socket
+import struct
 import threading
 import unittest
 import urllib.request
@@ -26,6 +29,7 @@ from mcgame.tasks import get_task
 logger = logging.getLogger(__name__)
 
 SIDECAR_URL = os.environ.get("MINEFLAYER_URL", "http://127.0.0.1:8780")
+RCON = os.environ.get("MINEFLAYER_RCON", "")
 
 _OBSERVATION = {
     "result": {"ok": True, "message": "started task into_the_nether"},
@@ -139,6 +143,24 @@ def _sidecar_up() -> bool:
         return False
 
 
+def _rcon(command: str) -> str:
+    """Run a server command over RCON (Source RCON: login, then one command) and return its reply."""
+    host, port, password = RCON.split(":", 2)
+    with socket.create_connection((host, int(port)), timeout=10) as connection:
+
+        def send(kind: int, body: str) -> str:
+            packet = struct.pack("<ii", 1, kind) + body.encode() + b"\x00\x00"
+            connection.sendall(struct.pack("<i", len(packet)) + packet)
+            (size,) = struct.unpack("<i", connection.recv(4))
+            data = b""
+            while len(data) < size:
+                data += connection.recv(size - len(data))
+            return data[8:-2].decode()
+
+        send(3, password)
+        return send(2, command)
+
+
 @unittest.skipUnless(_sidecar_up(), f"no Mineflayer sidecar at {SIDECAR_URL}; start mineflayer/compose.yaml")
 class LiveTests(unittest.TestCase):
     def setUp(self):
@@ -184,6 +206,20 @@ class LiveTests(unittest.TestCase):
             (observation,) = self.backend.step([(episode_id, parse_action(tool, args))])
             self.assertFalse(observation.result.ok, tool)
             self.assertIn(reason, observation.result.message, tool)
+
+    @unittest.skipUnless(RCON, "needs MINEFLAYER_RCON to flood the player")
+    def test_an_action_that_starts_short_of_air_runs(self):
+        start = self._start("stone_age", 2)
+        episode_id = self.ids[0]
+        player = "h" + episode_id.replace("-", "")[:15]  # the sidecar's username for an episode id
+        _rcon(f"execute at {player} run fill ~-2 ~-1 ~-2 ~2 ~3 ~2 minecraft:water")
+        (sinking,) = self.backend.step([(episode_id, parse_action("wait", {"seconds": 30}))])
+        self.assertIn("running out of air", sinking.result.message)
+        self.assertLess(sinking.air, 10)
+        x, y, z = start.position
+        (escape,) = self.backend.step([(episode_id, parse_action("goto", {"x": x + 8, "y": y, "z": z}))])
+        self.assertNotIn("running out of air", escape.result.message)
+        self.assertNotEqual(escape.position, sinking.position)
 
     def test_craft_counts_what_it_makes(self):
         # The first seed that starts within sight of a tree: terrain is the world's, not the test's.

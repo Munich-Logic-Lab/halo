@@ -292,6 +292,10 @@ class Episode {
     const hostileNear = () => new Set(Object.values(bot.entities)
       .filter(e => isHostile(e) && e.position.distanceTo(bot.entity.position) <= MOB_ALERT_RADIUS).map(e => e.id))
     const alreadyNear = hostileNear()
+    // Air interrupts when it falls below LOW_AIR during this action, as a mob does when it comes newly close. The
+    // world is frozen between actions, so an action that starts low (swimming up, walking ashore) runs: interrupting
+    // it at its first breath update would hold air where it is and every later action with it.
+    const airAtStart = bot.oxygenLevel ?? 20
     let finish
     const interrupted = new Promise(resolve => { finish = reason => resolve({ ok: false, message: `interrupted: ${reason}` }) })
     const health = () => `health ${Math.round(bot.health * 10) / 10}/20`
@@ -306,7 +310,7 @@ class Episode {
         else if (bot.health <= FIGHT_LOW_HEALTH) finish(`health is low in the fight, ${health()}`)
       },
       breath: () => {
-        if (bot.oxygenLevel < LOW_AIR) finish(`running out of air, air ${bot.oxygenLevel}/20`)
+        if (airAtStart >= LOW_AIR && bot.oxygenLevel < LOW_AIR) finish(`running out of air, air ${bot.oxygenLevel}/20`)
       },
       blockUpdate: (_, block) => {
         if (block?.name === 'lava' && block.position.distanceTo(bot.entity.position) <= LAVA_ALERT_RADIUS) {
