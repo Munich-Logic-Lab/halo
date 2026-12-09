@@ -303,9 +303,6 @@ case "${TRAIN_ATTN:-eager}" in
   *) log "TRAIN_ATTN must be eager or fa4, got $TRAIN_ATTN"; exit 1 ;;
 esac
 overrides=(--attn_implementation=$attn --max_train_row_tokens=$MAX_TRAIN_ROW_TOKENS --gradient_checkpointing=true)
-# TRAIN_OVERRIDES: more trainer flags, one --key=value per word (e.g. --packed_microbatch_tokens=65536).
-# shellcheck disable=SC2206 # one flag per word
-overrides+=(${TRAIN_OVERRIDES:-})
 # W&B holds the live curves; its key arrives as a secret, never on the command line.
 # Halo sets WANDB_PROJECT from project_name, so the project is named here, not by an env var.
 case "$mode" in
@@ -338,6 +335,10 @@ case "$mode" in
                 --save_steps=15 --save_total_limit=3 "${resume_args[@]}") ;;
 esac
 overrides+=(--project_name=halo-minecraft)
+# TRAIN_OVERRIDES: more trainer flags, one --key=value per word (e.g. --packed_microbatch_tokens=65536). They come
+# last, so they win over the mode's own flags above.
+# shellcheck disable=SC2206 # one flag per word
+overrides+=(${TRAIN_OVERRIDES:-})
 export WANDB_ENTITY=${WANDB_ENTITY:-munich-logic-lab}
 
 # Ray workers inherit the ray head daemon's environment, so the trainer's paths go on
