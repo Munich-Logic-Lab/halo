@@ -33,7 +33,8 @@ class MineflayerBackend(BackendBase):
 
     def reset(self, episodes: list[EpisodeStart]) -> list[Observation]:
         def start(episode: EpisodeStart) -> Observation:
-            body = {"episode_id": episode.episode_id, "seed": episode.seed, "task": {"id": episode.task.id}}
+            task = {"id": episode.task.id, **({"kit": dict(episode.task.kit)} if episode.task.kit else {})}
+            body = {"episode_id": episode.episode_id, "seed": episode.seed, "task": task}
             return Observation.from_dict(self._request("POST", "/episodes", body, _START_TIMEOUT_S))
 
         return list(self._pool.map(start, episodes))

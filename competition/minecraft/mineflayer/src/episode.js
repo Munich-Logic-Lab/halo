@@ -130,6 +130,7 @@ class Episode {
     bot.on('messagestr', text => { if (text.includes(this.username)) this.lastChat = text })
     this.stats.deaths = 0
     await this.placeAtStart()
+    await this.giveKit()
     this.syncStats()
     this.markDimension()
     this.startAge = Number(bot.time.age)
@@ -148,6 +149,21 @@ class Episode {
     await this.teleport(spot.x + 0.5, spot.y, spot.z + 0.5)
     await this.world.command(`gamemode survival ${this.username}`)
     await this.bot.waitForChunksToLoad()
+  }
+
+  // A drill's kit, through the server's own command. The totals then start from it, so `obtained:` counts only
+  // what the player gains after the start.
+  async giveKit () {
+    const kit = this.task.kit || {}
+    for (const [item, count] of Object.entries(kit)) {
+      await this.world.command(`give ${this.username} minecraft:${item} ${count}`)
+    }
+    const deadline = Date.now() + 10000
+    while (Object.entries(kit).some(([item, count]) => (this.currentTotals()[item] || 0) < count)) {
+      if (Date.now() > deadline) throw new Error(`kit did not arrive: expected ${JSON.stringify(kit)}`)
+      await sleep(100)
+    }
+    this.totals = this.currentTotals()
   }
 
   async teleport (x, y, z) {

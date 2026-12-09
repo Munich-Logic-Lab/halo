@@ -118,6 +118,12 @@ episode's tokens. The tasks are
 and `beat_the_game`, which ends with the dragon dead. A start can be unlucky (no tree in sight, nightfall); over
 many seeds that averages out, and a human faces it too.
 
+Two drills train only and never enter an eval: `smelting_drill` and `iron_drill` carry the goal text of
+`smelting` and `iron_age` but start with a kit (a stone pickaxe, a furnace and coal; `iron_drill` adds a crafting
+table and two sticks), so a rollout spends its turns on finding and smelting iron. The kit is held, not obtained:
+`obtained:` counts only what the player gains after the start, and a drill's milestones are the stages its kit
+leaves (`raw_iron`, `iron_ingots`, and `iron_pickaxe` for `iron_drill`). Every other task starts with nothing.
+
 Each task has authored milestones with weights. The episode's `objective` is the reached weight over the
 total, in [0, 1], and 1 once the root check holds. Only authored milestones count: the model's own subgoals
 earn nothing, so easy self-made goals cannot farm reward. The score also reports `false_claims`,

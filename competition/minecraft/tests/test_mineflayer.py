@@ -97,6 +97,11 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual((method, path), ("POST", "/episodes"))
         self.assertEqual(body, {"episode_id": "e1", "seed": 7, "task": {"id": "into_the_nether"}})
 
+    def test_reset_sends_a_drills_kit(self):
+        self.backend.reset([EpisodeStart("e1", get_task("smelting_drill"), 7)])
+        _, _, body = _StubSidecar.requests[0]
+        self.assertEqual(body["task"], {"id": "smelting_drill", "kit": {"stone_pickaxe": 1, "furnace": 1, "coal": 4}})
+
     def test_step_runs_a_batch_with_each_actions_budget(self):
         moves = [
             ("e1", parse_action("mine", {"block": "Oak Log", "count": 3})),
