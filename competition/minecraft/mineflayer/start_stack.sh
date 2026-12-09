@@ -105,14 +105,15 @@ fi
 # sidecar sat at a full core while the machine idled and actions timed out, so a large
 # fleet splits world i to sidecar i % SIDECARS. Its bots and prismarine viewers together
 # exceed Node's default ~4 GB V8 heap (the desktop's compose.yaml raises it the same way):
-# the heap follows the sidecar's world count, 256 MB per bot-and-viewer slot.
+# the heap follows the sidecar's world count, 256 MB per bot-and-viewer slot, and never
+# goes under 1 GB.
 group_size=$(( (count + sidecars - 1) / sidecars ))
 for ((s = 0; s < sidecars; s++)); do
   group=$(python3 -c "
 print(','.join(f'127.0.0.1:{25565 + i}:{25700 + i}' for i in range($count) if i % $sidecars == $s))")
   log=$mc_root/sidecar.log
   [ "$s" = 0 ] || log=$mc_root/sidecar-$s.log
-  heap_mb=${SIDE_CAR_HEAP_MB:-$((group_size * 256))}
+  heap_mb=${SIDE_CAR_HEAP_MB:-$(( group_size * 256 > 1024 ? group_size * 256 : 1024 ))}
   (cd "$sidecar_dir" && MC_WORLDS=$group SIDECAR_PORT=$((base_port + s)) \
     VIEWER_PORT_BASE=$((3100 + s * group_size)) VIEWER_PORTS=$group_size \
     NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=$heap_mb}" node src/server.js) >> "$log" 2>&1 &
