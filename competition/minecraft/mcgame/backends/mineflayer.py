@@ -1,10 +1,13 @@
 """The Mineflayer backend: real Minecraft Java 1.21 servers, played by bots in the Node sidecar of `mineflayer/`.
 
 This module only translates the backend interface into the sidecar's HTTP API; the sidecar runs the actions,
-keeps the stats counters and fills the observation. Episodes of a batch run concurrently, one thread each.
+keeps the stats counters and fills the observation. Episodes of a batch run concurrently, one thread each. `url` may
+list several sidecars, comma-separated, each driving its own worlds: one Node process runs every bot it holds on one
+thread, so a large fleet is split over several, and each episode stays on the sidecar that started it.
 """
 
 import json
+import threading
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -27,15 +30,22 @@ class MineflayerBackend(BackendBase):
     name = "mineflayer"
 
     def __init__(self, url: str = "http://127.0.0.1:8780", action_timeout: float = 120.0, max_workers: int = 64):
-        self.url = url.rstrip("/")
+        self.urls = [part.strip().rstrip("/") for part in url.split(",") if part.strip()]
         self.action_timeout = float(action_timeout)
         self._pool = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="mineflayer")
+        self._homes: dict[str, str] = {}  # episode id -> the sidecar that holds it
+        self._lock = threading.Lock()
 
     def reset(self, episodes: list[EpisodeStart]) -> list[Observation]:
         def start(episode: EpisodeStart) -> Observation:
             task = {"id": episode.task.id, **({"kit": dict(episode.task.kit)} if episode.task.kit else {})}
             body = {"episode_id": episode.episode_id, "seed": episode.seed, "task": task}
-            return Observation.from_dict(self._request("POST", "/episodes", body, _START_TIMEOUT_S))
+            home = self._assign(episode.episode_id)
+            try:
+                return Observation.from_dict(self._request(home, "POST", "/episodes", body, _START_TIMEOUT_S))
+            except MineflayerError:
+                self._release(episode.episode_id)
+                raise
 
         return list(self._pool.map(start, episodes))
 
@@ -44,13 +54,15 @@ class MineflayerBackend(BackendBase):
             episode_id, action = move
             budget = self.action_budget(action)
             body = {"action": action.name, "args": action.args, "timeout_s": budget}
-            return Observation.from_dict(self._request("POST", f"/episodes/{episode_id}/act", body, budget))
+            home = self._home(episode_id)
+            return Observation.from_dict(self._request(home, "POST", f"/episodes/{episode_id}/act", body, budget))
 
         return list(self._pool.map(act, moves))
 
     def close(self, episode_ids: list[str]) -> None:
         for episode_id in episode_ids:
-            self._request("DELETE", f"/episodes/{episode_id}", None, _HTTP_SLACK_S)
+            self._request(self._home(episode_id), "DELETE", f"/episodes/{episode_id}", None, _HTTP_SLACK_S)
+            self._release(episode_id)
 
     def action_budget(self, action: Action) -> float:
         """Seconds an action may run before it fails as timed out: `action_timeout`, raised for the actions whose
@@ -61,10 +73,29 @@ class MineflayerBackend(BackendBase):
             return max(self.action_timeout, _SECONDS_PER_SMELT * action.args["count"] + 30)
         return self.action_timeout
 
-    def _request(self, method: str, path: str, body: dict | None, budget: float) -> dict:
+    def _assign(self, episode_id: str) -> str:
+        """The sidecar holding the fewest of this backend's live episodes, first listed on a tie."""
+        with self._lock:
+            load = dict.fromkeys(self.urls, 0)
+            for home in self._homes.values():
+                load[home] += 1
+            home = min(self.urls, key=load.__getitem__)
+            self._homes[episode_id] = home
+            return home
+
+    def _home(self, episode_id: str) -> str:
+        """The episode's sidecar; an id this backend did not start goes to the first, which answers for it."""
+        with self._lock:
+            return self._homes.get(episode_id, self.urls[0])
+
+    def _release(self, episode_id: str) -> None:
+        with self._lock:
+            self._homes.pop(episode_id, None)
+
+    def _request(self, url: str, method: str, path: str, body: dict | None, budget: float) -> dict:
         data = json.dumps(body).encode() if body is not None else None
         request = urllib.request.Request(
-            self.url + path, data=data, method=method, headers={"Content-Type": "application/json"}
+            url + path, data=data, method=method, headers={"Content-Type": "application/json"}
         )
         try:
             with urllib.request.urlopen(request, timeout=budget + _HTTP_SLACK_S) as response:
@@ -76,4 +107,4 @@ class MineflayerBackend(BackendBase):
                 detail = ""
             raise MineflayerError(f"sidecar {method} {path} answered {error.code}: {detail}") from error
         except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
-            raise MineflayerError(f"sidecar at {self.url} unreachable for {method} {path}: {error}") from error
+            raise MineflayerError(f"sidecar at {url} unreachable for {method} {path}: {error}") from error

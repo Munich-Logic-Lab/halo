@@ -129,6 +129,26 @@ class AdapterTests(unittest.TestCase):
         self.backend.close(["e1", "unknown"])
         self.assertEqual([path for _, path, _ in _StubSidecar.requests], ["/episodes/e1", "/episodes/unknown"])
 
+    def test_episodes_spread_over_sidecars_and_stay_on_their_own(self):
+        class _SecondSidecar(_StubSidecar):
+            requests: list[tuple[str, str, dict | None]] = []
+
+        second = ThreadingHTTPServer(("127.0.0.1", 0), _SecondSidecar)
+        threading.Thread(target=second.serve_forever, daemon=True).start()
+        self.addCleanup(second.shutdown)
+        self.addCleanup(second.server_close)
+        urls = [f"http://127.0.0.1:{port}" for port in (self.server.server_port, second.server_port)]
+        backend = MineflayerBackend(url=",".join(urls))
+        backend.reset([EpisodeStart(f"e{i}", get_task("iron_age"), i) for i in range(4)])
+        backend.step([(f"e{i}", parse_action("wait", {"seconds": 1})) for i in range(4)])
+        backend.close([f"e{i}" for i in range(4)])
+        for stub in (_StubSidecar, _SecondSidecar):
+            started = {body["episode_id"] for method, path, body in stub.requests if path == "/episodes"}
+            self.assertEqual(len(started), 2, stub.__name__)  # the four episodes split evenly
+            acted = {path.split("/")[2] for method, path, _ in stub.requests if path.endswith("/act")}
+            closed = {path.split("/")[2] for method, path, _ in stub.requests if method == "DELETE"}
+            self.assertEqual((acted, closed), (started, started), stub.__name__)  # each stays where it started
+
     def test_an_unreachable_sidecar_raises(self):
         backend = MineflayerBackend(url="http://127.0.0.1:9", action_timeout=1)
         with self.assertRaisesRegex(MineflayerError, "unreachable"):

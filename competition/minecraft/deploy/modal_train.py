@@ -9,7 +9,7 @@ installs its JVM and Node in-job. This file only puts that environment on Modal.
 
 The local entrypoint reads the caller's environment (GAME_BACKEND, WORLD_COUNT,
 RAY_NUM_CPUS, TRAIN_MAX_STEPS, TEST_MAX_STEPS, RESUME_FROM, BASE_MODEL, TRAIN_WEIGHTS,
-TRAIN_ROWS, TRAIN_ATTN, TRAIN_OVERRIDES, MAX_TRAIN_ROW_TOKENS) and passes the values
+TRAIN_ROWS, TRAIN_ATTN, TRAIN_OVERRIDES, MAX_TRAIN_ROW_TOKENS, SIDECARS) and passes the values
 as function arguments: a Modal function's container never inherits the local shell.
 Three more set the container itself: GPU (default H200:2; B200:2 with TRAIN_ATTN=fa4),
 MODAL_SECRETS (comma-separated, default huggingface-secret,wandb-secret; empty for
@@ -69,6 +69,7 @@ KNOBS = (
     "TRAIN_ATTN",
     "TRAIN_OVERRIDES",
     "MAX_TRAIN_ROW_TOKENS",
+    "SIDECARS",
 )
 
 
@@ -105,6 +106,7 @@ def campaign(mode: str, knobs: dict[str, str] | None = None) -> str:
         "TRAIN_ATTN": knobs.get("TRAIN_ATTN", ""),
         "TRAIN_OVERRIDES": knobs.get("TRAIN_OVERRIDES", ""),
         "MAX_TRAIN_ROW_TOKENS": knobs.get("MAX_TRAIN_ROW_TOKENS", ""),
+        "SIDECARS": knobs.get("SIDECARS", "1"),
         # The checkpoint stays on the Modal volume; there is no bucket to sync to.
         "OUTPUT_ROOT": "/scratch/checkpoints",
         # Ray's sockets and GCS storage must sit on LOCAL disk: the volume is a

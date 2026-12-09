@@ -6,7 +6,8 @@
 #   start_stack.sh <world_count> <rcon_password>
 #
 # Environment: PAPER_VERSION (default 1.21.4), WORLD_SEED (default halo),
-# WORLD_MEMORY (default 2G), SIDECAR_PORT (default 8780). Paper jars cache in
+# WORLD_MEMORY (default 2G), SIDECAR_PORT (default 8780), SIDECARS (default 1):
+# the worlds split over that many sidecars on SIDECAR_PORT, SIDECAR_PORT+1, ... Paper jars cache in
 # $PAPER_CACHE_DIR (default /scratch/paper-jars). Keeps the servers in the
 # foreground set: the caller traps and kills this script's pid to stop them.
 set -euo pipefail
@@ -82,14 +83,12 @@ done
 # ── Mineflayer sidecar ───────────────────────────────────────────────────────
 worlds=$(python3 -c "
 print(','.join(f'127.0.0.1:{25565 + i}:{25700 + i}' for i in range($count)))")
-export MC_WORLDS=$worlds
 export RCON_PASSWORD=$password
 export BOTS_PER_WORLD=1
 export FREEZE_BETWEEN_ACTIONS=true
 export MC_VERSION=1.21.4
-export VIEWER_PORT_BASE=3100
-export VIEWER_PORTS=$count
-export SIDECAR_PORT=${SIDECAR_PORT:-8780}
+base_port=${SIDECAR_PORT:-8780}
+sidecars=${SIDECARS:-1}
 if [ ! -d "$sidecar_dir/node_modules" ]; then
   # A read-only mount (the job's /repo) cannot hold node_modules, so the whole
   # sidecar tree copies to writable scratch and installs there.
@@ -102,19 +101,31 @@ if [ ! -d "$sidecar_dir/node_modules" ]; then
   echo "installing the sidecar's Node modules in $sidecar_dir"
   (cd "$sidecar_dir" && npm ci --omit=dev) >> "$mc_root/npm.log" 2>&1 || { echo "npm ci failed:"; tail -30 "$mc_root/npm.log" >&2; exit 1; }
 fi
-# A pool's bots and prismarine viewers together exceed Node's default ~4 GB V8 heap
-# (the desktop's compose.yaml raises it the same way): the heap follows the world count,
-# 256 MB per bot-and-viewer slot, 8 GB at 32 worlds and 16 GB at 64.
-per_bot_heap_mb=${SIDE_CAR_HEAP_MB:-$((count * 256))}
-export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=$per_bot_heap_mb}"
-(cd "$sidecar_dir" && node src/server.js) >> "$mc_root/sidecar.log" 2>&1 &
-pids+=($!)
+# A sidecar is one Node process and runs all its bots on one thread: at 64 worlds a single
+# sidecar sat at a full core while the machine idled and actions timed out, so a large
+# fleet splits world i to sidecar i % SIDECARS. Its bots and prismarine viewers together
+# exceed Node's default ~4 GB V8 heap (the desktop's compose.yaml raises it the same way):
+# the heap follows the sidecar's world count, 256 MB per bot-and-viewer slot.
+group_size=$(( (count + sidecars - 1) / sidecars ))
+for ((s = 0; s < sidecars; s++)); do
+  group=$(python3 -c "
+print(','.join(f'127.0.0.1:{25565 + i}:{25700 + i}' for i in range($count) if i % $sidecars == $s))")
+  log=$mc_root/sidecar.log
+  [ "$s" = 0 ] || log=$mc_root/sidecar-$s.log
+  heap_mb=${SIDE_CAR_HEAP_MB:-$((group_size * 256))}
+  (cd "$sidecar_dir" && MC_WORLDS=$group SIDECAR_PORT=$((base_port + s)) \
+    VIEWER_PORT_BASE=$((3100 + s * group_size)) VIEWER_PORTS=$group_size \
+    NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=$heap_mb}" node src/server.js) >> "$log" 2>&1 &
+  pids+=($!)
+done
 
 deadline=$((SECONDS + 120))
-until curl -fsS "http://127.0.0.1:${SIDECAR_PORT:-8780}/health" >/dev/null 2>&1; do
-  [ "$SECONDS" -lt "$deadline" ] || { echo "sidecar never got healthy" >&2; tail -20 "$mc_root/sidecar.log" >&2; exit 1; }
-  sleep 3
+for ((s = 0; s < sidecars; s++)); do
+  until curl -fsS "http://127.0.0.1:$((base_port + s))/health" >/dev/null 2>&1; do
+    [ "$SECONDS" -lt "$deadline" ] || { echo "sidecar $s never got healthy" >&2; tail -20 "$mc_root/sidecar.log" >&2; exit 1; }
+    sleep 3
+  done
 done
-echo "sidecar healthy: $worlds"
+echo "$sidecars sidecar(s) healthy: $worlds"
 
 wait

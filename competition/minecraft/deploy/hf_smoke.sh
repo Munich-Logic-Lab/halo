@@ -161,7 +161,10 @@ if [ "$backend" = mineflayer ]; then
   # The sidecar starts only after every world opened its port, so its wait must
   # cover the whole fleet bring-up: 64 cold JVMs can take 15+ minutes.
   deadline=$((SECONDS + 900 + WORLD_COUNT * 12))
-  until (echo >/dev/tcp/127.0.0.1/"${SIDECAR_PORT:-8780}") 2>/dev/null; do
+  # SIDECARS splits the worlds over that many sidecars on consecutive ports (start_stack.sh); the last one
+  # opens its port only after the stack started them all.
+  last_sidecar_port=$(( ${SIDECAR_PORT:-8780} + ${SIDECARS:-1} - 1 ))
+  until (echo >/dev/tcp/127.0.0.1/"$last_sidecar_port") 2>/dev/null; do
     if ! kill -0 "$stack_pid" 2>/dev/null; then
       log "the Paper/sidecar stack died:"; tail -40 "$SCRATCH/logs/paper.log" >&2; exit 1
     fi
@@ -172,7 +175,12 @@ if [ "$backend" = mineflayer ]; then
 fi
 
 log "game service ($backend) on port $GAME_PORT"
-PYTHONPATH="$game_pythonpath" python3 -m mcgame.server --backend "$backend" --port "$GAME_PORT" \
+backend_options=()
+if [ "$backend" = mineflayer ]; then
+  sidecar_urls=$(python3 -c "print(','.join(f'http://127.0.0.1:{${SIDECAR_PORT:-8780} + s}' for s in range(${SIDECARS:-1})))")
+  backend_options=(--option "url=$sidecar_urls")
+fi
+PYTHONPATH="$game_pythonpath" python3 -m mcgame.server --backend "$backend" --port "$GAME_PORT" "${backend_options[@]}" \
   >> "$SCRATCH/logs/game.log" 2>&1 &
 game_pid=$!
 trap 'kill "${game_pid:-}" "${stack_pid:-}" 2>/dev/null || true' EXIT
