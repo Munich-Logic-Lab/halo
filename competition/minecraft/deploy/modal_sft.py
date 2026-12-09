@@ -1,10 +1,12 @@
 """The SFT warm start on Modal: Halo's SFT script in the halo:blackwell image, on B200s with FA4.
 
     ~/.local/bin/modal run competition/minecraft/deploy/modal_sft.py --dataset <local dataset dir> --gpus 2
+    ~/.local/bin/modal run competition/minecraft/deploy/modal_sft.py --dataset <name> --logs <eval run>,<eval run>
     ~/.local/bin/modal run competition/minecraft/deploy/modal_sft.py --check-only --dataset <local dataset dir>
 
-The dataset directory, written by halo_env/build_sft_dataset.py, is uploaded to the volume `halo-mc-sft` under
-datasets/<its name>; the checkpoints land under checkpoints/<run>. `--check-only` runs on CPU only: the environment tests
+A local dataset directory, written by halo_env/build_sft_dataset.py, is uploaded to the volume `halo-mc-sft` under
+datasets/<its name>. With `--logs`, the dataset is built on Modal instead, from those runs' logs on the eval volume
+`halo-mc-eval`, and named `--dataset`. The checkpoints land under checkpoints/<run>. `--check-only` runs on CPU only: the environment tests
 that need Halo, and Halo's completion masking on the dataset's last row, which must train that row's reasoning and
 tool call and nothing of its history. `--max-steps` bounds a smoke run.
 """
@@ -22,6 +24,7 @@ logger = logging.getLogger(__name__)
 IMAGE = "public.ecr.aws/whitecircle/halo:blackwell-1.3.0"
 REPO = "/workspace"
 VOLUME_DIR = "/vol"
+EVAL_DIR = "/runs"
 CONFIG = "competition/minecraft/halo_env/configs/gptoss-20b-minecraft-sft-warmstart.yaml"
 DATASET_PLACEHOLDER = "- <dataset dir written by build_sft_dataset.py>"
 
@@ -45,11 +48,33 @@ image = (
 )
 app = modal.App("halo-mc-sft", image=image)
 volume = modal.Volume.from_name("halo-mc-sft", create_if_missing=True)
+eval_runs = modal.Volume.from_name("halo-mc-eval", create_if_missing=True)
 
 
 def _run(command: list[str]) -> None:
     logger.warning("$ %s", " ".join(command))
     subprocess.run(command, cwd=REPO, env={**os.environ, **ENV}, check=True)
+
+
+@app.function(cpu=4.0, memory=16384, timeout=3600, volumes={VOLUME_DIR: volume, EVAL_DIR: eval_runs})
+def build(runs: list[str], dataset: str, keep_last_observations: int) -> None:
+    """Build the dataset `dataset` from the logs of the eval runs `runs`, beside the logs, without a download."""
+    logs = [f"{EVAL_DIR}/{run}/logs" for run in runs]
+    out = f"{VOLUME_DIR}/datasets/{dataset}"
+    keep = str(keep_last_observations)
+    _run(
+        [
+            sys.executable,
+            f"{_game}/halo_env/build_sft_dataset.py",
+            "--logs",
+            *logs,
+            "--out",
+            out,
+            "--keep-last-observations",
+            keep,
+        ]
+    )
+    volume.commit()
 
 
 @app.function(cpu=4.0, memory=16384, timeout=1800, volumes={VOLUME_DIR: volume})
@@ -101,13 +126,24 @@ def train_2(dataset: str, run: str, max_steps: int) -> None:
 
 @app.local_entrypoint()
 def main(
-    dataset: str, run: str = "sft-warmstart", gpus: int = 2, max_steps: int = 0, check_only: bool = False
+    dataset: str,
+    run: str = "sft-warmstart",
+    gpus: int = 2,
+    max_steps: int = 0,
+    check_only: bool = False,
+    logs: str = "",
+    keep_last_observations: int = 3,
 ) -> None:
-    local = Path(dataset)
-    name = local.name
-    with volume.batch_upload(force=True) as batch:
-        for split in ("train.jsonl", "test.jsonl"):
-            batch.put_file(local / split, f"datasets/{name}/{split}")
+    """`keep_last_observations` must equal the GRPO config's environment_kwargs value."""
+    if logs:
+        name = dataset
+        build.remote(logs.split(","), name, keep_last_observations)
+    else:
+        local = Path(dataset)
+        name = local.name
+        with volume.batch_upload(force=True) as batch:
+            for split in ("train.jsonl", "test.jsonl"):
+                batch.put_file(local / split, f"datasets/{name}/{split}")
     if check_only:
         check.remote(name)
         return

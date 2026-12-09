@@ -26,6 +26,8 @@ logger = logging.getLogger(__name__)
 
 REASONING_EFFORT = "low"  # the training config's environment_kwargs.reasoning_effort
 FAILED_PREFIX = "last action: failed"
+# What Halo's vLLM reasoning parser leaves of the harmony markers around a turn's analysis, decoded as words.
+CHANNEL_RESIDUE = ("analysis", "assistant")
 
 
 def _tool_call(raw_calls) -> dict:
@@ -36,6 +38,14 @@ def _tool_call(raw_calls) -> dict:
         "type": "function",
         "function": {"name": function["name"], "arguments": function["arguments"]},
     }
+
+
+def clean_reasoning(text: str) -> str:
+    """`text` without the channel words a served turn's reasoning carries at both ends; other text is unchanged."""
+    head, tail = CHANNEL_RESIDUE
+    if text.startswith(head) and text.endswith(tail):
+        return text[len(head) : -len(tail)]
+    return text
 
 
 def _view(history: list[dict], keep_last_observations: int) -> list[dict]:
@@ -79,7 +89,11 @@ def episode_rows(sft_row: dict, steps: list[dict], keep_last_observations: int) 
         valid = bool(step["action_valid"])
         claims = (step.get("score") or {}).get("false_claims", false_claims)
         if valid and index <= cut and not reply.startswith(FAILED_PREFIX) and claims == false_claims:
-            target = {"role": "assistant", "content": step.get("reasoning") or "", "tool_calls": [call]}
+            target = {
+                "role": "assistant",
+                "content": clean_reasoning(step.get("reasoning") or ""),
+                "tool_calls": [call],
+            }
             rows.append(
                 {
                     "prompt": [*_view(history, keep_last_observations), target],
@@ -104,12 +118,17 @@ def episode_rows(sft_row: dict, steps: list[dict], keep_last_observations: int) 
     return rows
 
 
-def _logged_episodes(log_dirs: list[Path]):
+def _logged_episodes(log_dirs: list[Path], unreadable: list[Path]):
+    """Each episode's paths and records; one whose files are cut off mid-write lands in `unreadable` instead."""
     for log_dir in log_dirs:
         for sft_path in sorted(log_dir.rglob("*.sft.jsonl")):
             steps_path = sft_path.with_name(sft_path.name.replace(".sft.jsonl", ".steps.jsonl"))
-            sft_row = json.loads(sft_path.read_text().splitlines()[0])
-            steps = [json.loads(line) for line in steps_path.read_text().splitlines() if line.strip()]
+            try:
+                sft_row = json.loads(sft_path.read_text().splitlines()[0])
+                steps = [json.loads(line) for line in steps_path.read_text().splitlines() if line.strip()]
+            except (json.JSONDecodeError, IndexError, FileNotFoundError):
+                unreadable.append(sft_path)
+                continue
             yield sft_path, sft_row, steps
 
 
@@ -124,7 +143,8 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
     by_episode: dict[str, list[dict]] = {}
-    for path, sft_row, steps in _logged_episodes(args.logs):
+    unreadable: list[Path] = []
+    for path, sft_row, steps in _logged_episodes(args.logs, unreadable):
         if not steps:
             continue
         seed = int(steps[0]["seed"])
@@ -153,6 +173,10 @@ def main() -> None:
     logger.info(
         "episodes: %d read, %d with kept turns; train rows per task: %s", len(by_episode), useful, dict(per_task)
     )
+    if unreadable:
+        logger.warning(
+            "%d episodes skipped, their logs cut off mid-write: %s", len(unreadable), [p.name for p in unreadable]
+        )
 
 
 if __name__ == "__main__":

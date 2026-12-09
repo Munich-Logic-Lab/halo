@@ -72,9 +72,11 @@ image = (
 )
 
 vllm_image = (
-    modal.Image.from_registry(VLLM_IMAGE)
+    # add_python gives Modal's runner an interpreter it can detect, and the pip install its dependencies, as the GRPO
+    # runner's image does; vLLM still runs on the image's own patched interpreter.
+    modal.Image.from_registry(VLLM_IMAGE, add_python="3.12")
+    .run_commands(f"python3 -m pip install --no-cache-dir 'modal=={modal.__version__}'")
     .entrypoint([])
-    .run_commands(f"python3 -m pip install --no-cache-dir 'modal=={modal.__version__}'")  # the image has no modal
     .env({"VLLM_SERVER_DEV_MODE": "0", "VLLM_ENFORCE_STRICT_TOOL_CALLING": "0", "HF_HOME": f"{MODELS_DIR}/hf"})
     .add_local_file(_local.parent.parent / "jinja-templates/gpt-oss/gpt-oss-harmony.jinja", TEMPLATE)
 )
@@ -316,7 +318,7 @@ def play_shard(
 @contextlib.contextmanager
 def _serving(model: str, run: str):
     """Start `serve_model` for `model`, yield its OpenAI base URL once it answers, and stop it on the way out."""
-    handoff = f"halo-mc-serve-{run}"
+    handoff = f"halo-mc-serve-{run}-{secrets.token_hex(4)}"  # its own Dict, so an older launch cannot stop it
     board = modal.Dict.from_name(handoff, create_if_missing=True)
     board.clear()
     call = serve_model.spawn(model, handoff)

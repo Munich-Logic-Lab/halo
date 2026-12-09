@@ -108,6 +108,34 @@ class SftDatasetTests(unittest.TestCase):
         )
         self.assertEqual([row["step"] for row in rows], [0])
 
+    def test_served_reasoning_loses_its_channel_words_and_nothing_else(self):
+        clean = build_sft_dataset.clean_reasoning
+        self.assertEqual(clean("analysisNeed logs first.assistant"), "Need logs first.")
+        self.assertEqual(clean("We need logs first."), "We need logs first.")
+        self.assertEqual(clean("analysis of the map says go north"), "analysis of the map says go north")
+
+    def test_a_log_cut_off_mid_write_is_skipped_and_the_rest_build(self):
+        self._play(_SOLVED, seed=1)
+        self._play(_SOLVED, seed=2)
+        path = next(self.logs.rglob("*seed2_*.sft.jsonl"))
+        path.write_text(path.read_text()[:500])
+        out = Path(self.tmp.name) / "out"
+        argv = [
+            "build",
+            "--logs",
+            str(self.logs),
+            "--out",
+            str(out),
+            "--keep-last-observations",
+            "3",
+            "--test-fraction",
+            "0",
+        ]
+        with mock.patch.object(sys, "argv", argv), self.assertLogs(build_sft_dataset.logger, "WARNING") as logs:
+            build_sft_dataset.main()
+        self.assertEqual(len((out / "train.jsonl").read_text().splitlines()), 6)
+        self.assertIn("1 episodes skipped", logs.output[0])
+
     def test_test_seed_logs_are_refused(self):
         self._play(_UNSOLVED, seed=TEST_SEED_OFFSET, max_turns=1)
         argv = [
