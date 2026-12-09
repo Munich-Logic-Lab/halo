@@ -9,8 +9,12 @@ installs its JVM and Node in-job. This file only puts that environment on Modal.
 
 The local entrypoint reads the caller's environment (GAME_BACKEND, WORLD_COUNT,
 RAY_NUM_CPUS, TRAIN_MAX_STEPS, TEST_MAX_STEPS, RESUME_FROM, BASE_MODEL, TRAIN_WEIGHTS,
-TRAIN_ROWS) and passes the values
+TRAIN_ROWS, TRAIN_ATTN, TRAIN_OVERRIDES, MAX_TRAIN_ROW_TOKENS) and passes the values
 as function arguments: a Modal function's container never inherits the local shell.
+Three more set the container itself: GPU (default H200:2; B200:2 with TRAIN_ATTN=fa4),
+MODAL_SECRETS (comma-separated, default huggingface-secret,wandb-secret; empty for
+none) and MODEL_VOLUME, a volume mounted at /models so BASE_MODEL can name a
+checkpoint on it, such as the SFT warm start's.
 
 Checkpoints stay on the Modal volume `halo-mc-campaign-scratch`; W&B telemetry goes
 through the `wandb-secret`.
@@ -40,7 +44,8 @@ def _image() -> modal.Image:
         # add_python gives Modal's own runner an interpreter it can detect; the image's
         # patched python still serves vLLM (that morning probe pattern worked).
         modal.Image.from_registry("public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0", add_python="3.12")
-        .run_commands("python3 -m pip install --no-cache-dir 'modal==1.6.2'")  # the image has no bare python/pip
+        # The image has no bare python or pip; the container's client must match the launching one.
+        .run_commands(f"python3 -m pip install --no-cache-dir 'modal=={modal.__version__}'")
         .add_local_dir(str(repo), remote_path="/repo", copy=True,
                        ignore=[".git", ".venv", "**/__pycache__", "node_modules"])
         .entrypoint([])
@@ -50,6 +55,21 @@ def _image() -> modal.Image:
 image = _image()
 
 scratch = modal.Volume.from_name("halo-mc-campaign-scratch", create_if_missing=True, version=2)
+SECRETS = "huggingface-secret,wandb-secret"
+KNOBS = (
+    "GAME_BACKEND",
+    "WORLD_COUNT",
+    "RAY_NUM_CPUS",
+    "TRAIN_MAX_STEPS",
+    "TEST_MAX_STEPS",
+    "RESUME_FROM",
+    "BASE_MODEL",
+    "TRAIN_WEIGHTS",
+    "TRAIN_ROWS",
+    "TRAIN_ATTN",
+    "TRAIN_OVERRIDES",
+    "MAX_TRAIN_ROW_TOKENS",
+)
 
 
 @app.function(
@@ -57,8 +77,7 @@ scratch = modal.Volume.from_name("halo-mc-campaign-scratch", create_if_missing=T
     gpu="H200:2",
     cpu=64,  # the documented ceiling; 64 actors need it beside vLLM and the trainer
     memory=245760,
-    volumes={"/scratch": scratch},
-    secrets=[modal.Secret.from_name("huggingface-secret"), modal.Secret.from_name("wandb-secret")],
+    volumes={"/scratch": scratch},  # the GPU, the secrets and a model volume are set per launch (main)
     timeout=9 * 60 * 60,  # the run window; billing stops when the function returns
     retries=modal.Retries(max_retries=0),  # a failed run must not re-bill
 )
@@ -83,6 +102,9 @@ def campaign(mode: str, knobs: dict[str, str] | None = None) -> str:
         "BASE_MODEL": knobs.get("BASE_MODEL", ""),
         "TRAIN_WEIGHTS": knobs.get("TRAIN_WEIGHTS", ""),
         "TRAIN_ROWS": knobs.get("TRAIN_ROWS", ""),
+        "TRAIN_ATTN": knobs.get("TRAIN_ATTN", ""),
+        "TRAIN_OVERRIDES": knobs.get("TRAIN_OVERRIDES", ""),
+        "MAX_TRAIN_ROW_TOKENS": knobs.get("MAX_TRAIN_ROW_TOKENS", ""),
         # The checkpoint stays on the Modal volume; there is no bucket to sync to.
         "OUTPUT_ROOT": "/scratch/checkpoints",
         # Ray's sockets and GCS storage must sit on LOCAL disk: the volume is a
@@ -116,10 +138,10 @@ def main(mode: str = "test"):
     # ride as arguments. An unset knob passes nothing, so the function defaults
     # apply: an empty string would override them and fall through to the
     # runner's own 16.
-    knobs = {
-        name: value
-        for name in ("GAME_BACKEND", "WORLD_COUNT", "RAY_NUM_CPUS", "TRAIN_MAX_STEPS", "TEST_MAX_STEPS", "RESUME_FROM",
-                     "BASE_MODEL", "TRAIN_WEIGHTS", "TRAIN_ROWS")
-        if (value := os.environ.get(name))
-    }
-    print(campaign.remote(mode, knobs))
+    knobs = {name: value for name in KNOBS if (value := os.environ.get(name))}
+    secrets = [modal.Secret.from_name(name) for name in os.environ.get("MODAL_SECRETS", SECRETS).split(",") if name]
+    volumes = {"/scratch": scratch}
+    if model_volume := os.environ.get("MODEL_VOLUME"):
+        volumes["/models"] = modal.Volume.from_name(model_volume)
+    gpu = os.environ.get("GPU", "H200:2")
+    print(campaign.with_options(gpu=gpu, secrets=secrets, volumes=volumes).remote(mode, knobs))

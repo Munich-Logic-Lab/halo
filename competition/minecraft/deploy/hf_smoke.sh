@@ -120,6 +120,17 @@ else
   # needs nvcc: the desktop venv drops it the same way and halo's dispatch
   # falls back to a torch implementation.
   uv sync --frozen --no-dev --no-install-package causal-conv1d
+  # TRAIN_ATTN=fa4 (Blackwell only): FA4 carries gpt-oss's live sinks and packs rows, which eager
+  # refuses. The wheel and the cutlass-dsl/quack pins are the halo:blackwell image's (Dockerfile).
+  if [ "${TRAIN_ATTN:-eager}" = fa4 ]; then
+    log "installing FlashAttention-4 into the trainer environment"
+    uv pip install --python "$UV_PROJECT_ENVIRONMENT/bin/python" "flash-attn-4[cu13]==4.0.0b37"
+    uv pip install --python "$UV_PROJECT_ENVIRONMENT/bin/python" --reinstall --no-deps \
+      nvidia-cutlass-dsl==4.6.2 nvidia-cutlass-dsl-libs-base==4.6.2 nvidia-cutlass-dsl-libs-core==4.6.2 \
+      nvidia-cutlass-dsl-libs-cu13==4.6.2 quack-kernels==0.6.4
+    uv pip uninstall --python "$UV_PROJECT_ENVIRONMENT/bin/python" nvidia-cutlass-dsl-libs-cu12 || true
+    "$UV_PROJECT_ENVIRONMENT/bin/python" -c "import cutlass.cute.nvgpu; from flash_attn.cute import flash_attn_func"
+  fi
 fi
 PYTHON_ENV_DIR=${UV_PROJECT_ENVIRONMENT:-/usr}
 PYTHON_ENV=$PYTHON_ENV_DIR/bin/python
@@ -286,7 +297,15 @@ log "vLLM healthy"
 # transient real headroom beside the 109 GiB steady state.
 MAX_TRAIN_ROW_TOKENS=${MAX_TRAIN_ROW_TOKENS:-10240}
 export PYTORCH_CUDA_ALLOC_CONF=${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}
-overrides=(--attn_implementation=eager --max_train_row_tokens=$MAX_TRAIN_ROW_TOKENS --gradient_checkpointing=true)
+case "${TRAIN_ATTN:-eager}" in
+  eager) attn=eager ;;
+  fa4) attn=flash_attention_4 ;;  # the config's own choice, on B200s
+  *) log "TRAIN_ATTN must be eager or fa4, got $TRAIN_ATTN"; exit 1 ;;
+esac
+overrides=(--attn_implementation=$attn --max_train_row_tokens=$MAX_TRAIN_ROW_TOKENS --gradient_checkpointing=true)
+# TRAIN_OVERRIDES: more trainer flags, one --key=value per word (e.g. --packed_microbatch_tokens=65536).
+# shellcheck disable=SC2206 # one flag per word
+overrides+=(${TRAIN_OVERRIDES:-})
 # W&B holds the live curves; its key arrives as a secret, never on the command line.
 # Halo sets WANDB_PROJECT from project_name, so the project is named here, not by an env var.
 case "$mode" in
