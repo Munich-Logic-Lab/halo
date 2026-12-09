@@ -10,14 +10,14 @@
   "steps_completed": 29,
   "episodes": 696,
   "trainer_errors": 0,
-  "step_wall_times_s": "mean 1091; range 780-1450 (slowest: checkpoint-15 save step)",
+  "step_wall_times_s": "mean 1091; range 361-1567; slowest step 20 (1567 s); the step-15 save took 787 s",
   "total_wall_time_h": 8.85,
-  "utilization": "99.4% of window in steps; prefetch_hit_rate 0.96 (64-actor pool)",
+  "window_utilization": "8.85 h of steps in a 9 h window; startup before the first step accounted for the remaining margin",
   "wandb_run": "env-grpo-minecraft-gmm-minecraft-train-run-002426",
-  "wandb_url": "https://wandb.ai/munich-logic-lab/halo-minecraft/runs/8f52e444",
+  "wandb_url": "https://forge.coreweave.com/wandb/munich-logic-lab/halo-minecraft/runs/8f52e444",
   "checkpoint_saved": "checkpoint-15 (step-15 weights, complete: 9 shards 41.8 GB, trainer_state, optimizer, adapters)",
   "checkpoint_gap": "steps 16-29 exist as completions only; the timeout killed the process before checkpoint-30",
-  "checkpoint_location": "Modal volume halo-mc-campaign-scratch, extracted to desktop /home/chrissi/mc-scratch/checkpoint-15 and Mac /tmp/run-002426",
+  "checkpoint_location": "Modal volume halo-mc-campaign-scratch, under checkpoints/minecraft-train-run-002426/",
   "completions": "29 parquet dirs, 696 episodes, 4.4 MB",
   "cost_usd": 92,
   "cost_per_step_usd": 3.1,
@@ -35,5 +35,5 @@
     "step_29": 0.2959,
     "mean": 0.1249
   },
-  "notes": "First full 64-environment run. Reward rose from negative to ~+0.30 by step 20 and held; iron_age solve_rate first left 0 at step 3 (0.0625, one episode solved) and smelting rows entered sampling by step 4. Halo deals rows by length, so early steps are iron_age-heavy and later steps mix tasks. Launch required five fixes (env passthrough, empty-string knobs, Path import, fleet-scaled deadlines, eager-attention row cap 10240 + expandable_segments after two OOMs); commits 78b3fac3..af362134. Eval of checkpoint-15 vs the banked parity baseline runs 2026-12-09 on the desktop 5090 (MXFP4 base + trained LoRA)."
+  "notes": "First full 64-environment run. Reward rose from negative to ~+0.30 by step 20 and held. iron_age solved only two episodes across the run (step 3 solved 1 of 16 rows, step 18 solved 2 of 23), so this is not a trend. Halo deals rows by length, so early steps are iron_age-heavy and later steps mix tasks. Launch required five fixes (env passthrough, empty-string knobs, Path import, fleet-scaled deadlines, eager-attention row cap 10240 + expandable_segments after two OOMs); commits 78b3fac3..af362134. Reasoning effort is not recorded in the run config, so training-parity with the banked parity baseline is unproven. Eval of checkpoint-15 vs the baseline runs 2026-12-09 on the desktop 5090 (MXFP4 base + trained LoRA)."
 }
