@@ -124,12 +124,17 @@ else
   # refuses. The wheel and the cutlass-dsl/quack pins are the halo:blackwell image's (Dockerfile).
   if [ "${TRAIN_ATTN:-eager}" = fa4 ]; then
     log "installing FlashAttention-4 into the trainer environment"
-    uv pip install --python "$UV_PROJECT_ENVIRONMENT/bin/python" "flash-attn-4[cu13]==4.0.0b37"
-    uv pip install --python "$UV_PROJECT_ENVIRONMENT/bin/python" --reinstall --no-deps \
+    trainer_python=$UV_PROJECT_ENVIRONMENT/bin/python
+    torch_before=$("$trainer_python" -c "import torch; print(torch.__version__)")
+    # --no-deps: the locked environment has FA4's other requirements, and resolving them would pull PyPI's cu12 torch
+    # over the locked cu130 build.
+    uv pip install --python "$trainer_python" --no-deps "flash-attn-4==4.0.0b37"
+    uv pip install --python "$trainer_python" --reinstall --no-deps \
       nvidia-cutlass-dsl==4.6.2 nvidia-cutlass-dsl-libs-base==4.6.2 nvidia-cutlass-dsl-libs-core==4.6.2 \
       nvidia-cutlass-dsl-libs-cu13==4.6.2 quack-kernels==0.6.4
-    uv pip uninstall --python "$UV_PROJECT_ENVIRONMENT/bin/python" nvidia-cutlass-dsl-libs-cu12 || true
-    "$UV_PROJECT_ENVIRONMENT/bin/python" -c "import cutlass.cute.nvgpu; from flash_attn.cute import flash_attn_func"
+    "$trainer_python" -c "import torch, torchvision, cutlass.cute.nvgpu; from flash_attn.cute import flash_attn_func"
+    torch_after=$("$trainer_python" -c "import torch; print(torch.__version__)")
+    [ "$torch_after" = "$torch_before" ] || { log "the FA4 install changed torch $torch_before -> $torch_after"; exit 1; }
   fi
 fi
 PYTHON_ENV_DIR=${UV_PROJECT_ENVIRONMENT:-/usr}
