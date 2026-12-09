@@ -168,6 +168,7 @@ def serve_model(model: str, handoff: str) -> None:
     """Serve `model` with Halo's patched vLLM, flagged as the GRPO runner flags it, publish the tunnel URL under "url"
     in the Dict `handoff`, and serve until that Dict holds "done". Raises when the server dies or never answers."""
     board = modal.Dict.from_name(handoff)
+    models.reload()  # a checkpoint committed after this container started is otherwise invisible
     server = subprocess.Popen(
         ["vllm", "serve", model, "--served-model-name", SERVED_MODEL, "--host", "0.0.0.0", "--port", "8000",
          "--tensor-parallel-size", "1", "--gpu-memory-utilization", "0.90", "--dtype", "auto",
