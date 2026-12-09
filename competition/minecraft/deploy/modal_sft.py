@@ -23,6 +23,7 @@ IMAGE = "public.ecr.aws/whitecircle/halo:blackwell-1.3.0"
 REPO = "/workspace"
 VOLUME_DIR = "/vol"
 CONFIG = "competition/minecraft/halo_env/configs/gptoss-20b-minecraft-sft-warmstart.yaml"
+DATASET_PLACEHOLDER = "- <dataset dir written by build_sft_dataset.py>"
 
 # The container re-imports this file as /root/modal_sft.py, where no repository sits above it.
 _repo = Path(__file__).resolve().parents[3] if modal.is_local() else Path("/")
@@ -63,13 +64,27 @@ def check(dataset: str) -> None:
 
 
 def _train(dataset: str, run: str, gpus: int, max_steps: int) -> None:
+    # Halo reads a local folder only as a save_to_disk DatasetDict, which keeps the held-out split as `test`.
+    source = f"{VOLUME_DIR}/datasets/{dataset}"
+    saved = f"/tmp/datasets/{dataset}"
+    splits = {split: f"{source}/{split}.jsonl" for split in ("train", "test")}
+    _run(
+        [
+            sys.executable,
+            "-c",
+            f"import datasets; datasets.load_dataset('json', data_files={splits!r}).save_to_disk({saved!r})",
+        ]
+    )
+    # `dataset` is a list field, which Halo takes only from the YAML, so the run gets its own copy of the config.
+    config = Path("/tmp/sft-run.yaml")
+    text = (Path(REPO) / CONFIG).read_text()
+    config.write_text(text.replace(DATASET_PLACEHOLDER, f"- {saved}"))
     overrides = [
-        f"--dataset={VOLUME_DIR}/datasets/{dataset}",
         f"--output_dir={VOLUME_DIR}/checkpoints/{run}",
         *([f"--max_steps={max_steps}", f"--save_steps={max_steps}", f"--eval_steps={max_steps}"] if max_steps else []),
     ]
     try:
-        _run(["torchrun", f"--nproc_per_node={gpus}", "scripts/training/sft.py", CONFIG, *overrides])
+        _run(["torchrun", f"--nproc_per_node={gpus}", "scripts/training/sft.py", str(config), *overrides])
     finally:
         volume.commit()
 

@@ -61,10 +61,13 @@ def episode_rows(sft_row: dict, steps: list[dict], keep_last_observations: int) 
     """The rows one logged episode yields. Raises ValueError when its steps and messages do not line up."""
     messages = sft_row["messages"]
     assistants = [message for message in messages if message["role"] == "assistant"]
+    if len(assistants) == len(steps) + 1 and not assistants[-1].get("tool_calls"):
+        assistants.pop()  # the reply without a call that ended the episode, which the loop logs as no step
     if len(assistants) != len(steps):
         raise ValueError(f"{len(assistants)} assistant messages against {len(steps)} logged steps")
     replies = {message.get("tool_call_id"): message for message in messages if message["role"] == "tool"}
     cut = _progress_cut(steps)
+    tools = json.dumps(sft_row["tools"])  # JSON text: Arrow would merge the schemas' keys and fill the gaps with nulls
     history = list(messages[:2])  # the system prompt and the task with the first observation
     false_claims = 0
     rows = []
@@ -80,7 +83,7 @@ def episode_rows(sft_row: dict, steps: list[dict], keep_last_observations: int) 
             rows.append(
                 {
                     "prompt": [*_view(history, keep_last_observations), target],
-                    "tools": sft_row["tools"],
+                    "tools": tools,
                     "reasoning_effort": REASONING_EFFORT,
                     "task": step["task"],
                     "seed": int(step["seed"]),

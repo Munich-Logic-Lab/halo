@@ -9,6 +9,10 @@ untouched terrain. Logs, SFT rows and videos land on the Modal volume `halo-mc-e
 point writes <out>/<run>/summary.json, then fetch the rest with `modal volume get halo-mc-eval <run> <dir>`.
 The model key comes from the Modal secret `openrouter` (OPENROUTER_API_KEY). Running the server accepts the
 Minecraft EULA (https://aka.ms/MinecraftEULA), which the person launching this does.
+
+`--serve <model>` plays against our own server instead: Halo's patched vLLM, launched as the GRPO runner launches it,
+on one H100 for the length of the run, serving a hub id or a checkpoint path on the volume `halo-mc-sft` (mounted at
+/models), with the reasoning effort as a top-level field and the `<|call|>` stop, as Halo's rollouts send them.
 """
 
 import contextlib
@@ -41,6 +45,11 @@ SERVER_DIR = Path("/srv/mc")
 GAME_PORT = 8766
 SIDECAR_PORT = 8780
 SERVER_START_S = 240  # a fresh world generates its spawn area before the server answers
+VLLM_IMAGE = "public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0"
+VLLM_START_S = 1800  # a first start downloads the 41 GB checkpoint
+SERVED_MODEL = "policy"
+MODELS_DIR = "/models"
+TEMPLATE = "/templates/gpt-oss-harmony.jinja"
 
 _local = Path(__file__).resolve().parent.parent  # competition/minecraft
 
@@ -62,8 +71,17 @@ image = (
     .add_local_dir(_local / "halo_env", f"{APP_DIR}/halo_env", ignore=["**/__pycache__"])
 )
 
+vllm_image = (
+    modal.Image.from_registry(VLLM_IMAGE)
+    .entrypoint([])
+    .run_commands(f"python3 -m pip install --no-cache-dir 'modal=={modal.__version__}'")  # the image has no modal
+    .env({"VLLM_SERVER_DEV_MODE": "0", "VLLM_ENFORCE_STRICT_TOOL_CALLING": "0", "HF_HOME": f"{MODELS_DIR}/hf"})
+    .add_local_file(_local.parent.parent / "jinja-templates/gpt-oss/gpt-oss-harmony.jinja", TEMPLATE)
+)
+
 app = modal.App("halo-mc-eval", image=image)
 volume = modal.Volume.from_name("halo-mc-eval", create_if_missing=True)
+models = modal.Volume.from_name("halo-mc-sft", create_if_missing=True)
 
 
 def _server_properties(rcon_password: str) -> str:
@@ -94,6 +112,14 @@ def _wait_for(url: str, seconds: float) -> None:
         except OSError:
             time.sleep(1)
     raise TimeoutError(f"{url} did not answer within {seconds:.0f} s")
+
+
+def _answers(url: str) -> bool:
+    try:
+        with urllib.request.urlopen(url, timeout=2):
+            return True
+    except OSError:
+        return False
 
 
 def _accepts(port: int) -> bool:
@@ -135,6 +161,38 @@ def _stop(process: subprocess.Popen | None) -> None:
         process.kill()
 
 
+@app.function(image=vllm_image, gpu="H100", cpu=8.0, memory=65536, timeout=10 * 3600, volumes={MODELS_DIR: models})
+def serve_model(model: str, handoff: str) -> None:
+    """Serve `model` with Halo's patched vLLM, flagged as the GRPO runner flags it, publish the tunnel URL under "url"
+    in the Dict `handoff`, and serve until that Dict holds "done". Raises when the server dies or never answers."""
+    board = modal.Dict.from_name(handoff)
+    server = subprocess.Popen(
+        ["vllm", "serve", model, "--served-model-name", SERVED_MODEL, "--host", "0.0.0.0", "--port", "8000",
+         "--tensor-parallel-size", "1", "--gpu-memory-utilization", "0.90", "--dtype", "auto",
+         "--moe-backend", "triton", "--enable-prefix-caching", "--enable-auto-tool-choice",
+         "--tool-parser-plugin", "/opt/gpt_oss_text_tool_parser.py", "--tool-call-parser", "gpt_oss_text",
+         "--reasoning-parser-plugin", "/opt/gpt_oss_reasoning_parser.py", "--reasoning-parser", "openai_gptoss",
+         "--chat-template", TEMPLATE],
+        stdin=subprocess.DEVNULL,
+    )  # fmt: skip
+    try:
+        deadline = time.monotonic() + VLLM_START_S
+        while not _answers("http://127.0.0.1:8000/health"):
+            if server.poll() is not None:
+                raise RuntimeError(f"vLLM exited with {server.returncode} while starting {model}")
+            if time.monotonic() > deadline:
+                raise TimeoutError(f"vLLM did not answer within {VLLM_START_S} s")
+            time.sleep(5)
+        with modal.forward(8000) as tunnel:
+            board["url"] = tunnel.url
+            while not board.get("done", False):
+                if server.poll() is not None:
+                    raise RuntimeError(f"vLLM exited with {server.returncode} while serving")
+                time.sleep(10)
+    finally:
+        _stop(server)
+
+
 @app.function(
     cpu=4.0,
     memory=8192,
@@ -154,11 +212,13 @@ def play_shard(
     history_turns: int = 20,
     keep_last_observations: int = 6,
     fresh_world: bool = True,
+    served: bool = False,
 ) -> list[dict]:
     """Play `jobs` (task, seed, repeat) one after another; return each episode's score. `max_turns` and
-    `time_budget_s` replace every task's own cap and budget when set; `history_turns` and `keep_last_observations` are
-    the agent loop's history window. `fresh_world` generates a new world per episode, as the eval needs; without it
-    the shard keeps one world and restarts it only after a fault, which suits collecting training data."""
+        `time_budget_s` replace every task's own cap and budget when set; `history_turns` and `keep_last_observations` are
+        the agent loop's history window. `fresh_world` generates a new world per episode, as the eval needs; without it
+        the shard keeps one world and restarts it only after a fault, which suits collecting training data. `served` marks
+    `llm_url` as our own vLLM server rather than OpenRouter."""
     sys.path.insert(0, APP_DIR)
     from agent.llm_client import OpenAIChatClient  # noqa: PLC0415 - exists only inside the image
     from agent.loop import AgentConfig, run_episode  # noqa: PLC0415
@@ -196,11 +256,17 @@ def play_shard(
             )  # fmt: skip
         _wait_for(f"http://127.0.0.1:{GAME_PORT}/v1/health", 60)
         game = GameClient(f"http://127.0.0.1:{GAME_PORT}")
-        client = OpenAIChatClient(
-            base_url=llm_url, model=model, api_key=os.environ["OPENROUTER_API_KEY"], temperature=1.0,
-            max_tokens=4096, stop=(), extra_body={"reasoning": {"effort": "low"},
-            **({"provider": {"ignore": ignore_providers}} if ignore_providers else {})},
-        )  # fmt: skip
+        if served:  # as Halo's rollouts ask: the level top-level, and the stop a raw gpt-oss server needs
+            client = OpenAIChatClient(
+                base_url=llm_url, model=model, api_key="unused", temperature=1.0, max_tokens=4096,
+                reasoning_effort="low",
+            )  # fmt: skip
+        else:
+            client = OpenAIChatClient(
+                base_url=llm_url, model=model, api_key=os.environ["OPENROUTER_API_KEY"], temperature=1.0,
+                max_tokens=4096, stop=(), extra_body={"reasoning": {"effort": "low"},
+                **({"provider": {"ignore": ignore_providers}} if ignore_providers else {})},
+            )  # fmt: skip
         server = sidecar = None
         for task, seed, repeat in jobs:
             try:
@@ -247,6 +313,36 @@ def play_shard(
     return results
 
 
+@contextlib.contextmanager
+def _serving(model: str, run: str):
+    """Start `serve_model` for `model`, yield its OpenAI base URL once it answers, and stop it on the way out."""
+    handoff = f"halo-mc-serve-{run}"
+    board = modal.Dict.from_name(handoff, create_if_missing=True)
+    board.clear()
+    call = serve_model.spawn(model, handoff)
+    try:
+        deadline = time.monotonic() + VLLM_START_S + 600
+        while "url" not in board:
+            try:
+                call.get(timeout=0)
+            except TimeoutError:
+                pass
+            else:
+                raise RuntimeError("the vLLM server returned before publishing its URL")
+            if time.monotonic() > deadline:
+                raise TimeoutError("the vLLM server never published its URL")
+            time.sleep(10)
+        logger.warning("serving %s at %s", model, board["url"])
+        yield f"{board['url']}/v1"
+    finally:
+        board["done"] = True
+        try:
+            call.get(timeout=300)
+        except TimeoutError:
+            call.cancel()
+        modal.Dict.objects.delete(handoff)
+
+
 @app.local_entrypoint()
 def main(
     run: str,
@@ -264,12 +360,14 @@ def main(
     history_turns: int = 20,
     keep_last_observations: int = 6,
     fresh_world: bool = True,
+    serve: str = "",
     out: str = str(Path.home() / "Documents/projects/mc-runs"),
 ) -> None:
     """`only` plays just the listed task:seed:repeat episodes; `ignore_providers` names OpenRouter providers to skip
     (one that cannot parse gpt-oss tool calls, say). `max_turns` and `time_budget_min` replace every task's own turn
     cap and game-time budget; 0 keeps the task's. `history_turns` and `keep_last_observations` set the agent loop's
-    history (0 and 0 is the full history); `--no-fresh-world` reuses one world per container, for training data."""
+    history (0 and 0 is the full history); `--no-fresh-world` reuses one world per container, for training data.
+    `serve` plays against our own vLLM server of that model (a hub id or a path under /models) instead of `llm_url`."""
     sys.path.insert(0, str(_local))
     from agent.evaluate import summarize  # noqa: PLC0415 - the local side imports the repo's code by path
     from agent.loop import EpisodeResult  # noqa: PLC0415
@@ -287,8 +385,11 @@ def main(
     parts = [jobs[index::shards] for index in range(shards) if jobs[index::shards]]
     limits = (max_turns or None, time_budget_min * 60 or None)
     history = (history_turns, keep_last_observations, fresh_world)
-    calls = ((run, part, model, llm_url, record, skipped, *limits, *history) for part in parts)
-    rows = [row for part in play_shard.starmap(calls) for row in part]
+    with contextlib.ExitStack() as served:
+        if serve:
+            llm_url, model = served.enter_context(_serving(serve, run)), SERVED_MODEL
+        calls = ((run, part, model, llm_url, record, skipped, *limits, *history, bool(serve)) for part in parts)
+        rows = [row for part in play_shard.starmap(calls) for row in part]
     played = [row for row in rows if "score" in row]
     results = [
         EpisodeResult(row["episode_id"], row["task"], row["seed"], row["turns"], row["done"], row["score"])
@@ -296,7 +397,7 @@ def main(
     ]
     summary = {
         "model": model,
-        "provider": llm_url,
+        "provider": f"vLLM on Modal serving {serve}" if serve else llm_url,
         "tasks": tasks.split(","),
         "seeds": list(range(TEST_SEED_OFFSET, TEST_SEED_OFFSET + seeds)),
         "repeats": repeats,
