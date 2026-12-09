@@ -100,6 +100,15 @@ class SftDatasetTests(unittest.TestCase):
         rows = build_sft_dataset.episode_rows(*self._play(_UNSOLVED, seed=2, max_turns=3), keep_last_observations=3)
         self.assertEqual([row["step"] for row in rows], [0, 1])
 
+    def test_waits_and_goal_churn_are_not_kept(self):
+        plans = [("plan", {"parent": "g", "subgoals": [{"text": f"step {n}"}]}) for n in range(5)]
+        calls = [("wait", {"seconds": 5}), *plans, *_SOLVED[3:]]
+        rows = build_sft_dataset.episode_rows(*self._play(calls, seed=4), keep_last_observations=3)
+        kept = [row["prompt"][-1]["tool_calls"][0]["function"]["name"] for row in rows]
+        self.assertNotIn("wait", kept)
+        self.assertEqual(kept.count("plan"), build_sft_dataset.MAX_GOAL_EDITS)
+        self.assertEqual(kept[-1], "craft")
+
     def test_an_episode_that_ends_without_a_call_still_lines_up(self):
         # Three replies without a call end the episode; the loop logs the first two as steps and not the third.
         rows = build_sft_dataset.episode_rows(

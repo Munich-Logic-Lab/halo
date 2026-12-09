@@ -35,7 +35,7 @@ def _game_episode(trajectory: Trajectory | None) -> str:
 
 class MinecraftEnvironment(AsyncNativeToolUseEnvironment):
     DEFAULT_MAX_TURNS = 400
-    SHAPING_COMPONENTS = ("false_claims",)
+    SHAPING_COMPONENTS = ("false_claims", "solve_speed")
 
     def __init__(
         self,
@@ -43,18 +43,24 @@ class MinecraftEnvironment(AsyncNativeToolUseEnvironment):
         false_claim_penalty: float = 0.1,
         request_timeout: float = 600.0,
         keep_last_observations: int = 0,
+        solve_speed_bonus: float = 0.0,
         **kwargs,
     ):
         """`service_url` is the game service's base URL. `false_claim_penalty` is charged per `done` the game did not
         confirm. `keep_last_observations` > 0 keeps that many latest game replies whole and cuts older ones to their
-        first line, as the agent loop's flag of the same name does; 0 keeps the full history."""
-        require_finite(type(self).__name__, ge=0, false_claim_penalty=false_claim_penalty)
+        first line, as the agent loop's flag of the same name does; 0 keeps the full history. `solve_speed_bonus` pays a
+        solved episode up to that much more the fewer of `max_turns` it used, a training signal only: the eval scores
+        the objective."""
+        require_finite(
+            type(self).__name__, ge=0, false_claim_penalty=false_claim_penalty, solve_speed_bonus=solve_speed_bonus
+        )
         if isinstance(keep_last_observations, bool) or not isinstance(keep_last_observations, int):
             raise ValueError(f"keep_last_observations must be an int, got {keep_last_observations!r}")
         if keep_last_observations < 0:
             raise ValueError(f"keep_last_observations must be 0 (full history) or more, got {keep_last_observations}")
         self.client = GameClient(service_url, timeout=request_timeout)
         self.false_claim_penalty = false_claim_penalty
+        self.solve_speed_bonus = solve_speed_bonus
         self.keep_last_observations = keep_last_observations
         # A cut reply makes each turn's prompt no prefix of the next one's, so Halo trains per-turn rows.
         self.rewrites_history_in_view = keep_last_observations > 0
@@ -111,8 +117,13 @@ class MinecraftEnvironment(AsyncNativeToolUseEnvironment):
         if trajectory.info.get(EPISODE_INVALID_KEY):
             return EpisodeGrade(0.0)
         score = trajectory.info[GAME_SCORE_KEY]
+        turns_left = max(0.0, 1.0 - score["turns"] / self.max_turns) if score["root_reached"] else 0.0
         return EpisodeGrade(
-            score["objective"], shaping={"false_claims": -self.false_claim_penalty * score["false_claims"]}
+            score["objective"],
+            shaping={
+                "false_claims": -self.false_claim_penalty * score["false_claims"],
+                "solve_speed": self.solve_speed_bonus * turns_left,
+            },
         )
 
     def rollout_metrics(self, trajectory: Trajectory) -> dict[str, float]:

@@ -42,6 +42,10 @@ environment_kwargs:
   # ran past max_train_row_tokens 10240 and left the batch: the late turns, where smelting and iron happen. With 3,
   # none did (3,296 logged turns, harmony template). Eval the result with the agent loop's --keep-last-observations 3.
   keep_last_observations: 3
+  # Up to this much more for a solve the fewer of max_turns it used. Unsolved iron_age episodes end at the turn cap
+  # after 1-10 of their 30 game minutes, looping on failed actions (served eval, 2026-12-09), so turns are what to
+  # save. Training only: the eval scores the objective.
+  solve_speed_bonus: 0.2
   false_claim_penalty: 0.1   # per `done` the game did not confirm
   reasoning_effort: low      # short turns: a game action needs little reasoning
   max_length_cutoff_recoveries: 2

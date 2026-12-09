@@ -7,7 +7,9 @@ A row is the history the environment shows before a turn (refused calls as `Erro
 nudges left out, older replies cut as `keep_last_observations` cuts them) plus that turn's reasoning and tool call,
 the last message, which is the only one trained (`train_on_last_assistant_only`). A turn is kept when the game ran it
 (`action_valid`), it did not fail, it claimed no goal falsely, and it came no later than the episode's last new
-milestone, so a solved episode keeps all its working turns and an unsolved one the stretch that made progress. Logs
+milestone, so a solved episode keeps all its working turns and an unsolved one the stretch that made progress. A
+`wait` is never kept, and at most `MAX_GOAL_EDITS` `plan` and `drop` turns per episode: those always succeed, so a
+filter that only drops failures would leave them overrepresented, and a model trained on them learns to stall. Logs
 from test seeds are refused: they belong to the eval. Standard library only.
 """
 
@@ -26,6 +28,9 @@ logger = logging.getLogger(__name__)
 
 REASONING_EFFORT = "low"  # the training config's environment_kwargs.reasoning_effort
 FAILED_PREFIX = "last action: failed"
+STALLING_TOOLS = frozenset({"wait"})
+GOAL_EDITS = frozenset({"plan", "drop"})
+MAX_GOAL_EDITS = 3  # per episode: enough to lay out and revise a plan, short of churning it
 # What Halo's vLLM reasoning parser leaves of the harmony markers around a turn's analysis, decoded as words.
 CHANNEL_RESIDUE = ("analysis", "assistant")
 
@@ -80,6 +85,7 @@ def episode_rows(sft_row: dict, steps: list[dict], keep_last_observations: int) 
     tools = json.dumps(sft_row["tools"])  # JSON text: Arrow would merge the schemas' keys and fill the gaps with nulls
     history = list(messages[:2])  # the system prompt and the task with the first observation
     false_claims = 0
+    goal_edits = 0
     rows = []
     for index, (assistant, step) in enumerate(zip(assistants, steps, strict=True)):
         if not step.get("tool") or step.get("args") is None:
@@ -88,7 +94,11 @@ def episode_rows(sft_row: dict, steps: list[dict], keep_last_observations: int) 
         reply = replies[call["id"]]["content"]
         valid = bool(step["action_valid"])
         claims = (step.get("score") or {}).get("false_claims", false_claims)
-        if valid and index <= cut and not reply.startswith(FAILED_PREFIX) and claims == false_claims:
+        name = call["function"]["name"]
+        worked = valid and not reply.startswith(FAILED_PREFIX) and claims == false_claims
+        edits_left = name not in GOAL_EDITS or goal_edits < MAX_GOAL_EDITS
+        if worked and index <= cut and name not in STALLING_TOOLS and edits_left:
+            goal_edits += name in GOAL_EDITS
             target = {
                 "role": "assistant",
                 "content": clean_reasoning(step.get("reasoning") or ""),

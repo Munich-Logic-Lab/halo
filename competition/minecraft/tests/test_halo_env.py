@@ -8,6 +8,7 @@ import asyncio
 import importlib.util
 import json
 import threading
+import types
 import unittest
 from pathlib import Path
 
@@ -142,6 +143,20 @@ class MinecraftEnvironmentTests(unittest.TestCase):
             self.assertTrue(older["content"].endswith(OMITTED_SUFFIX))
             self.assertNotIn("\n", older["content"])
         self.assertIn("inventory:", replies[-1]["content"])
+
+    def test_a_solve_earns_its_speed_bonus_and_a_miss_does_not(self):
+        from halo_env.minecraft_environment import GAME_SCORE_KEY, MinecraftEnvironment  # noqa: PLC0415
+
+        environment = MinecraftEnvironment(service_url=self.url, solve_speed_bonus=0.2, max_turns=100)
+        trajectory = types.SimpleNamespace(info={})
+        solved = {"objective": 1.0, "root_reached": True, "turns": 25, "false_claims": 0}
+        trajectory.info[GAME_SCORE_KEY] = solved
+        self.assertAlmostEqual(environment._grade_episode(trajectory).shaping["solve_speed"], 0.2 * 0.75)
+        trajectory.info[GAME_SCORE_KEY] = {**solved, "root_reached": False, "objective": 0.6}
+        self.assertEqual(environment._grade_episode(trajectory).shaping["solve_speed"], 0.0)
+        default = self._environment()
+        trajectory.info[GAME_SCORE_KEY] = solved
+        self.assertEqual(default._grade_episode(trajectory).shaping["solve_speed"], 0.0)
 
     def test_short_history_refuses_a_negative_count(self):
         from halo_env.minecraft_environment import MinecraftEnvironment  # noqa: PLC0415 - needs the Halo image
