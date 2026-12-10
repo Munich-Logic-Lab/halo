@@ -29,7 +29,8 @@ use_peft: true
 lora_r: 64
 lora_alpha: 128
 lora_target_modules: [q_proj, k_proj, v_proj, o_proj, gate_up_proj, down_proj]
-lora_modules_to_save: [embed_tokens, lm_head]
+# No modules_to_save: the embedding and head stay frozen, so an adapter merges as the SFT warm start's does and the
+# optimizer holds no 18 GB of their Adam state.
 merge_expert_lora_on_save: true
 
 # --- Environment ---

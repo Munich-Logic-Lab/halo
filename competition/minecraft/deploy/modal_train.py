@@ -11,7 +11,8 @@ The local entrypoint reads the caller's environment (GAME_BACKEND, WORLD_COUNT,
 RAY_NUM_CPUS, TRAIN_MAX_STEPS, TEST_MAX_STEPS, RESUME_FROM, BASE_MODEL, TRAIN_WEIGHTS,
 TRAIN_ROWS, TRAIN_ATTN, TRAIN_OVERRIDES, MAX_TRAIN_ROW_TOKENS, SIDECARS) and passes the values
 as function arguments: a Modal function's container never inherits the local shell.
-Three more set the container itself: GPU (default H200:2; B200:2 with TRAIN_ATTN=fa4),
+Four more set the container itself: GPU (default H200:2; B200:2 with TRAIN_ATTN=fa4), TIMEOUT_HOURS (default 9,
+the hard stop that also caps the bill),
 MODAL_SECRETS (comma-separated, default huggingface-secret,wandb-secret; empty for
 none) and MODEL_VOLUME, a volume mounted at /models so BASE_MODEL can name a
 checkpoint on it, such as the SFT warm start's.
@@ -146,4 +147,5 @@ def main(mode: str = "test"):
     if model_volume := os.environ.get("MODEL_VOLUME"):
         volumes["/models"] = modal.Volume.from_name(model_volume)
     gpu = os.environ.get("GPU", "H200:2")
-    print(campaign.with_options(gpu=gpu, secrets=secrets, volumes=volumes).remote(mode, knobs))
+    timeout = int(float(os.environ.get("TIMEOUT_HOURS", "9")) * 3600)
+    print(campaign.with_options(gpu=gpu, secrets=secrets, volumes=volumes, timeout=timeout).remote(mode, knobs))

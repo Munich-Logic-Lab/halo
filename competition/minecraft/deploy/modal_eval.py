@@ -200,8 +200,7 @@ def serve_model(model: str, handoff: str) -> None:
     cpu=4.0,
     memory=8192,
     timeout=6 * 3600,
-    secrets=[modal.Secret.from_name("openrouter")],
-    volumes={RUNS_DIR: volume},
+    volumes={RUNS_DIR: volume},  # the OpenRouter key is attached per launch, in main: a served run needs none
 )
 def play_shard(
     run: str,
@@ -392,7 +391,8 @@ def main(
         if serve:
             llm_url, model = served.enter_context(_serving(serve, run)), SERVED_MODEL
         calls = ((run, part, model, llm_url, record, skipped, *limits, *history, bool(serve)) for part in parts)
-        rows = [row for part in play_shard.starmap(calls) for row in part]
+        players = play_shard if serve else play_shard.with_options(secrets=[modal.Secret.from_name("openrouter")])
+        rows = [row for part in players.starmap(calls) for row in part]
     played = [row for row in rows if "score" in row]
     results = [
         EpisodeResult(row["episode_id"], row["task"], row["seed"], row["turns"], row["done"], row["score"])

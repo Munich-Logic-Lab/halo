@@ -4,6 +4,7 @@
     ~/.local/bin/modal run competition/minecraft/deploy/modal_sft.py --dataset <name> --logs <eval run>,<eval run>
     ~/.local/bin/modal run competition/minecraft/deploy/modal_sft.py --check-only --dataset <local dataset dir>
     ~/.local/bin/modal run competition/minecraft/deploy/modal_sft.py --merge-adapter <adapter dir> --run sft-v2-merged
+    ~/.local/bin/modal run competition/minecraft/deploy/modal_sft.py --merge-path /scratch/<run>/checkpoint-N --run grpo
 
 A local dataset directory, written by halo_env/build_sft_dataset.py, is uploaded to the volume `halo-mc-sft` under
 datasets/<its name>. With `--logs`, the dataset is built on Modal instead, from those runs' logs on the eval volume
@@ -54,9 +55,9 @@ volume = modal.Volume.from_name("halo-mc-sft", create_if_missing=True)
 eval_runs = modal.Volume.from_name("halo-mc-eval", create_if_missing=True)
 
 
-def _run(command: list[str]) -> None:
+def _run(command: list[str], env: dict[str, str] | None = None) -> None:
     logger.warning("$ %s", " ".join(command))
-    subprocess.run(command, cwd=REPO, env={**os.environ, **ENV}, check=True)
+    subprocess.run(command, cwd=REPO, env={**os.environ, **ENV, **(env or {})}, check=True)
 
 
 @app.function(cpu=4.0, memory=16384, timeout=3600, volumes={VOLUME_DIR: volume, EVAL_DIR: eval_runs})
@@ -91,22 +92,25 @@ def check(dataset: str) -> None:
     volume.commit()
 
 
-@app.function(cpu=8.0, memory=65536, timeout=2 * 3600, volumes={VOLUME_DIR: volume})
-def merge(run: str) -> None:
-    """Merge the adapter uploaded under adapters/<run> into its hub base, as a full model at checkpoints/<run>."""
-    output = f"{VOLUME_DIR}/checkpoints/{run}"
+# A GRPO run reads its base at /models (deploy/modal_train.py) and writes to its scratch volume, so its adapters name
+# that base path; the merge mounts both volumes where the run had them.
+MODELS_DIR = "/models"
+campaign = modal.Volume.from_name("halo-mc-campaign-scratch", create_if_missing=True, version=2)
+
+
+@app.function(
+    cpu=8.0,
+    memory=65536,
+    timeout=2 * 3600,
+    volumes={MODELS_DIR: volume, "/scratch": campaign},
+)
+def merge(adapter_dir: str, run: str) -> None:
+    """Merge the adapter at `adapter_dir` (a path in this container) into its base, as a full model at checkpoints/<run>
+    on this app's volume, where the eval serves it from."""
     script = "scripts/after_training/merge_peft_adapters.py"
-    _run(
-        [
-            sys.executable,
-            script,
-            "--adapter_dir",
-            f"{VOLUME_DIR}/adapters/{run}",
-            "--output_dir",
-            output,
-            "--streaming",
-        ]
-    )
+    output = f"{MODELS_DIR}/checkpoints/{run}"
+    command = [sys.executable, script, "--adapter_dir", adapter_dir, "--output_dir", output, "--streaming"]
+    _run(command, env={"HF_HOME": f"{MODELS_DIR}/hf"})
     volume.commit()
 
 
@@ -156,12 +160,17 @@ def main(
     logs: str = "",
     keep_last_observations: int = 3,
     merge_adapter: str = "",
+    merge_path: str = "",
 ) -> None:
-    """`keep_last_observations` must equal the GRPO config's environment_kwargs value."""
+    """`keep_last_observations` must equal the GRPO config's environment_kwargs value. `merge_path` merges an adapter
+    already on a volume, as /models/... (this app's volume) or /scratch/... (the GRPO runner's)."""
     if merge_adapter:
         with volume.batch_upload(force=True) as batch:
             batch.put_directory(merge_adapter, f"adapters/{run}")
-        merge.remote(run)
+        merge.remote(f"{MODELS_DIR}/adapters/{run}", run)
+        return
+    if merge_path:
+        merge.remote(merge_path, run)
         return
     if not dataset:
         raise SystemExit("give --dataset, or --merge-adapter with --run")
