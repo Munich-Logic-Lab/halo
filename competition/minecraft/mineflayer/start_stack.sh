@@ -51,6 +51,8 @@ cleanup() {
 trap cleanup EXIT
 
 # ── N Paper servers, game port 25565+i, RCON port 25700+i ───────────────────
+# allow-flight: between actions the player hangs where the action left it (episode.js pausePlayer), and Paper
+# kicks a survival player that floats 80 ticks as flying unless the server allows flight.
 # RCON sits 25700+i-1: the old +10 offset collides at world 11, where 25575+10
 # equals world 6's game port 25565+10-1+10, and the bind fails at startup.
 world_specs=()
@@ -63,6 +65,7 @@ for i in $(seq 1 "$count"); do
   cat > "$dir/server.properties" <<PROPS
 server-port=$game_port
 online-mode=false
+allow-flight=true
 enable-rcon=true
 rcon.port=$rcon_port
 rcon.password=$password

@@ -279,6 +279,17 @@ class LiveTests(unittest.TestCase):
         self.assertNotIn("died", after.result.message)
         self.assertEqual(after.stats["deaths"], 0)
 
+    @unittest.skipUnless(RCON, "needs MINEFLAYER_RCON to lift the player")
+    def test_a_player_paused_in_the_air_stays_connected(self):
+        start = self._start("stone_age", 5)
+        episode_id = self.ids[0]
+        player = "h" + episode_id.replace("-", "")[:15]  # the sidecar's username for an episode id
+        x, y, z = start.position
+        _rcon(f"tp {player} {x} {y + 2} {z}")  # off the ground, and a 2-block fall does no damage
+        time.sleep(8)  # Paper kicks a survival player that floats 80 ticks unless the server allows flight
+        (after,) = self.backend.step([(episode_id, parse_action("wait", {"seconds": 1}))])
+        self.assertTrue(after.result.ok, after.result.message)
+
     def test_craft_counts_what_it_makes(self):
         # The first seed that starts within sight of a tree: terrain is the world's, not the test's.
         for seed in range(10):

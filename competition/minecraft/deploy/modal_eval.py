@@ -90,6 +90,7 @@ def _server_properties(rcon_password: str) -> str:
     return "\n".join(
         [
             "online-mode=false",
+            "allow-flight=true",  # the paused player hangs where the action left it; Paper would kick it as flying
             "enable-rcon=true",
             "rcon.port=25575",
             f"rcon.password={rcon_password}",
