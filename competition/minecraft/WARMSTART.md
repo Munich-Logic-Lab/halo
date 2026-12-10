@@ -107,18 +107,45 @@ these are set:
 | `GPU=B200:2` | the card; one serves vLLM, one trains |
 | `TRAIN_ATTN=fa4` | installs the halo:blackwell image's FA4 wheel and cutlass-dsl pins into the trainer environment (without their dependencies, which would replace the locked torch) |
 | `TRAIN_OVERRIDES` | more trainer flags; each replaces the mode's flag of the same key |
-| `SIDECARS=8` | splits the worlds over 8 sidecar processes |
+| `SIDECARS=32` | splits the worlds over 32 sidecar processes, each restarted if it dies |
+| `START_CONCURRENCY` | episode starts the game service runs at once (default 4) |
 | `MODAL_SECRETS=` | launches without the HF and W&B secrets |
 | `MODEL_VOLUME=halo-mc-sft` | mounts that volume at /models, so `BASE_MODEL` can name a checkpoint on it |
 
-A 3-step test from SFT v1 (64 worlds, 32 episodes per step, `packed_microbatch_tokens=65536`,
-`log_phase_times=true`) timed its first step at 1,199 s waiting for rollouts, against 112 s for the no-grad pass,
-97 s for the loss forward and 226 s for the backward. Training takes about 7 minutes of a step and rollouts about
-20, so with prefetch the rollouts set the pace. The packed micro-batches did not run out of memory on that step.
+Rollouts set the pace of a step. A 3-step test from SFT v1 (64 worlds, 32 episodes per step,
+`packed_microbatch_tokens=65536`, `log_phase_times=true`) timed its first step at 1,199 s waiting for rollouts,
+against 112 s for the no-grad pass, 97 s for the loss forward and 226 s for the backward. On the fixed game the
+episodes play longer: a run from SFT v2 averaged 56 turns at about 12 s each, and its first round took 1,980 s.
 
-The same step lost 14 of 32 episodes to action requests that timed out. A sidecar is one Node process and runs
-all its bots on one thread: it sat at 96-98% of a core while the 64-core container was 97% idle. `SIDECARS=N`
-starts N sidecars, world i on sidecar i % N, and the game service spreads episodes over them.
+Three things lost episodes or the run on the way, each fixed in the runner:
+
+- One sidecar is one Node process and runs all its bots on one thread. At 64 worlds it sat at 96-98% of a core
+  while the 64-core container was 97% idle, and 14 of 32 episodes died on action requests that timed out.
+  `SIDECARS=N` splits world i to sidecar i % N.
+- Split sidecars then started a round's 32 episodes at once, and more than half timed out waiting for their
+  start chunks, while one Paper server ran at 15 cores generating terrain. The single sidecar had staggered the
+  starts by accident; `START_CONCURRENCY` now does it on purpose, and the next round lost 3 of 32.
+- A two-world sidecar ran out of a 1 GB heap and died, and a dead sidecar holds the fewest live episodes, so the
+  service kept sending new ones to it. Each sidecar now restarts in a loop with at least 4 GB of heap.
+
+The run from SFT v2 (`--max_turns=100`, `learning_rate=1e-5`) finished one step with 9% invalid episodes, a 60%
+solve rate and no degenerate groups, then ran out of GPU memory in its second step: 47% of that round's episodes
+ran to the 100-turn cap, and `packed_microbatch_tokens` packs a round into one bin per accumulation slot, so a
+bin holds about one long episode (it asked for 9.28 GiB more with 167 GiB in use). No checkpoint was saved.
+
+For the next run I would leave out `packed_microbatch_tokens` (FA4 trains row by row, and training is not what
+bounds the step), keep the turn cap at the config's 160 so iron_age episodes are not cut off half the time, and set
+`--save_steps` low enough that a crash costs at most a few steps:
+
+```bash
+GPU=B200:2 TRAIN_ATTN=fa4 MODAL_SECRETS= MODEL_VOLUME=halo-mc-sft \
+BASE_MODEL=/models/checkpoints/sft-v2/checkpoint-570 SIDECARS=32 MAX_TRAIN_ROW_TOKENS=16384 \
+TRAIN_WEIGHTS="stone_age=0.1 smelting=0.35 iron_age=0.45 iron_drill=0.1" TRAIN_ROWS=2000 TRAIN_MAX_STEPS=<steps> \
+TRAIN_OVERRIDES="--log_phase_times=true --gradient_accumulation_steps=32 --save_steps=4 --learning_rate=1e-5 --warmup_steps=1" \
+modal run --detach competition/minecraft/deploy/modal_train.py --mode train
+```
+
+That command has not been run as written. A step costs about $9 on Modal at about 30 minutes.
 
 ## Things that look wrong but are not
 
@@ -127,5 +154,5 @@ starts N sidecars, world i on sidecar i % N, and the game service spreads episod
   token ids, so it is unaffected; `build_sft_dataset.py` strips the two words from served logs.
 - 153 of 2,805 served turns carried no parsed call, 26 of them with the call written as text in the native harmony
   layout. The `gpt_oss_text` parser on the GRPO server is the same, so the run sees these turns as calls left out.
-- A round's first burst of 64 episode starts loses a few to `Timeout waiting for 20 chunks to load` or a connection
-  reset while 64 worlds load at once; Halo marks those episodes invalid and the run goes on.
+- A round still loses a few episodes to `Timeout waiting for N chunks to load` at their start; Halo marks them
+  invalid and the run goes on. More than half of a round three rounds in a row halts the run.
