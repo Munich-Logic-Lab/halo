@@ -47,6 +47,22 @@ SFT v2 lost two iron_age episodes to sidecar faults, which the eval counts as fa
 ones. It solves iron_age in 51 turns on average against the base model's 73. The four eval tasks are now close to
 their ceiling, so the harder tasks are where further training shows.
 
+On `into_the_nether` (same seeds, 3 repeats, 60 game minutes and 300 turns) neither model enters the Nether, and
+SFT v2 is no better than the base model:
+
+| into_the_nether | Base | SFT v2 |
+|---|---|---|
+| Solved | 0/24 | 0/23 |
+| Mean objective | 0.42 | 0.43 |
+| Furthest milestone iron ingots | 16 | 16 |
+| Reached the iron pickaxe | 0 | 1 |
+| Deaths per episode | 3.7 | 5.7 |
+| Mean turns | 276 | 285 |
+
+The furthest milestone is read off each episode's objective, assuming the milestones came in order. Two thirds
+of the episodes smelt iron and then stop short of the iron pickaxe, which iron_age solves about nine times in ten;
+why the portal task stalls there is not checked. SFT v2 lost one episode to a sidecar fault.
+
 ## Most smelting and iron turns never trained
 
 Halo's environmental GRPO trains each assistant turn as its own row: the history the engine showed before the
