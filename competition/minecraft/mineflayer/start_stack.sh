@@ -5,6 +5,11 @@
 #
 #   start_stack.sh <world_count> <rcon_password>
 #
+# PAPER_SEED names a folder prepared offline for hosts that cannot reach Paper's or
+# Mojang's servers: paper.jar and the cache/, libraries/ and versions/ its first run
+# writes (java -Dpaperclip.patchonly=true -jar paper.jar). Each world links them and
+# starts with no download.
+#
 # Environment: PAPER_VERSION (default 1.21.4), WORLD_SEED (default halo),
 # WORLD_MEMORY (default 2G), SIDECAR_PORT (default 8780), SIDECARS (default 1):
 # the worlds split over that many sidecars on SIDECAR_PORT, SIDECAR_PORT+1, ... Paper jars cache in
@@ -25,7 +30,13 @@ mkdir -p "$cache" "$mc_root"
 # ── Paper jar (cached; the v3 "fill" API names the latest build of the version) ─
 # The old api.papermc.io/v2 endpoint answers 410, so the download URL comes from v3.
 jar=$cache/paper-$paper_version.jar
-if [ ! -s "$jar" ]; then
+paper_seed=${PAPER_SEED:-}
+if [ -n "$paper_seed" ]; then
+  jar=$paper_seed/paper.jar
+  for part in paper.jar cache libraries versions; do
+    [ -e "$paper_seed/$part" ] || { echo "PAPER_SEED $paper_seed has no $part" >&2; exit 1; }
+  done
+elif [ ! -s "$jar" ]; then
   url=$(curl -fsS "https://fill.papermc.io/v3/projects/paper/versions/$paper_version/builds" \
     | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["downloads"]["server:default"]["url"])') \
     || { echo "the PaperMC v3 API named no build for $paper_version" >&2; exit 1; }
@@ -63,6 +74,9 @@ spawn-protection=0
 max-players=64
 PROPS
   if [ -f "$sidecar_dir/server-config/bukkit.yml" ]; then cp "$sidecar_dir/server-config/bukkit.yml" "$dir/bukkit.yml"; fi
+  if [ -n "$paper_seed" ]; then
+    for part in cache libraries versions; do ln -sfn "$paper_seed/$part" "$dir/$part"; done
+  fi
   (cd "$dir" && java -Xms"$memory" -Xmx"$memory" -jar "$jar" --nogui) >> "$mc_root/world-$i.log" 2>&1 &
   pids+=($!)
 done
