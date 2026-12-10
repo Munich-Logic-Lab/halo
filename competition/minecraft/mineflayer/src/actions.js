@@ -238,7 +238,8 @@ async function mine (episode, { block, count }) {
   const skipped = new Set()
   let mined = 0
   let lastError = null
-  while (mined < count && skipped.size < 8) {
+  const token = episode.actionToken
+  while (mined < count && skipped.size < 8 && episode.actionToken === token) {
     const positions = bot.findBlocks({ matching: ids, maxDistance: MINE_RADIUS, count: 64 })
     const position = positions.find(p => !skipped.has(p.toString()))
     if (!position) break
@@ -528,13 +529,14 @@ async function attack (episode, { target, count }) {
   const weapon = WEAPONS.find(name => itemCount(bot, name) > 0)
   if (weapon) await bot.equip(heldItem(bot, weapon), 'hand')
   let kills = 0
-  while (kills < count) {
+  const token = episode.actionToken
+  while (kills < count && episode.actionToken === token) {
     const entity = findEntity(bot, target)
     if (!entity) {
       throw new ModelError(`killed ${kills} of ${count} ${target}; no more ${target} within ${ENTITY_RADIUS} blocks`)
     }
     bot.pvp.attack(entity)
-    while (entity.isValid && bot.entities[entity.id]) {
+    while (entity.isValid && bot.entities[entity.id] && episode.actionToken === token) {
       if (bot.health <= RETREAT_HEALTH) {
         bot.pvp.stop()
         throw new ModelError(`retreated at health ${bot.health.toFixed(0)} after killing ${kills} of ${count} ${target}`)

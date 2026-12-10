@@ -104,6 +104,7 @@ class Episode {
     this.lastAction = null // one line for the overview page
     this.reportedDeaths = 0 // deaths some action result has told the model about
     this.startAge = 0 // world age in ticks when the episode began
+    this.actionToken = null // the running action's; a loop in an action stops once it is no longer current
   }
 
   async start () {
@@ -289,11 +290,16 @@ class Episode {
     })
     const died = waitFor(this.bot, 'death', timeoutS * 1000 + 1000, 'death').then(
       () => ({ ok: false, message: 'died' }), () => new Promise(() => {}))
+    // The race below returns on a timeout, a death or an interrupt while the action's promise may still be running;
+    // its loops check the token, so none keeps driving the bot into the next action.
+    const token = Symbol(name)
+    this.actionToken = token
     const run = action(this, args).then(
       message => ({ ok: true, message }),
       error => ({ ok: false, message: error instanceof ModelError ? error.message : `failed: ${error.message}` }))
     const alarm = this.watchForDanger(name)
     const result = await Promise.race([run, timeout, died, alarm.interrupted])
+    this.actionToken = null
     alarm.stop()
     clearTimeout(timer)
     this.stopEverything()

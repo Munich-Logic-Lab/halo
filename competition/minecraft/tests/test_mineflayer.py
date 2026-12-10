@@ -206,6 +206,19 @@ def _rcon(command: str) -> str:
         return send(2, command)
 
 
+def _act(episode_id: str, action: str, args: dict, timeout_s: float) -> dict:
+    """One action straight through the sidecar's HTTP API, with a timeout of the test's choosing."""
+    body = json.dumps({"action": action, "args": args, "timeout_s": timeout_s}).encode()
+    request = urllib.request.Request(
+        f"{SIDECAR_URL}/episodes/{episode_id}/act",
+        data=body,
+        method="POST",
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(request, timeout=timeout_s + 60) as response:
+        return json.loads(response.read())
+
+
 @unittest.skipUnless(_sidecar_up(), f"no Mineflayer sidecar at {SIDECAR_URL}; start mineflayer/compose.yaml")
 class LiveTests(unittest.TestCase):
     def setUp(self):
@@ -319,6 +332,21 @@ class LiveTests(unittest.TestCase):
             [(episode_id, parse_action("use", {"item": "bucket", "target": "lava_source"}))]
         )
         self.assertIn("lava_source is not a block or an entity", unknown.result.message)
+
+    @unittest.skipUnless(RCON, "needs MINEFLAYER_RCON to hand the player a pickaxe")
+    def test_an_action_that_timed_out_stops_working(self):
+        self._start("stone_age", 7)
+        episode_id = self.ids[0]
+        player = "h" + episode_id.replace("-", "")[:15]  # the sidecar's username for an episode id
+        _rcon(f"give {player} minecraft:stone_pickaxe 1")
+        # A mine far bigger than 3 s allows: the act returns at the timeout, and the mine's loop has to end with it
+        # rather than dig on through the next action.
+        timed_out = _act(episode_id, "mine", {"block": "stone", "count": 64}, timeout_s=3)
+        self.assertIn("timed out", timed_out["result"]["message"])
+        before = timed_out["stats"].get("obtained:cobblestone", 0)
+        (after,) = self.backend.step([(episode_id, parse_action("wait", {"seconds": 10}))])
+        # A drop already on the ground may still be picked up; a mine still running digs one block a second or so.
+        self.assertLessEqual(after.stats.get("obtained:cobblestone", 0) - before, 2, after.result.message)
 
     def test_craft_counts_what_it_makes(self):
         # The first seed that starts within sight of a tree: terrain is the world's, not the test's.
