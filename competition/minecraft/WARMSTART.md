@@ -197,7 +197,7 @@ The four-task results ran on the paused game before `0ea825ee`, with the protoco
 | Mean turns | 40.6 | 32.4 | 34.9 |
 
 As on the air-fixed game, the base model and SFT v2 solve the same share within a few episodes, and SFT v2 takes a
-quarter fewer turns. GRPO step 2, one update from SFT v2 (GRPO from SFT v2 on the paused game, below), lands within
+fifth fewer turns, 32.4 against 40.6. GRPO step 2, one update from SFT v2 (GRPO from SFT v2 on the paused game, below), lands within
 the same few episodes. The base model lost 3 episodes to game-side faults, SFT v2 lost 1 and GRPO none; the eval
 counts them as failed, not as unsolved.
 
