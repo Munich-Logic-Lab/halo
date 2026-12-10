@@ -157,41 +157,86 @@ bounds the step), keep the turn cap at the config's 160 so iron_age episodes are
 GPU=B200:2 TRAIN_ATTN=fa4 MODAL_SECRETS= MODEL_VOLUME=halo-mc-sft \
 BASE_MODEL=/models/checkpoints/sft-v2/checkpoint-570 SIDECARS=32 MAX_TRAIN_ROW_TOKENS=16384 \
 TRAIN_WEIGHTS="stone_age=0.1 smelting=0.35 iron_age=0.45 iron_drill=0.1" TRAIN_ROWS=2000 TRAIN_MAX_STEPS=<steps> \
-TRAIN_OVERRIDES="--log_phase_times=true --gradient_accumulation_steps=32 --save_steps=4 --learning_rate=1e-5 --warmup_steps=1" \
+TRAIN_OVERRIDES="--log_phase_times=true --gradient_accumulation_steps=32 --save_steps=4 --learning_rate=1e-5 --warmup_steps=0" \
 modal run --detach competition/minecraft/deploy/modal_train.py --mode train
 ```
 
-That command has not been run as written. A step costs about $9 on Modal at about 30 minutes.
+That command has not been run as written. A step costs about $9 on Modal at about 30 minutes. Keep
+`--warmup_steps=0`: every Transformers schedule with warmup starts at a learning rate of 0, so with any warmup the
+first step, about an hour here, changes no weight.
 
 ## The game as of 2026-12-10, and the runbook for a fresh workspace
 
-Two more game changes followed the air fix, so the eval needs a new baseline before anything is compared:
+Four more game changes followed the air fix, so results from before them do not compare with results after them:
 
 - The player is paused between actions (`3dcf3b6a`): no movement, no damage, no regeneration while the model thinks.
   In six into_the_nether episodes 10 of 24 deaths came between actions. A paused player's air refills, about 2 s to
   full, so every action starts with fresh air; no Minecraft command holds a player's air.
+- Paper kicks a player who hangs in the air for a few seconds as flying, and a paused player hung in the air for the
+  whole of the model's turn: 3 of 15 eval episodes ended with the kick. The servers allow flight since `9a85763a`.
 - GRPO charges deaths, damage and turns short of air, and ends a rollout at its first death (`c0f4fa89`, the
   environment's `death_penalty`, `damage_penalty`, `low_air_penalty`, `end_on_death`). The eval scores the objective
   alone.
+- `use` with a `target` looks for a block of that name before an entity, as `goto` does (`0ea825ee`). Before it,
+  `use(bucket, target=water)` looked only for an entity called water and failed with `no water within 48 blocks`,
+  even beside a lake. The into_the_nether eval logs of 2026-12-10 hold 1,031 bucket calls with a block name as
+  target, and none worked; the same bucket given x, y, z worked 107 times. On a local Paper server,
+  `use(water_bucket, target=lava)` now turns lava sources into obsidian, 3 of 6 in a test pool.
+
+Every result below ran before `0ea825ee`, on the paused game. With the protocol of the results above (runs
+`served-base-v4` and `served-sft-v2-v4`):
+
+| Task | Base | SFT v2 |
+|---|---|---|
+| wood_age | 24/24 | 24/24 |
+| stone_age | 23/23 | 23/24 |
+| smelting | 21/24 | 24/24 |
+| iron_age | 20/22 | 19/23 |
+| Solved | 88/93 | 90/95 |
+| Mean objective | 0.981 | 0.976 |
+| Mean turns | 40.6 | 32.4 |
+
+As on the air-fixed game, the two models solve the same share within a few episodes, and SFT v2 takes a quarter
+fewer turns. The base model lost 3 episodes to game-side faults and SFT v2 lost 1; the eval counts them as failed,
+not as unsolved.
+
+The base model never enters the Nether on any version of the game. Runs `served-base-nether-original` (the game at
+`6b2148b2`, before the air fix), `served-base-nether-airfix` and `served-base-nether-v4`:
+
+| into_the_nether, base model | Before the air fix | Air fix | Paused game |
+|---|---|---|---|
+| Solved | 0/23 | 0/24 | 0/23 |
+| Mean objective | 0.38 | 0.42 | 0.40 |
+| Iron ingots or further | 11 | 16 | 13 |
+| Reached the iron pickaxe | 1 | 0 | 0 |
+| Deaths per episode | 1.4 | 3.7 | 3.6 |
+| Mean turns | 252 | 276 | 293 |
+
+The air fix gets more episodes to iron; pausing the player does not lower the deaths here, because they come during
+actions. Of the 81 deaths in the paused game's logs, 61 were to mobs (34 zombies, 13 skeletons, 12 creepers, 2
+drowned) and 15 to lava. A death respawns the player with an empty inventory, so an episode that loses its pickaxe
+spends turns mining iron ore without one. The only base episode with an iron pickaxe ran before the air fix, and the
+old air rule cut off 79 of its 300 actions. No episode on any version held obsidian, and the bucket calls that
+obsidian needs failed until `0ea825ee`. Each run's steps logs are on the `halo-mc-eval` volume under its name, and
+`agent/report.py` renders them turn by turn.
 
 In a Modal workspace that has neither the SFT checkpoint nor its volume, from the repository root:
 
 ```bash
 # SFT v2 from its 1.76 GB adapter (a checkpoint's resume_adapter folder), merged into the hub base on Modal CPU
 modal run competition/minecraft/deploy/modal_sft.py --merge-adapter <adapter folder> --run sft-v2-merged
-# the new baseline: base and SFT v2, 96 test episodes each, plus the harder task
+# the baseline: base and SFT v2, 96 test episodes each, plus the harder task
 cd competition/minecraft
-modal run deploy/modal_eval.py --run served-base-v3 --seeds 8 --repeats 3 --shards 24 --no-record \
+modal run deploy/modal_eval.py --run served-base-v4 --seeds 8 --repeats 3 --shards 24 --no-record \
   --history-turns 0 --keep-last-observations 3 --serve unsloth/gpt-oss-20b-BF16
-modal run deploy/modal_eval.py --run served-sft-v2-v3 --seeds 8 --repeats 3 --shards 24 --no-record \
+modal run deploy/modal_eval.py --run served-sft-v2-v4 --seeds 8 --repeats 3 --shards 24 --no-record \
   --history-turns 0 --keep-last-observations 3 --serve /models/checkpoints/sft-v2-merged
 # add --tasks into_the_nether to either for the harder eval
 ```
 
 The GRPO launch from SFT v2 is the command under GRPO on B200s above, with
 `BASE_MODEL=/models/checkpoints/sft-v2-merged`, `into_the_nether=0.15` in `TRAIN_WEIGHTS` so rollouts reach the stage
-where players die, and `TRAIN_MAX_STEPS` set from the workspace's credit at about $9 a step. None of these commands
-has run on the paused game yet.
+where players die, and `TRAIN_MAX_STEPS` set from the workspace's credit.
 
 ## Things that look wrong but are not
 
@@ -202,3 +247,6 @@ has run on the paused game yet.
   layout. The `gpt_oss_text` parser on the GRPO server is the same, so the run sees these turns as calls left out.
 - A round still loses a few episodes to `Timeout waiting for N chunks to load` at their start; Halo marks them
   invalid and the run goes on. More than half of a round three rounds in a row halts the run.
+- An eval log line `failed: [Errno 104] Connection reset by peer` comes from Modal preempting the shard's
+  container. A `Container terminated due to preemption` line follows it, the shard plays all its episodes again, and
+  the summary keeps only the replay. All 10 resets in the eval logs of 2026-12-10 came with a preemption.
