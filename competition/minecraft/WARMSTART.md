@@ -227,7 +227,10 @@ None held obsidian, which an iron pickaxe cannot mine, and none cast a portal fr
 episodes, 5 to the sidecar's 4 GB V8 heap running out and 1 to a 600 s timeout; the paused-game run lost 1. The
 crashed episodes made between 0 and 41 targeted `use` calls, while three that made 45 to 48 ran all 300 turns, and
 on a local Paper server 120 targeted calls added 25 MB to the sidecar. So the new search does not explain the
-crashes: an eval sidecar's heap grows over long episodes, and why is not checked.
+crashes. Each crash came in the middle of an action, and no log named it. Locally, replays of two crashed episodes,
+long path searches, large mines and five minutes paused all kept the sidecar under 450 MB, so the cause is not
+found. Since `e96c9824` the sidecar logs each action with the heap after it, and a shard's `.sidecar.log` on the
+volume will name the action that grows it.
 
 In a Modal workspace that has neither the SFT checkpoint nor its volume, from the repository root:
 
