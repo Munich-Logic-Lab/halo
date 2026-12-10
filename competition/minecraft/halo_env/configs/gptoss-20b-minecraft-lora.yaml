@@ -46,6 +46,15 @@ environment_kwargs:
   # after 1-10 of their 30 game minutes, looping on failed actions (served eval, 2026-12-09), so turns are what to
   # save. Training only: the eval scores the objective.
   solve_speed_bonus: 0.2
+  # Survival. The objective counts every milestone ever reached, so a death after smelting iron cost nothing but turns,
+  # and in six into_the_nether episodes on the fixed game (2026-12-10) the players died 24 times, 4 per episode, mostly
+  # after smelting iron. Each death and each 20 health lost cost reward, and so does a turn ending under 10 air (131
+  # air interrupts and drownings in those six episodes). end_on_death stops a rollout at its first death: the turns
+  # after it rebuilt from nothing, which trains little and made up most of a long round.
+  death_penalty: 0.15
+  damage_penalty: 0.05
+  low_air_penalty: 0.01
+  end_on_death: true
   false_claim_penalty: 0.1   # per `done` the game did not confirm
   reasoning_effort: low      # short turns: a game action needs little reasoning
   max_length_cutoff_recoveries: 2
