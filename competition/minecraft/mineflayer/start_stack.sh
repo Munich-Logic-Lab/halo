@@ -34,7 +34,8 @@ fi
 
 pids=()
 cleanup() {
-  for pid in "${pids[@]:-}"; do kill "$pid" 2>/dev/null || true; done
+  # A sidecar runs under a restart loop: its node child goes first, while the loop sleeps before a restart.
+  for pid in "${pids[@]:-}"; do pkill -P "$pid" 2>/dev/null || true; kill "$pid" 2>/dev/null || true; done
 }
 trap cleanup EXIT
 
@@ -106,17 +107,22 @@ fi
 # fleet splits world i to sidecar i % SIDECARS. Its bots and prismarine viewers together
 # exceed Node's default ~4 GB V8 heap (the desktop's compose.yaml raises it the same way):
 # the heap follows the sidecar's world count, 256 MB per bot-and-viewer slot, and never
-# goes under 1 GB.
+# goes under 4 GB, since one bot alone took a two-world sidecar past 1 GB. A sidecar that
+# dies anyway restarts: the bots it held are gone, and its worlds take new episodes.
 group_size=$(( (count + sidecars - 1) / sidecars ))
 for ((s = 0; s < sidecars; s++)); do
   group=$(python3 -c "
 print(','.join(f'127.0.0.1:{25565 + i}:{25700 + i}' for i in range($count) if i % $sidecars == $s))")
   log=$mc_root/sidecar.log
   [ "$s" = 0 ] || log=$mc_root/sidecar-$s.log
-  heap_mb=${SIDE_CAR_HEAP_MB:-$(( group_size * 256 > 1024 ? group_size * 256 : 1024 ))}
-  (cd "$sidecar_dir" && MC_WORLDS=$group SIDECAR_PORT=$((base_port + s)) \
-    VIEWER_PORT_BASE=$((3100 + s * group_size)) VIEWER_PORTS=$group_size \
-    NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=$heap_mb}" node src/server.js) >> "$log" 2>&1 &
+  heap_mb=${SIDE_CAR_HEAP_MB:-$(( group_size * 256 > 4096 ? group_size * 256 : 4096 ))}
+  (cd "$sidecar_dir" && while true; do
+     MC_WORLDS=$group SIDECAR_PORT=$((base_port + s)) \
+       VIEWER_PORT_BASE=$((3100 + s * group_size)) VIEWER_PORTS=$group_size \
+       NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=$heap_mb}" node src/server.js || true
+     echo "sidecar $s exited at $(date -u +%T); restarting"
+     sleep 2
+   done) >> "$log" 2>&1 &
   pids+=($!)
 done
 
