@@ -253,7 +253,7 @@ class LiveTests(unittest.TestCase):
             self.assertIn(reason, observation.result.message, tool)
 
     @unittest.skipUnless(RCON, "needs MINEFLAYER_RCON to flood the player")
-    def test_an_action_that_starts_short_of_air_runs(self):
+    def test_a_flooded_player_is_interrupted_once_and_can_swim_out(self):
         start = self._start("stone_age", 2)
         episode_id = self.ids[0]
         player = "h" + episode_id.replace("-", "")[:15]  # the sidecar's username for an episode id
@@ -263,8 +263,21 @@ class LiveTests(unittest.TestCase):
         self.assertLess(sinking.air, 10)
         x, y, z = start.position
         (escape,) = self.backend.step([(episode_id, parse_action("goto", {"x": x + 8, "y": y, "z": z}))])
-        self.assertNotIn("running out of air", escape.result.message)
-        self.assertNotEqual(escape.position, sinking.position)
+        self.assertNotEqual(escape.position, sinking.position)  # the old rule cut it off within a tick, where it was
+        self.assertNotIn("died", escape.result.message)
+
+    @unittest.skipUnless(RCON, "needs MINEFLAYER_RCON to flood the player")
+    def test_the_player_takes_no_harm_between_actions(self):
+        self._start("stone_age", 3)
+        episode_id = self.ids[0]
+        player = "h" + episode_id.replace("-", "")[:15]  # the sidecar's username for an episode id
+        _rcon(f"execute at {player} run fill ~-2 ~-1 ~-2 ~2 ~3 ~2 minecraft:water")
+        (sinking,) = self.backend.step([(episode_id, parse_action("wait", {"seconds": 30}))])
+        self.assertIn("running out of air", sinking.result.message)
+        time.sleep(20)  # unpaused, a player at air 9 is out of air in about 7 s and drowned about 10 s later
+        (after,) = self.backend.step([(episode_id, parse_action("wait", {"seconds": 1}))])
+        self.assertNotIn("died", after.result.message)
+        self.assertEqual(after.stats["deaths"], 0)
 
     def test_craft_counts_what_it_makes(self):
         # The first seed that starts within sight of a tree: terrain is the world's, not the test's.

@@ -28,6 +28,15 @@ const FIGHT_LOW_HEALTH = 6
 // The world runs only while an action runs, so the model's thinking time never passes in the game. A frozen
 // world stops every bot in it, so freezing needs one bot per world (worlds.js refuses more).
 const FREEZE_BETWEEN_ACTIONS = process.env.FREEZE_BETWEEN_ACTIONS !== 'false'
+const PAUSE_EFFECTS = ['water_breathing', 'fire_resistance', 'resistance']
+const PAUSE_COMMANDS = [
+  'gamerule naturalRegeneration false',
+  ...PAUSE_EFFECTS.map(effect => `effect give @p minecraft:${effect} infinite ${effect === 'resistance' ? 4 : 0} true`)
+]
+const RESUME_COMMANDS = [
+  ...PAUSE_EFFECTS.map(effect => `effect clear @p minecraft:${effect}`),
+  'gamerule naturalRegeneration true'
+]
 // Offsets around a start column, tried in order: the column, then rings 3 blocks apart out to 15.
 const SPIRAL = [[0, 0]]
 for (let r = 3; r <= 15; r += 3) {
@@ -135,6 +144,24 @@ class Episode {
     this.markDimension()
     this.startAge = Number(bot.time.age)
     if (FREEZE_BETWEEN_ACTIONS) await this.world.command('tick freeze')
+    await this.pausePlayer()
+  }
+
+  // Between actions the player stands still and nothing happens to it, as to the frozen world around it: `tick freeze`
+  // leaves players running and the client keeps simulating its own physics, so a bot left in water or beside lava
+  // drowned or burned while the model thought. The client stops simulating, and while it is paused the player
+  // breathes water (so its air neither drops nor refills), takes no damage and does not regenerate; the next action
+  // undoes all four. Creative mode would refill a submerged player's air on every pause.
+  async pausePlayer () {
+    if (!FREEZE_BETWEEN_ACTIONS) return
+    this.bot.physicsEnabled = false
+    for (const command of PAUSE_COMMANDS) await this.world.command(command.replace('@p', this.username))
+  }
+
+  async resumePlayer () {
+    if (!FREEZE_BETWEEN_ACTIONS) return
+    for (const command of RESUME_COMMANDS) await this.world.command(command.replace('@p', this.username))
+    this.bot.physicsEnabled = true
   }
 
   // Puts the bot on the first dry spot of a fixed search around the seed's column, so a seed always starts in
@@ -254,6 +281,7 @@ class Episode {
       : ''
     this.reportedDeaths = this.deaths
     const deathsBefore = this.deaths
+    await this.resumePlayer()
     if (FREEZE_BETWEEN_ACTIONS) await this.world.command('tick unfreeze')
     let timer
     const timeout = new Promise(resolve => {
@@ -280,6 +308,7 @@ class Episode {
     this.reportedDeaths = this.deaths
     result.message = diedBetween + result.message
     this.lastAction = `${name} ${JSON.stringify(args)} -> ${result.ok ? 'ok' : 'failed'}: ${result.message}`
+    await this.pausePlayer()
     return this.observe(result.ok, result.message)
   }
 
