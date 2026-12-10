@@ -48,7 +48,7 @@ def _image() -> modal.Image:
         # The image has no bare python or pip; the container's client must match the launching one.
         .run_commands(f"python3 -m pip install --no-cache-dir 'modal=={modal.__version__}'")
         .add_local_dir(str(repo), remote_path="/repo", copy=True,
-                       ignore=[".git", ".venv", "**/__pycache__", "node_modules"])
+                       ignore=[".git", ".venv", "**/__pycache__", "**/node_modules"])
         .entrypoint([])
     )
 
