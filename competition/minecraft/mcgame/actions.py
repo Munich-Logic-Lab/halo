@@ -68,7 +68,7 @@ WORLD_TOOL_SCHEMAS = [
     ),
     _tool(
         "use",
-        "Use an item: on a block at (x, y, z), on the nearest entity named by target, or in the air "
+        "Use an item: on a block at (x, y, z), on the nearest block or entity named by target, or in the air "
         "(flint_and_steel on a portal frame, ender_eye, bucket, bed).",
         {"item": _NAME, **_XYZ, "target": _NAME},
         ["item"],

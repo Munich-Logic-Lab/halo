@@ -38,7 +38,7 @@ authority on argument names, types and defaults.
 | `craft` | `item`, `count=1` | Craft at least `count` of `item`, using or placing a crafting table if needed |
 | `smelt` | `item`, `count=1`, `fuel?` | Make `count` of the output `item` in a furnace, placing one if needed |
 | `place` | `block`, `x, y, z?` | Place a block there, or next to the player |
-| `use` | `item`, `x, y, z?` or `target?` | Use an item on a block, an entity or the air: flint and steel, eye of ender, bucket, bed |
+| `use` | `item`, `x, y, z?` or `target?` | Use an item on the block at `x, y, z`, on the nearest block or entity named `target` (a block first, as `goto` does; an empty bucket takes only a source of water or lava), or in the air: flint and steel, eye of ender, bucket, bed |
 | `equip` | `item`, `slot=hand` | Move an item to hand, offhand, head, chest, legs or feet |
 | `attack` | `target`, `count=1` | Fight the nearest `target` entities until `count` die or the fight is lost |
 | `eat` | `item?` | Eat that food, or the best food held |

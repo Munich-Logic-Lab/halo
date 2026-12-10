@@ -290,6 +290,33 @@ class LiveTests(unittest.TestCase):
         (after,) = self.backend.step([(episode_id, parse_action("wait", {"seconds": 1}))])
         self.assertTrue(after.result.ok, after.result.message)
 
+    @unittest.skipUnless(RCON, "needs MINEFLAYER_RCON to build the pools")
+    def test_a_bucket_used_on_a_named_liquid_fills_from_its_source(self):
+        start = self._start("stone_age", 6)  # a start in a river, standing in tall seagrass
+        episode_id = self.ids[0]
+        player = "h" + episode_id.replace("-", "")[:15]  # the sidecar's username for an episode id
+        # A dry platform high above, a water and a lava source sunk into it on either side of the player: a bucket
+        # cannot fill through the seagrass the start stands in, which this test is not about.
+        x, y, z = start.position
+        top = y + 24
+        _rcon(f"fill {x - 3} {top - 2} {z - 2} {x + 3} {top - 1} {z + 2} minecraft:stone")
+        _rcon(f"fill {x - 3} {top} {z - 2} {x + 3} {top + 3} {z + 2} minecraft:air")
+        _rcon(f"setblock {x + 1} {top - 1} {z} minecraft:water")
+        _rcon(f"setblock {x - 1} {top - 1} {z} minecraft:lava")
+        _rcon(f"tp {player} {x + 0.5} {top} {z + 0.5}")
+        _rcon(f"give {player} minecraft:bucket 3")
+        for liquid in ("water", "lava"):
+            (observation,) = self.backend.step(
+                [(episode_id, parse_action("use", {"item": "bucket", "target": liquid}))]
+            )
+            self.assertTrue(observation.result.ok, observation.result.message)
+            self.assertNotIn("nothing happened", observation.result.message)
+            self.assertEqual(observation.inventory.get(f"{liquid}_bucket"), 1, observation.result.message)
+        (unknown,) = self.backend.step(
+            [(episode_id, parse_action("use", {"item": "bucket", "target": "lava_source"}))]
+        )
+        self.assertIn("lava_source is not a block or an entity", unknown.result.message)
+
     def test_craft_counts_what_it_makes(self):
         # The first seed that starts within sight of a tree: terrain is the world's, not the test's.
         for seed in range(10):

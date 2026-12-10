@@ -55,6 +55,7 @@ const WEAPONS = ['netherite_sword', 'diamond_sword', 'iron_sword', 'stone_sword'
 const BAD_FOODS = new Set(['rotten_flesh', 'spider_eye', 'poisonous_potato', 'pufferfish', 'chorus_fruit',
   'suspicious_stew'])
 const BUCKETS = new Set(['bucket', 'water_bucket', 'lava_bucket'])
+const LIQUIDS = new Set(['water', 'lava'])
 const PORTALS = new Set(['nether_portal', 'end_portal'])
 
 class ModelError extends Error {}
@@ -107,6 +108,15 @@ function blockCandidates (bot, name) {
 function findEntity (bot, name, radius = ENTITY_RADIUS) {
   return bot.nearestEntity(e => e.name === name && e !== bot.entity &&
     e.position.distanceTo(bot.entity.position) <= radius)
+}
+
+// The nearest of the named blocks to use an item on. An empty bucket fills only from a source block, so for it a
+// liquid counts only at level 0 (prismarine-block reads an int state as a string).
+function findUseBlock (bot, item, names, maxDistance) {
+  const ids = blockIds(bot, names)
+  if (!ids.length) return null
+  const fills = block => item !== 'bucket' || !LIQUIDS.has(block.name) || Number(block.getProperties().level) === 0
+  return bot.findBlock({ matching: block => ids.includes(block.type) && fills(block), maxDistance })
 }
 
 async function walk (bot, goal) {
@@ -369,17 +379,23 @@ async function useOnBlock (episode, item, block) {
   const bot = episode.bot
   await walkNextTo(bot, block.position, 4)
   await bot.equip(heldItem(bot, item), 'hand')
+  let unchanged = ''
   if (BUCKETS.has(item)) {
+    // A bucket that fills or empties changes the inventory; one aimed past its liquid or into a wall does not.
+    const held = itemCount(bot, item)
     await bot.lookAt(block.position.offset(0.5, 0.5, 0.5), true)
     bot.activateItem()
-    await sleep(500)
+    const deadline = Date.now() + 1000
+    while (itemCount(bot, item) === held && Date.now() < deadline) await sleep(50)
+    if (itemCount(bot, item) === held) unchanged = `; nothing happened, the ${item} is unchanged`
   } else {
     await bot.activateBlock(block)
     await sleep(500)
   }
   episode.syncStats()
   const portal = bot.findBlock({ matching: blockIds(bot, ['nether_portal', 'end_portal']), maxDistance: 8 })
-  return `used ${item} on ${block.name} at ${fmt(block.position)}` + (portal ? `; a ${portal.name} is open at ${fmt(portal.position)}` : '')
+  return `used ${item} on ${block.name} at ${fmt(block.position)}${unchanged}` +
+    (portal ? `; a ${portal.name} is open at ${fmt(portal.position)}` : '')
 }
 
 async function throwEnderEye (episode) {
@@ -445,8 +461,18 @@ async function use (episode, { item, x, y, z, target }) {
   const bot = episode.bot
   heldItem(bot, item)
   if (target !== undefined) {
+    // A block first, as goto resolves a target: a bucket on water or lava, flint and steel on obsidian.
+    const candidates = blockCandidates(bot, target)
+    const block = findUseBlock(bot, item, candidates, MINE_RADIUS)
+    if (block) return useOnBlock(episode, item, block)
     const entity = findEntity(bot, target)
-    if (!entity) throw new ModelError(`no ${target} within ${ENTITY_RADIUS} blocks`)
+    if (!entity && !candidates.length && !bot.registry.entitiesByName[target]) {
+      throw new ModelError(`${target} is not a block or an entity`)
+    }
+    if (!entity && item === 'bucket' && LIQUIDS.has(target)) {
+      throw new ModelError(`no ${target} source within ${MINE_RADIUS} blocks; an empty bucket fills only from a source`)
+    }
+    if (!entity) throw new ModelError(`no ${target} within ${MINE_RADIUS} blocks; explore to find one`)
     await walk(bot, new goals.GoalNear(entity.position.x, entity.position.y, entity.position.z, 2))
     await bot.equip(heldItem(bot, item), 'hand')
     bot.useOn(entity)
@@ -471,8 +497,8 @@ async function use (episode, { item, x, y, z, target }) {
     return useOnBlock(episode, item, frame)
   }
   if (item === 'bucket') {
-    const liquid = bot.findBlock({ matching: blockIds(bot, ['water', 'lava']), maxDistance: 5 })
-    if (!liquid) throw new ModelError('no water or lava within 5 blocks to fill the bucket')
+    const liquid = findUseBlock(bot, item, [...LIQUIDS], 5)
+    if (!liquid) throw new ModelError('no water or lava source within 5 blocks to fill the bucket')
     return useOnBlock(episode, item, liquid)
   }
   await bot.equip(heldItem(bot, item), 'hand')
