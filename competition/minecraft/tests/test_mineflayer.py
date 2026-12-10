@@ -305,6 +305,9 @@ class LiveTests(unittest.TestCase):
         _rcon(f"setblock {x - 1} {top - 1} {z} minecraft:lava")
         _rcon(f"tp {player} {x + 0.5} {top} {z + 0.5}")
         _rcon(f"give {player} minecraft:bucket 3")
+        # The world is frozen between actions, so the blocks set above reach the bot during the next action, and lava
+        # appearing that close interrupts it: a wait takes that interrupt.
+        self.backend.step([(episode_id, parse_action("wait", {"seconds": 2}))])
         for liquid in ("water", "lava"):
             (observation,) = self.backend.step(
                 [(episode_id, parse_action("use", {"item": "bucket", "target": liquid}))]

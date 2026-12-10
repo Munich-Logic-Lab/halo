@@ -90,7 +90,17 @@ async function route (method, path, body) {
   const match = /^\/episodes\/([^/]+)(\/act)?$/.exec(path)
   if (match && method === 'POST' && match[2]) {
     const episode = getEpisode(match[1])
-    return episode.act(body.action, body.args || {}, Number(body.timeout_s || 120))
+    // A line as each action starts and one with the heap after it, so a sidecar that runs out of memory mid-action
+    // (seen in long into_the_nether episodes) shows which action grew the heap.
+    const tag = `act ${match[1].slice(0, 8)}`
+    const started = Date.now()
+    console.log(`${tag} ${body.action} ${JSON.stringify(body.args || {})}`)
+    try {
+      return await episode.act(body.action, body.args || {}, Number(body.timeout_s || 120))
+    } finally {
+      const heap = Math.round(process.memoryUsage().heapUsed / 1e6)
+      console.log(`${tag} done in ${((Date.now() - started) / 1000).toFixed(1)} s, heap ${heap} MB`)
+    }
   }
   if (match && method === 'DELETE' && !match[2]) return { closed: closeEpisode(match[1]) }
   throw new HttpError(404, `no route ${method} ${path}`)
