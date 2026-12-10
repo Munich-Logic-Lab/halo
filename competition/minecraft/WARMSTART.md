@@ -183,34 +183,36 @@ Four more game changes followed the air fix, so results from before them do not 
   target, and none worked; the same bucket given x, y, z worked 107 times. On a local Paper server,
   `use(water_bucket, target=lava)` now turns lava sources into obsidian, 3 of 6 in a test pool.
 
-Every result below ran before `0ea825ee`, on the paused game. With the protocol of the results above (runs
-`served-base-v4` and `served-sft-v2-v4`):
+The four-task results ran on the paused game before `0ea825ee`, with the protocol of the results above (runs
+`served-base-v4`, `served-sft-v2-v4` and `served-grpo-step2-v4`):
 
-| Task | Base | SFT v2 |
-|---|---|---|
-| wood_age | 24/24 | 24/24 |
-| stone_age | 23/23 | 23/24 |
-| smelting | 21/24 | 24/24 |
-| iron_age | 20/22 | 19/23 |
-| Solved | 88/93 | 90/95 |
-| Mean objective | 0.981 | 0.976 |
-| Mean turns | 40.6 | 32.4 |
+| Task | Base | SFT v2 | GRPO step 2 |
+|---|---|---|---|
+| wood_age | 24/24 | 24/24 | 23/24 |
+| stone_age | 23/23 | 23/24 | 23/24 |
+| smelting | 21/24 | 24/24 | 21/24 |
+| iron_age | 20/22 | 19/23 | 22/24 |
+| Solved | 88/93 | 90/95 | 89/96 |
+| Mean objective | 0.981 | 0.976 | 0.974 |
+| Mean turns | 40.6 | 32.4 | 34.9 |
 
-As on the air-fixed game, the two models solve the same share within a few episodes, and SFT v2 takes a quarter
-fewer turns. The base model lost 3 episodes to game-side faults and SFT v2 lost 1; the eval counts them as failed,
-not as unsolved.
+As on the air-fixed game, the base model and SFT v2 solve the same share within a few episodes, and SFT v2 takes a
+quarter fewer turns. GRPO step 2, one update from SFT v2 (GRPO from SFT v2 on the paused game, below), lands within
+the same few episodes. The base model lost 3 episodes to game-side faults, SFT v2 lost 1 and GRPO none; the eval
+counts them as failed, not as unsolved.
 
 The base model never enters the Nether on any version of the game. Runs `served-base-nether-original` (the game at
-`6b2148b2`, before the air fix), `served-base-nether-airfix` and `served-base-nether-v4`:
+`6b2148b2`, before the air fix), `served-base-nether-airfix`, `served-base-nether-v4` and `served-base-nether-v5`
+(at `0ea825ee`):
 
-| into_the_nether, base model | Before the air fix | Air fix | Paused game |
-|---|---|---|---|
-| Solved | 0/23 | 0/24 | 0/23 |
-| Mean objective | 0.38 | 0.42 | 0.40 |
-| Iron ingots or further | 11 | 16 | 13 |
-| Reached the iron pickaxe | 1 | 0 | 0 |
-| Deaths per episode | 1.4 | 3.7 | 3.6 |
-| Mean turns | 252 | 276 | 293 |
+| into_the_nether, base model | Before the air fix | Air fix | Paused game | Bucket fix |
+|---|---|---|---|---|
+| Solved | 0/23 | 0/24 | 0/23 | 0/18 |
+| Mean objective | 0.38 | 0.42 | 0.40 | 0.38 |
+| Iron ingots or further | 11 | 16 | 13 | 10 |
+| Reached the iron pickaxe | 1 | 0 | 0 | 0 |
+| Deaths per episode | 1.4 | 3.7 | 3.6 | 3.3 |
+| Mean turns | 252 | 276 | 293 | 291 |
 
 The air fix gets more episodes to iron; pausing the player does not lower the deaths here, because they come during
 actions. Of the 81 deaths in the paused game's logs, 61 were to mobs (34 zombies, 13 skeletons, 12 creepers, 2
@@ -219,6 +221,13 @@ spends turns mining iron ore without one. The only base episode with an iron pic
 old air rule cut off 79 of its 300 actions. No episode on any version held obsidian, and the bucket calls that
 obsidian needs failed until `0ea825ee`. Each run's steps logs are on the `halo-mc-eval` volume under its name, and
 `agent/report.py` renders them turn by turn.
+
+With the bucket fix the calls work in play: 9 of the 24 episodes filled a water bucket and 4 a lava bucket.
+None held obsidian, which an iron pickaxe cannot mine, and none cast a portal frame in place. That run lost 6 of 24
+episodes, 5 to the sidecar's 4 GB V8 heap running out and 1 to a 600 s timeout; the paused-game run lost 1. The
+crashed episodes made between 0 and 41 targeted `use` calls, while three that made 45 to 48 ran all 300 turns, and
+on a local Paper server 120 targeted calls added 25 MB to the sidecar. So the new search does not explain the
+crashes: an eval sidecar's heap grows over long episodes, and why is not checked.
 
 In a Modal workspace that has neither the SFT checkpoint nor its volume, from the repository root:
 
@@ -237,6 +246,25 @@ modal run deploy/modal_eval.py --run served-sft-v2-v4 --seeds 8 --repeats 3 --sh
 The GRPO launch from SFT v2 is the command under GRPO on B200s above, with
 `BASE_MODEL=/models/checkpoints/sft-v2-merged`, `into_the_nether=0.15` in `TRAIN_WEIGHTS` so rollouts reach the stage
 where players die, and `TRAIN_MAX_STEPS` set from the workspace's credit.
+
+## GRPO from SFT v2 on the paused game
+
+One run from SFT v2 went two steps on 2 H200s with eager attention, in the teammate workspace `francisco-kusch`:
+`BASE_MODEL=/models/checkpoints/sft-v2-merged`, `SIDECARS=32`,
+`TRAIN_WEIGHTS="smelting=0.3 iron_age=0.4 iron_drill=0.1 into_the_nether=0.2"`, 32 episodes a step,
+`--max_turns=120`, a learning rate of 3e-5 held constant after `--warmup_steps=1`, and
+`--merge_expert_lora_on_save=false`, so a checkpoint holds the adapter alone.
+
+| Step | Wall time | Waiting for rollouts | No-grad pass | Forward and backward | Reward | Solve rate |
+|---|---|---|---|---|---|---|
+| 1 | 84 min | 1,043 s | 1,011 s | 1,981 s | 0.53 | 56% |
+| 2 | 56 min | 0 s | 850 s | 1,674 s | 0.49 | 50% |
+
+Step 1 trained at a learning rate of 0, the warmup trap under the B200 command, so step 2 is the run's only update.
+Its rollouts were played during step 1 by the same weights, and step 1's wall time includes about 16 minutes of
+trainer start. No episode in either round was invalid. Checkpoint-2 merged into SFT v2 on Modal CPU in 3 minutes
+(`deploy/modal_sft.py --merge-path`) as `halo-mc-sft:/checkpoints/grpo-v1-step2`, and its four-task eval is the GRPO
+column above. The two steps cost $37.20; the run stopped there, since the next save was at step 4.
 
 ## Things that look wrong but are not
 
