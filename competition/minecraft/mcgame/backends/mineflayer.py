@@ -4,8 +4,11 @@ This module only translates the backend interface into the sidecar's HTTP API; t
 keeps the stats counters and fills the observation. Episodes of a batch run concurrently, one thread each. `url` may
 list several sidecars, comma-separated, each driving its own worlds: one Node process runs every bot it holds on one
 thread, so a large fleet is split over several, and each episode stays on the sidecar that started it.
+`max_concurrent_starts` staggers episode starts: each start generates fresh terrain around its spawn, and a fleet
+that starts dozens at once runs past the bot's 10 s wait for its chunks.
 """
 
+import contextlib
 import json
 import threading
 import urllib.error
@@ -29,12 +32,20 @@ class MineflayerError(RuntimeError):
 class MineflayerBackend(BackendBase):
     name = "mineflayer"
 
-    def __init__(self, url: str = "http://127.0.0.1:8780", action_timeout: float = 120.0, max_workers: int = 64):
+    def __init__(
+        self,
+        url: str = "http://127.0.0.1:8780",
+        action_timeout: float = 120.0,
+        max_workers: int = 64,
+        max_concurrent_starts: int = 0,
+    ):
+        """`max_concurrent_starts` 0 starts every episode of every batch at once."""
         self.urls = [part.strip().rstrip("/") for part in url.split(",") if part.strip()]
         self.action_timeout = float(action_timeout)
         self._pool = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="mineflayer")
         self._homes: dict[str, str] = {}  # episode id -> the sidecar that holds it
         self._lock = threading.Lock()
+        self._starting = threading.BoundedSemaphore(max_concurrent_starts) if max_concurrent_starts > 0 else None
 
     def reset(self, episodes: list[EpisodeStart]) -> list[Observation]:
         def start(episode: EpisodeStart) -> Observation:
@@ -42,7 +53,8 @@ class MineflayerBackend(BackendBase):
             body = {"episode_id": episode.episode_id, "seed": episode.seed, "task": task}
             home = self._assign(episode.episode_id)
             try:
-                return Observation.from_dict(self._request(home, "POST", "/episodes", body, _START_TIMEOUT_S))
+                with self._starting or contextlib.nullcontext():
+                    return Observation.from_dict(self._request(home, "POST", "/episodes", body, _START_TIMEOUT_S))
             except MineflayerError:
                 self._release(episode.episode_id)
                 raise

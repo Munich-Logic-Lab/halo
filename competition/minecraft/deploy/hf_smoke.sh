@@ -178,7 +178,9 @@ log "game service ($backend) on port $GAME_PORT"
 backend_options=()
 if [ "$backend" = mineflayer ]; then
   sidecar_urls=$(python3 -c "print(','.join(f'http://127.0.0.1:{${SIDECAR_PORT:-8780} + s}' for s in range(${SIDECARS:-1})))")
-  backend_options=(--option "url=$sidecar_urls")
+  # START_CONCURRENCY staggers episode starts: each start generates fresh terrain, and 32 at once ran past the
+  # bot's 10 s chunk wait for more than half of a round.
+  backend_options=(--option "url=$sidecar_urls" --option "max_concurrent_starts=${START_CONCURRENCY:-4}")
 fi
 PYTHONPATH="$game_pythonpath" python3 -m mcgame.server --backend "$backend" --port "$GAME_PORT" "${backend_options[@]}" \
   >> "$SCRATCH/logs/game.log" 2>&1 &

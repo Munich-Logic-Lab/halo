@@ -15,6 +15,7 @@ import os
 import socket
 import struct
 import threading
+import time
 import unittest
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -148,6 +149,30 @@ class AdapterTests(unittest.TestCase):
             acted = {path.split("/")[2] for method, path, _ in stub.requests if path.endswith("/act")}
             closed = {path.split("/")[2] for method, path, _ in stub.requests if method == "DELETE"}
             self.assertEqual((acted, closed), (started, started), stub.__name__)  # each stays where it started
+
+    def test_starts_wait_for_a_free_slot(self):
+        class _SlowSidecar(_StubSidecar):
+            requests: list[tuple[str, str, dict | None]] = []
+            running = peak = 0
+            lock = threading.Lock()
+
+            def do_POST(self) -> None:
+                with self.lock:
+                    type(self).running += 1
+                    type(self).peak = max(type(self).peak, type(self).running)
+                time.sleep(0.2)
+                with self.lock:
+                    type(self).running -= 1
+                super().do_POST()
+
+        slow = ThreadingHTTPServer(("127.0.0.1", 0), _SlowSidecar)
+        threading.Thread(target=slow.serve_forever, daemon=True).start()
+        self.addCleanup(slow.shutdown)
+        self.addCleanup(slow.server_close)
+        backend = MineflayerBackend(url=f"http://127.0.0.1:{slow.server_port}", max_concurrent_starts=2)
+        backend.reset([EpisodeStart(f"e{i}", get_task("iron_age"), i) for i in range(6)])
+        self.assertEqual(_SlowSidecar.peak, 2)
+        self.assertEqual(len(_SlowSidecar.requests), 6)
 
     def test_an_unreachable_sidecar_raises(self):
         backend = MineflayerBackend(url="http://127.0.0.1:9", action_timeout=1)
