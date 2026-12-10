@@ -163,6 +163,36 @@ modal run --detach competition/minecraft/deploy/modal_train.py --mode train
 
 That command has not been run as written. A step costs about $9 on Modal at about 30 minutes.
 
+## The game as of 2026-12-10, and the runbook for a fresh workspace
+
+Two more game changes followed the air fix, so the eval needs a new baseline before anything is compared:
+
+- The player is paused between actions (`3dcf3b6a`): no movement, no damage, no regeneration while the model thinks.
+  In six into_the_nether episodes 10 of 24 deaths came between actions. A paused player's air refills, about 2 s to
+  full, so every action starts with fresh air; no Minecraft command holds a player's air.
+- GRPO charges deaths, damage and turns short of air, and ends a rollout at its first death (`c0f4fa89`, the
+  environment's `death_penalty`, `damage_penalty`, `low_air_penalty`, `end_on_death`). The eval scores the objective
+  alone.
+
+In a Modal workspace that has neither the SFT checkpoint nor its volume, from the repository root:
+
+```bash
+# SFT v2 from its 1.76 GB adapter (a checkpoint's resume_adapter folder), merged into the hub base on Modal CPU
+modal run competition/minecraft/deploy/modal_sft.py --merge-adapter <adapter folder> --run sft-v2-merged
+# the new baseline: base and SFT v2, 96 test episodes each, plus the harder task
+cd competition/minecraft
+modal run deploy/modal_eval.py --run served-base-v3 --seeds 8 --repeats 3 --shards 24 --no-record \
+  --history-turns 0 --keep-last-observations 3 --serve unsloth/gpt-oss-20b-BF16
+modal run deploy/modal_eval.py --run served-sft-v2-v3 --seeds 8 --repeats 3 --shards 24 --no-record \
+  --history-turns 0 --keep-last-observations 3 --serve /models/checkpoints/sft-v2-merged
+# add --tasks into_the_nether to either for the harder eval
+```
+
+The GRPO launch from SFT v2 is the command under GRPO on B200s above, with
+`BASE_MODEL=/models/checkpoints/sft-v2-merged`, `into_the_nether=0.15` in `TRAIN_WEIGHTS` so rollouts reach the stage
+where players die, and `TRAIN_MAX_STEPS` set from the workspace's credit at about $9 a step. None of these commands
+has run on the paused game yet.
+
 ## Things that look wrong but are not
 
 - On our vLLM server, 1,790 of 1,843 base-model turns came back with reasoning that starts with `analysis` and ends

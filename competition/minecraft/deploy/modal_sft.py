@@ -3,10 +3,13 @@
     ~/.local/bin/modal run competition/minecraft/deploy/modal_sft.py --dataset <local dataset dir> --gpus 2
     ~/.local/bin/modal run competition/minecraft/deploy/modal_sft.py --dataset <name> --logs <eval run>,<eval run>
     ~/.local/bin/modal run competition/minecraft/deploy/modal_sft.py --check-only --dataset <local dataset dir>
+    ~/.local/bin/modal run competition/minecraft/deploy/modal_sft.py --merge-adapter <adapter dir> --run sft-v2-merged
 
 A local dataset directory, written by halo_env/build_sft_dataset.py, is uploaded to the volume `halo-mc-sft` under
 datasets/<its name>. With `--logs`, the dataset is built on Modal instead, from those runs' logs on the eval volume
-`halo-mc-eval`, and named `--dataset`. The checkpoints land under checkpoints/<run>. `--check-only` runs on CPU only: the environment tests
+`halo-mc-eval`, and named `--dataset`. The checkpoints land under checkpoints/<run>. `--merge-adapter` uploads a
+local adapter folder (a checkpoint's resume_adapter) and merges it into its hub base at checkpoints/<run>, which is how a
+model trained in another workspace reaches this one's volume. `--check-only` runs on CPU only: the environment tests
 that need Halo, and Halo's completion masking on the dataset's last row, which must train that row's reasoning and
 tool call and nothing of its history. `--max-steps` bounds a smoke run.
 """
@@ -88,6 +91,25 @@ def check(dataset: str) -> None:
     volume.commit()
 
 
+@app.function(cpu=8.0, memory=65536, timeout=2 * 3600, volumes={VOLUME_DIR: volume})
+def merge(run: str) -> None:
+    """Merge the adapter uploaded under adapters/<run> into its hub base, as a full model at checkpoints/<run>."""
+    output = f"{VOLUME_DIR}/checkpoints/{run}"
+    script = "scripts/after_training/merge_peft_adapters.py"
+    _run(
+        [
+            sys.executable,
+            script,
+            "--adapter_dir",
+            f"{VOLUME_DIR}/adapters/{run}",
+            "--output_dir",
+            output,
+            "--streaming",
+        ]
+    )
+    volume.commit()
+
+
 def _train(dataset: str, run: str, gpus: int, max_steps: int) -> None:
     # Halo reads a local folder only as a save_to_disk DatasetDict, which keeps the held-out split as `test`.
     source = f"{VOLUME_DIR}/datasets/{dataset}"
@@ -126,15 +148,23 @@ def train_2(dataset: str, run: str, max_steps: int) -> None:
 
 @app.local_entrypoint()
 def main(
-    dataset: str,
+    dataset: str = "",
     run: str = "sft-warmstart",
     gpus: int = 2,
     max_steps: int = 0,
     check_only: bool = False,
     logs: str = "",
     keep_last_observations: int = 3,
+    merge_adapter: str = "",
 ) -> None:
     """`keep_last_observations` must equal the GRPO config's environment_kwargs value."""
+    if merge_adapter:
+        with volume.batch_upload(force=True) as batch:
+            batch.put_directory(merge_adapter, f"adapters/{run}")
+        merge.remote(run)
+        return
+    if not dataset:
+        raise SystemExit("give --dataset, or --merge-adapter with --run")
     if logs:
         name = dataset
         build.remote(logs.split(","), name, keep_last_observations)
