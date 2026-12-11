@@ -16,8 +16,9 @@ from mcgame.tasks import Task, get_task
 
 SYSTEM_PROMPT = """You play Minecraft through tools. Each turn, call exactly one tool.
 
-World tools (goto, explore, mine, craft, smelt, place, use, equip, attack, eat, wait) act in the game and run \
-until they finish or fail. After each one you see the result and the new game state.
+World tools (goto, explore, mine, craft, smelt, place, use, equip, attack, eat, wait, scan) act in the game and run \
+until they finish or fail. After each one you see the result and the new game state (nearby blocks include their \
+nearest `(x y z, dist)` coordinates; use `scan` to inspect the block you are looking at and exact nearby coordinates).
 
 You keep a goal tree. The root goal `g` is your task. Break goals into subgoals with `plan`, close them with \
 `done`, and abandon ones that no longer make sense with `drop`, then plan another way. Subgoal ids extend the \

@@ -92,6 +92,16 @@ WORLD_TOOL_SCHEMAS = [
         {"seconds": {"type": "integer", "minimum": 1, "maximum": 600}},
         ["seconds"],
     ),
+    _tool(
+        "scan",
+        "Inspect the block you are looking at and list exact (x, y, z) coordinates of nearby blocks "
+        "(optionally filtered by block name).",
+        {
+            "radius": {"type": "integer", "minimum": 1, "maximum": 6, "default": 3},
+            "block": _NAME,
+        },
+        [],
+    ),
 ]
 
 _GOAL_SPEC = {

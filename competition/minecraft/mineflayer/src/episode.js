@@ -426,6 +426,7 @@ class Episode {
       if (item) inventory[item.name] = (inventory[item.name] || 0) + item.count
     }
     const block = bot.blockAt(position)
+    const { distances: nearbyBlocks, positions: nearbyBlockPositions } = this.nearbyBlocks()
     return {
       result: { ok, message },
       position: [Math.floor(position.x), Math.floor(position.y), Math.floor(position.z)],
@@ -438,7 +439,8 @@ class Episode {
       held: bot.heldItem ? bot.heldItem.name : null,
       armor,
       inventory,
-      nearby_blocks: this.nearbyBlocks(),
+      nearby_blocks: nearbyBlocks,
+      nearby_block_positions: nearbyBlockPositions,
       nearby_entities: this.nearbyEntities(),
       stats: { ...this.stats },
       biome: (block && bot.registry.biomes[block.biome.id]?.name) || null,
@@ -466,12 +468,16 @@ class Episode {
     const bot = this.bot
     const registry = bot.registry
     const origin = bot.entity.position
-    const nearest = {}
+    const distances = {}
+    const positions = {}
     const note = position => {
       const block = bot.blockAt(position)
       if (!block) return
       const distance = Math.round(position.offset(0.5, 0.5, 0.5).distanceTo(origin) * 10) / 10
-      if (!(block.name in nearest) || distance < nearest[block.name]) nearest[block.name] = distance
+      if (!(block.name in distances) || distance < distances[block.name]) {
+        distances[block.name] = distance
+        positions[block.name] = [position.x, position.y, position.z]
+      }
     }
     for (const name of ABUNDANT_BLOCKS) {
       const found = bot.findBlock({ matching: registry.blocksByName[name].id, maxDistance: SCAN_RADIUS })
@@ -480,7 +486,7 @@ class Episode {
     for (const position of bot.findBlocks({ matching: scarceBlockIds(registry), maxDistance: SCAN_RADIUS, count: 2000 })) {
       note(position)
     }
-    return nearest
+    return { distances, positions }
   }
 
   nearbyEntities () {

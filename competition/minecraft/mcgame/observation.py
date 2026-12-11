@@ -46,6 +46,7 @@ class Observation:
     armor: dict[str, str] = field(default_factory=dict)  # slot -> item
     inventory: dict[str, int] = field(default_factory=dict)
     nearby_blocks: dict[str, float] = field(default_factory=dict)
+    nearby_block_positions: dict[str, tuple[int, int, int]] = field(default_factory=dict)
     nearby_entities: list[Entity] = field(default_factory=list)
     stats: dict[str, int] = field(default_factory=dict)
     biome: str | None = None
@@ -59,6 +60,9 @@ class Observation:
         data = dict(data)
         data["result"] = ActionResult(**data["result"])
         data["position"] = tuple(data["position"])
+        data["nearby_block_positions"] = {
+            name: tuple(pos) for name, pos in (data.get("nearby_block_positions") or {}).items()
+        }
         data["nearby_entities"] = [Entity(**entity) for entity in data.get("nearby_entities", [])]
         return cls(**data)
 
@@ -88,7 +92,19 @@ def render_observation(observation: Observation, time_budget_s: float | None = N
     inventory = sorted(observation.inventory.items())[:MAX_INVENTORY_ENTRIES]
     lines.append("inventory: " + (", ".join(f"{name} {count}" for name, count in inventory) or "empty"))
     blocks = sorted(observation.nearby_blocks.items(), key=lambda item: item[1])[:MAX_NEARBY_BLOCKS]
-    lines.append("nearby blocks: " + (", ".join(f"{name} {dist:.0f}m" for name, dist in blocks) or "none"))
+    positions = observation.nearby_block_positions
+    lines.append(
+        "nearby blocks: "
+        + (
+            ", ".join(
+                f"{name} ({positions[name][0]} {positions[name][1]} {positions[name][2]}, {dist:.0f}m)"
+                if name in positions
+                else f"{name} {dist:.0f}m"
+                for name, dist in blocks
+            )
+            or "none"
+        )
+    )
     entities = sorted(observation.nearby_entities, key=lambda entity: entity.distance)[:MAX_NEARBY_ENTITIES]
     lines.append(
         "nearby entities: "

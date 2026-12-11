@@ -94,7 +94,7 @@ class TestAgentLoop(unittest.TestCase):
             sft_rows = [json.loads(line) for line in Path(result.sft_log_path).read_text().splitlines()]
             self.assertEqual(len(sft_rows), 1)
             row = sft_rows[0]
-            self.assertEqual(len(row["tools"]), 14)
+            self.assertEqual(len(row["tools"]), 15)
             assistant_calls = [m for m in row["messages"] if m["role"] == "assistant" and "tool_calls" in m]
             self.assertEqual(len(assistant_calls), len(script))
             for msg in assistant_calls:

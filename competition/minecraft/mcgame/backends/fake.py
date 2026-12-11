@@ -76,6 +76,7 @@ ACTION_SECONDS = {
     "attack": lambda args: 8.0 * args.get("count", 1),
     "eat": lambda args: 2.0,
     "wait": lambda args: float(args["seconds"]),
+    "scan": lambda args: 0.5,
 }
 _FOODS = {"bread": 5, "cooked_beef": 8, "rotten_flesh": 2}
 _SWORDS = ("diamond_sword", "iron_sword")
@@ -272,6 +273,15 @@ class FakeBackend(BackendBase):
         world.health = min(20.0, world.health + seconds / 30)
         return ActionResult(True, f"waited {seconds} seconds")
 
+    def _do_scan(self, world: _World, radius: int = 3, block: str | None = None) -> ActionResult:
+        x, y, z = world.position
+        available = list(_BLOCKS_BY_DIMENSION[world.dimension]) + sorted(world.stations)
+        if block:
+            available = [name for name in available if name == block]
+        listed = [f"{name}({x + i + 1} {y} {z})" for i, name in enumerate(available[:10])]
+        looking = f"{available[0]} at {x + 1} {y} {z}" if available else "none"
+        return ActionResult(True, f"looking at: {looking}; blocks(r={radius}): {', '.join(listed) or 'none'}")
+
     @staticmethod
     def _tick(world: _World) -> None:
         world.actions += 1
@@ -294,6 +304,8 @@ class FakeBackend(BackendBase):
     def _observe(world: _World, result: ActionResult) -> Observation:
         blocks = {block: 4.0 + 3 * i for i, block in enumerate(_BLOCKS_BY_DIMENSION[world.dimension])}
         blocks.update({station: 1.0 for station in world.stations})
+        x, y, z = world.position
+        positions = {name: (x + int(dist), y, z) for name, dist in blocks.items()}
         entities = [Entity(name, 12.0, hostile=True) for name, spec in _ENTITIES.items() if spec[0] == world.dimension]
         return Observation(
             result=result,
@@ -308,6 +320,7 @@ class FakeBackend(BackendBase):
             armor=dict(world.armor),
             inventory=dict(world.inventory),
             nearby_blocks=blocks,
+            nearby_block_positions=positions,
             nearby_entities=entities,
             stats=dict(world.stats),
             craftable=[

@@ -315,6 +315,15 @@ class GameOverHttpTests(unittest.TestCase):
         self.assertLess(len(first["text"].split()), 300)
         self.client.close([first["episode_id"]])
 
+    def test_scan_returns_looking_at_and_block_coordinates(self):
+        (first,) = self.client.reset([{"task": "into_the_nether", "seed": 4}])
+        episode = first["episode_id"]
+        (reply,) = self.client.step([{"episode_id": episode, "tool": "scan", "args": {"radius": 4, "block": "obsidian"}}])
+        self.assertTrue(reply["observation"]["result"]["ok"])
+        self.assertIn("looking at: obsidian at", reply["observation"]["result"]["message"])
+        self.assertIn("blocks(r=4): obsidian(", reply["observation"]["result"]["message"])
+        self.client.close([episode])
+
 
 class RenderTests(unittest.TestCase):
     def test_craftable_line_only_when_listed(self):
@@ -333,6 +342,16 @@ class RenderTests(unittest.TestCase):
             "nearby entities:",
         ):
             self.assertIn(section, text)
+
+    def test_render_includes_nearby_block_positions(self):
+        text = render_observation(
+            _observation(
+                nearby_blocks={"lava": 2.0, "stone": 1.0},
+                nearby_block_positions={"lava": (10, 62, -5)},
+            )
+        )
+        self.assertIn("stone 1m", text)
+        self.assertIn("lava (10 62 -5, 2m)", text)
 
 
 if __name__ == "__main__":

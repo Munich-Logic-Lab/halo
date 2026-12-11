@@ -573,6 +573,35 @@ async function wait (episode, { seconds }) {
   return `waited ${seconds} seconds`
 }
 
-const ACTIONS = { goto, explore, mine, craft, smelt, place, use, equip, attack, eat, wait }
+async function scan (episode, { radius = 3, block: filterName }) {
+  const bot = episode.bot
+  const cursor = bot.blockAtCursor(6)
+  const looking = cursor
+    ? `${cursor.name} at ${cursor.position.x} ${cursor.position.y} ${cursor.position.z}`
+    : 'none'
+  const pos = bot.entity.position.floored()
+  const found = []
+  const maxEntries = 30
+  for (let dy = -1; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      for (let dz = -radius; dz <= radius; dz++) {
+        const b = bot.blockAt(pos.offset(dx, dy, dz))
+        if (!b || b.name === 'air' || b.name === 'cave_air' || b.name === 'void_air') continue
+        if (filterName && b.name !== filterName) continue
+        const dist = Math.hypot(dx, dy, dz)
+        found.push({ name: b.name, x: b.position.x, y: b.position.y, z: b.position.z, dist })
+      }
+    }
+  }
+  found.sort((a, b) => a.dist - b.dist)
+  const listed = found
+    .slice(0, maxEntries)
+    .map(b => `${b.name}(${b.x} ${b.y} ${b.z})`)
+    .join(', ')
+  const extra = found.length > maxEntries ? ` (+${found.length - maxEntries} more)` : ''
+  return `looking at: ${looking}; blocks(r=${radius}): ${listed || 'none'}${extra}`
+}
+
+const ACTIONS = { goto, explore, mine, craft, smelt, place, use, equip, attack, eat, wait, scan }
 
 module.exports = { ACTIONS, ModelError }
