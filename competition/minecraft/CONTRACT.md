@@ -38,7 +38,7 @@ authority on argument names, types and defaults.
 | `craft` | `item`, `count=1` | Craft at least `count` of `item`, using or placing a crafting table if needed |
 | `smelt` | `item`, `count=1`, `fuel?` | Make `count` of the output `item` in a furnace, placing one if needed |
 | `place` | `block`, `x, y, z?` | Place a block there, or next to the player |
-| `use` | `item`, `x, y, z?` or `target?` | Use an item on a block, an entity or the air: flint and steel, eye of ender, bucket, bed |
+| `use` | `item`, `x, y, z?` or `target?` | Use an item on the block at `x, y, z`, on the nearest block or entity named `target` (a block first, as `goto` does; an empty bucket takes only a source of water or lava), or in the air: flint and steel, eye of ender, bucket, bed |
 | `equip` | `item`, `slot=hand` | Move an item to hand, offhand, head, chest, legs or feet |
 | `attack` | `target`, `count=1` | Fight the nearest `target` entities until `count` die or the fight is lost |
 | `eat` | `item?` | Eat that food, or the best food held |
@@ -117,6 +117,12 @@ episode's tokens. The tasks are
 `wood_age`, `stone_age`, `smelting`, `iron_age`, `into_the_nether`, `blaze_hunt`, `pearl_hunt`, `find_the_end`
 and `beat_the_game`, which ends with the dragon dead. A start can be unlucky (no tree in sight, nightfall); over
 many seeds that averages out, and a human faces it too.
+
+Two drills train only and never enter an eval: `smelting_drill` and `iron_drill` carry the goal text of
+`smelting` and `iron_age` but start with a kit (a stone pickaxe, a furnace and coal; `iron_drill` adds a crafting
+table and two sticks), so a rollout spends its turns on finding and smelting iron. The kit is held, not obtained:
+`obtained:` counts only what the player gains after the start, and a drill's milestones are the stages its kit
+leaves (`raw_iron`, `iron_ingots`, and `iron_pickaxe` for `iron_drill`). Every other task starts with nothing.
 
 Each task has authored milestones with weights. The episode's `objective` is the reached weight over the
 total, in [0, 1], and 1 once the root check holds. Only authored milestones count: the model's own subgoals

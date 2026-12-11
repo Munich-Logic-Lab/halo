@@ -5,7 +5,7 @@ World actions go to the backend; goal actions (`plan`, `done`, `drop`) and malfo
 
 import threading
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from mcgame.actions import TOOL_SCHEMAS, Action, ActionError, parse_action
 from mcgame.backend import BackendBase, EpisodeStart
@@ -48,6 +48,11 @@ class _Episode:
     lock: threading.Lock = field(default_factory=threading.Lock)
 
 
+def _requested_task(request: dict) -> Task:
+    overrides = {key: request[key] for key in ("max_turns", "time_budget_s") if request.get(key) is not None}
+    return replace(get_task(request["task"]), **overrides)
+
+
 class EpisodeError(KeyError):
     """A request for an episode the service does not hold, or one that has ended."""
 
@@ -62,8 +67,11 @@ class GameService:
         return TOOL_SCHEMAS
 
     def reset(self, requests: list[dict]) -> list[dict]:
-        """Start one episode per request `{"task": id, "seed": int}`; return each episode's id and first turn."""
-        starts = [EpisodeStart(uuid.uuid4().hex, get_task(r["task"]), int(r.get("seed", 0))) for r in requests]
+        """Start one episode per request `{"task": id, "seed": int}`; return each episode's id and first turn.
+
+        A request may also set `max_turns` and `time_budget_s`, replacing the task's own cap and budget for that
+        episode; without them the task's values hold."""
+        starts = [EpisodeStart(uuid.uuid4().hex, _requested_task(r), int(r.get("seed", 0))) for r in requests]
         observations = self.backend.reset(starts)
         replies = []
         for start, observation in zip(starts, observations, strict=True):

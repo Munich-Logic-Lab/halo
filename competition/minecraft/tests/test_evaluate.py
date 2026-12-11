@@ -5,7 +5,7 @@ import sys
 import tempfile
 import threading
 import unittest
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
@@ -14,46 +14,17 @@ from halo_env.build_dataset import TEST_SEED_OFFSET
 from mcgame.backends.fake import FakeBackend
 from mcgame.server import build_server
 from mcgame.service import GameService
-
-# Solves stone_age from nothing on the fake backend.
-_SCRIPT = [
-    ("mine", {"block": "oak_log", "count": 3}),
-    ("craft", {"item": "oak_planks", "count": 12}),
-    ("craft", {"item": "stick", "count": 4}),
-    ("craft", {"item": "wooden_pickaxe"}),
-    ("mine", {"block": "stone", "count": 3}),
-    ("craft", {"item": "stone_pickaxe"}),
-]
-
-
-class _StandInModel(BaseHTTPRequestHandler):
-    seen_bodies: list[dict] = []
-
-    def do_POST(self):
-        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        type(self).seen_bodies.append(body)
-        turn = sum(message["role"] == "assistant" for message in body["messages"])
-        name, args = _SCRIPT[min(turn, len(_SCRIPT) - 1)]
-        call = {"id": f"c{turn}", "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}
-        reply = {"choices": [{"message": {"role": "assistant", "content": "", "tool_calls": [call]}}]}
-        data = json.dumps(reply).encode()
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
-
-    def log_message(self, *args):
-        pass
+from stand_in_model import StandInModel
 
 
 class EvaluateTests(unittest.TestCase):
     def setUp(self):
         self.game = build_server(GameService(FakeBackend()), "127.0.0.1", 0)
-        self.model = ThreadingHTTPServer(("127.0.0.1", 0), _StandInModel)
+        self.model = ThreadingHTTPServer(("127.0.0.1", 0), StandInModel)
         for server in (self.game, self.model):
             threading.Thread(target=server.serve_forever, daemon=True).start()
         self.tmp = tempfile.TemporaryDirectory()
+        StandInModel.seen_bodies = []
 
     def tearDown(self):
         for server in (self.game, self.model):
@@ -77,7 +48,7 @@ class EvaluateTests(unittest.TestCase):
         self.assertEqual(summary["per_repeat"]["r1"]["overall"]["episodes"], 2)
         self.assertEqual(len(list((out / "logs" / "r0").glob("*.steps.jsonl"))), 2)
         self.assertIn('"label": "stand-in r1"', (out / "runs.html").read_text())
-        sent = _StandInModel.seen_bodies[0]
+        sent = StandInModel.seen_bodies[0]
         self.assertEqual(sent["stop"], ["<|call|>"])
         self.assertEqual(sent["reasoning_effort"], "low")
         self.assertNotIn("reasoning", sent)

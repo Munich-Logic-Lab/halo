@@ -125,6 +125,7 @@ class FakeBackend(BackendBase):
             rng = random.Random(start.seed)
             world = _World(position=[rng.randint(-200, 200), 64, rng.randint(-200, 200)], dimension="overworld")
             world.enter("overworld")
+            world.inventory.update(start.task.kit)  # a kit is held, not obtained
             with self._lock:
                 self._worlds[start.episode_id] = world
             observations.append(self._observe(world, ActionResult(True, f"started task {start.task.id}")))

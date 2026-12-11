@@ -1,8 +1,10 @@
 """Tasks: what an episode is scored on.
 
 Every episode starts as a new player does: in the overworld at the seed's spawn, with nothing, at whatever time the
-world is at. Tasks differ only in their root goal, a point on one tree that ends with the Ender Dragon dead, and in
-their budget of game time: the world runs only while an action runs, so the budget measures play, not the model's
+world is at. The exception is the drills, which train only: they start with a kit of the items an earlier stage of the
+tree yields, so a rollout spends its turns on the stage the kit leaves, and their milestones count only that stage.
+No eval task has a kit. Tasks differ only in their root goal, a point on one tree that ends with the Ender Dragon
+dead, and in their budget of game time: the world runs only while an action runs, so the budget measures play, not the model's
 thinking. A turn cap bounds an episode's length in tokens and is set well above what the time budget allows. Milestones are authored here and are the only thing the reward counts: the subgoals the model
 plans for itself earn nothing, so it cannot farm reward with easy goals of its own.
 
@@ -15,9 +17,10 @@ blaze rods turned into powder) still counts once obtained. Every backend keeps t
     deaths              player deaths
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from mcgame.checks import Check, validate_check
+from mcgame.vocab import normalize_name
 
 
 @dataclass(frozen=True)
@@ -35,6 +38,7 @@ class Task:
     milestones: tuple[Milestone, ...]
     time_budget_s: float  # game seconds; the episode ends once they are used
     max_turns: int  # a safety bound on tokens per episode, not the task's limit
+    kit: dict[str, int] = field(default_factory=dict)  # items the player starts with; not counted as obtained
 
     def __post_init__(self) -> None:
         validate_check(self.check)
@@ -44,6 +48,8 @@ class Task:
                 raise ValueError(f"task {self.id}: milestone {milestone.name} needs a positive weight")
         if self.time_budget_s <= 0 or self.max_turns < 1:
             raise ValueError(f"task {self.id}: needs a positive time budget and turn cap")
+        if any(normalize_name(item) != item or count < 1 for item, count in self.kit.items()):
+            raise ValueError(f"task {self.id}: kit items need canonical names and positive counts")
 
 
 def _got(item: str, count: int = 1) -> Check:
@@ -132,6 +138,25 @@ TASKS = {
             800,
         ),
         Task("beat_the_game", "Kill the Ender Dragon.", _DRAGON_DEAD, _TREE, _minutes(240), 1000),
+        # Drills: smelting and iron_age from the stone age on, with the goal text of the task they practice.
+        Task(
+            "smelting_drill",
+            "Smelt 3 iron ingots.",
+            _got("iron_ingot", 3),
+            _named("raw_iron", "iron_ingots"),
+            _minutes(10),
+            80,
+            kit={"stone_pickaxe": 1, "furnace": 1, "coal": 4},
+        ),
+        Task(
+            "iron_drill",
+            "Craft an iron pickaxe.",
+            _got("iron_pickaxe"),
+            _named("raw_iron", "iron_ingots", "iron_pickaxe"),
+            _minutes(15),
+            100,
+            kit={"stone_pickaxe": 1, "furnace": 1, "crafting_table": 1, "coal": 4, "stick": 2},
+        ),
     )
 }
 

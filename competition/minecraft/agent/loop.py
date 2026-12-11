@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from mcgame.client import GameClient, GameServiceError
+from mcgame.history import replies_to_shorten, shortened_reply
 
 from agent.llm_client import LLMClientBase, ToolCall
 from agent.logger import EpisodeLogger, save_sft_episode
@@ -39,6 +40,9 @@ class AgentConfig:
     seed: int = 0
     model: str = ""
     max_turns: int | None = None
+    # Replace the task's own turn cap and game-time budget in the service; None keeps the task's values.
+    task_max_turns: int | None = None
+    task_time_budget_s: float | None = None
     history_turns: int = 20
     keep_last_observations: int = 6
     max_no_tool_retries: int = 2
@@ -75,16 +79,9 @@ def compact_messages(messages: list[dict], history_turns: int, keep_last_observa
             cutoff = assistant_indices[-history_turns]
             window = [*messages[:2], *messages[cutoff:]]
 
-    if keep_last_observations <= 0:
-        return window
-    tool_indices = [idx for idx, msg in enumerate(window) if msg.get("role") == "tool"]
-    shorten = set(tool_indices[:-keep_last_observations])
-    if not shorten:
-        return window
+    shorten = replies_to_shorten([msg.get("role", "") for msg in window], keep_last_observations)
     return [
-        {**msg, "content": (msg["content"].splitlines()[0] if msg["content"] else "") + " [older state omitted]"}
-        if idx in shorten
-        else msg
+        {**msg, "content": shortened_reply(msg["content"])} if idx in shorten else msg
         for idx, msg in enumerate(window)
     ]
 
@@ -121,7 +118,12 @@ def run_episode(
 ) -> EpisodeResult:
     """Run one full Minecraft episode through `game_client` driven by `llm_client`."""
     tools = game_client.tools()
-    (initial,) = game_client.reset([{"task": config.task, "seed": config.seed}])
+    start = {"task": config.task, "seed": config.seed}
+    if config.task_max_turns is not None:
+        start["max_turns"] = config.task_max_turns
+    if config.task_time_budget_s is not None:
+        start["time_budget_s"] = config.task_time_budget_s
+    (initial,) = game_client.reset([start])
     episode_id = initial["episode_id"]
     score = initial["score"]
     done = bool(initial["done"])

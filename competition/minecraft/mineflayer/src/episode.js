@@ -28,6 +28,15 @@ const FIGHT_LOW_HEALTH = 6
 // The world runs only while an action runs, so the model's thinking time never passes in the game. A frozen
 // world stops every bot in it, so freezing needs one bot per world (worlds.js refuses more).
 const FREEZE_BETWEEN_ACTIONS = process.env.FREEZE_BETWEEN_ACTIONS !== 'false'
+const PAUSE_EFFECTS = ['water_breathing', 'fire_resistance', 'resistance']
+const PAUSE_COMMANDS = [
+  'gamerule naturalRegeneration false',
+  ...PAUSE_EFFECTS.map(effect => `effect give @p minecraft:${effect} infinite ${effect === 'resistance' ? 4 : 0} true`)
+]
+const RESUME_COMMANDS = [
+  ...PAUSE_EFFECTS.map(effect => `effect clear @p minecraft:${effect}`),
+  'gamerule naturalRegeneration true'
+]
 // Offsets around a start column, tried in order: the column, then rings 3 blocks apart out to 15.
 const SPIRAL = [[0, 0]]
 for (let r = 3; r <= 15; r += 3) {
@@ -95,6 +104,8 @@ class Episode {
     this.lastAction = null // one line for the overview page
     this.reportedDeaths = 0 // deaths some action result has told the model about
     this.startAge = 0 // world age in ticks when the episode began
+    this.actionToken = null // the running action's; a loop in an action stops once it is no longer current
+    this.air = 20 // the player's own, of 20; see trackAir
   }
 
   async start () {
@@ -115,10 +126,17 @@ class Episode {
     const failed = new Promise((resolve, reject) => bot.once('end', () => reject(
       new Error(`bot ${this.username} could not join ${this.world.name}: ${this.endReason}`))))
     await Promise.race([spawned, failed])
+    this.trackAir()
     bot.loadPlugin(pathfinder)
     bot.loadPlugin(pvp)
     bot.loadPlugin(tool)
     bot.loadPlugin(collectBlock)
+    // mineflayer-collectblock asks mineflayer-tool for a tool with getFromChest set. With no chest to take one from,
+    // equipForBlock then calls itself without end once the bot holds nothing that can harvest the block (a pickaxe
+    // that broke on the way, an inventory lost to a death), and the pending calls fill the heap. There are no chests
+    // here, so a missing tool fails at once with mineflayer-tool's "Bot does not have a harvestable tool!".
+    const equipForBlock = bot.tool.equipForBlock.bind(bot.tool)
+    bot.tool.equipForBlock = (block, options = {}, cb) => equipForBlock(block, { ...options, getFromChest: false }, cb)
     const movements = new Movements(bot)
     movements.canDig = true
     movements.allow1by1towers = true
@@ -130,10 +148,44 @@ class Episode {
     bot.on('messagestr', text => { if (text.includes(this.username)) this.lastChat = text })
     this.stats.deaths = 0
     await this.placeAtStart()
+    await this.giveKit()
     this.syncStats()
     this.markDimension()
     this.startAge = Number(bot.time.age)
     if (FREEZE_BETWEEN_ACTIONS) await this.world.command('tick freeze')
+    await this.pausePlayer()
+  }
+
+  // mineflayer 4.39 sets bot.oxygenLevel from the air of any entity whose metadata arrives, so a mob drowning in
+  // sight moved the player's air, cut its actions short as running out of air and showed in its observation. The
+  // player's air is read from its own entity's metadata alone, and each change emits 'playerAir' on the bot.
+  trackAir () {
+    const bot = this.bot
+    const airKey = bot.registry.entitiesByName.player.metadataKeys.indexOf('air_supply')
+    bot._client.on('entity_metadata', packet => {
+      if (packet.entityId !== bot.entity?.id) return
+      const entry = packet.metadata.find(item => item.key === airKey)
+      if (!entry) return
+      this.air = Math.round(entry.value / 15)
+      bot.emit('playerAir')
+    })
+  }
+
+  // Between actions the player stands still and nothing happens to it, as to the frozen world around it: `tick freeze`
+  // leaves players running and the client keeps simulating its own physics, so a bot left in water or beside lava
+  // drowned or burned while the model thought. The client stops simulating, and while it is paused the player
+  // breathes water (so its air neither drops nor refills), takes no damage and does not regenerate; the next action
+  // undoes all four. Creative mode would refill a submerged player's air on every pause.
+  async pausePlayer () {
+    if (!FREEZE_BETWEEN_ACTIONS) return
+    this.bot.physicsEnabled = false
+    for (const command of PAUSE_COMMANDS) await this.world.command(command.replace('@p', this.username))
+  }
+
+  async resumePlayer () {
+    if (!FREEZE_BETWEEN_ACTIONS) return
+    for (const command of RESUME_COMMANDS) await this.world.command(command.replace('@p', this.username))
+    this.bot.physicsEnabled = true
   }
 
   // Puts the bot on the first dry spot of a fixed search around the seed's column, so a seed always starts in
@@ -148,6 +200,21 @@ class Episode {
     await this.teleport(spot.x + 0.5, spot.y, spot.z + 0.5)
     await this.world.command(`gamemode survival ${this.username}`)
     await this.bot.waitForChunksToLoad()
+  }
+
+  // A drill's kit, through the server's own command. The totals then start from it, so `obtained:` counts only
+  // what the player gains after the start.
+  async giveKit () {
+    const kit = this.task.kit || {}
+    for (const [item, count] of Object.entries(kit)) {
+      await this.world.command(`give ${this.username} minecraft:${item} ${count}`)
+    }
+    const deadline = Date.now() + 10000
+    while (Object.entries(kit).some(([item, count]) => (this.currentTotals()[item] || 0) < count)) {
+      if (Date.now() > deadline) throw new Error(`kit did not arrive: expected ${JSON.stringify(kit)}`)
+      await sleep(100)
+    }
+    this.totals = this.currentTotals()
   }
 
   async teleport (x, y, z) {
@@ -238,6 +305,7 @@ class Episode {
       : ''
     this.reportedDeaths = this.deaths
     const deathsBefore = this.deaths
+    await this.resumePlayer()
     if (FREEZE_BETWEEN_ACTIONS) await this.world.command('tick unfreeze')
     let timer
     const timeout = new Promise(resolve => {
@@ -245,11 +313,16 @@ class Episode {
     })
     const died = waitFor(this.bot, 'death', timeoutS * 1000 + 1000, 'death').then(
       () => ({ ok: false, message: 'died' }), () => new Promise(() => {}))
+    // The race below returns on a timeout, a death or an interrupt while the action's promise may still be running;
+    // its loops check the token, so none keeps driving the bot into the next action.
+    const token = Symbol(name)
+    this.actionToken = token
     const run = action(this, args).then(
       message => ({ ok: true, message }),
       error => ({ ok: false, message: error instanceof ModelError ? error.message : `failed: ${error.message}` }))
     const alarm = this.watchForDanger(name)
     const result = await Promise.race([run, timeout, died, alarm.interrupted])
+    this.actionToken = null
     alarm.stop()
     clearTimeout(timer)
     this.stopEverything()
@@ -264,6 +337,7 @@ class Episode {
     this.reportedDeaths = this.deaths
     result.message = diedBetween + result.message
     this.lastAction = `${name} ${JSON.stringify(args)} -> ${result.ok ? 'ok' : 'failed'}: ${result.message}`
+    await this.pausePlayer()
     return this.observe(result.ok, result.message)
   }
 
@@ -276,6 +350,10 @@ class Episode {
     const hostileNear = () => new Set(Object.values(bot.entities)
       .filter(e => isHostile(e) && e.position.distanceTo(bot.entity.position) <= MOB_ALERT_RADIUS).map(e => e.id))
     const alreadyNear = hostileNear()
+    // Air interrupts when it falls below LOW_AIR during this action, as a mob does when it comes newly close. The
+    // world is frozen between actions, so an action that starts low (swimming up, walking ashore) runs: interrupting
+    // it at its first breath update would hold air where it is and every later action with it.
+    const airAtStart = this.air
     let finish
     const interrupted = new Promise(resolve => { finish = reason => resolve({ ok: false, message: `interrupted: ${reason}` }) })
     const health = () => `health ${Math.round(bot.health * 10) / 10}/20`
@@ -289,8 +367,8 @@ class Episode {
         if (!fighting) finish(`took damage (${this.dangerAround()}), ${health()}`)
         else if (bot.health <= FIGHT_LOW_HEALTH) finish(`health is low in the fight, ${health()}`)
       },
-      breath: () => {
-        if (bot.oxygenLevel < LOW_AIR) finish(`running out of air, air ${bot.oxygenLevel}/20`)
+      playerAir: () => {
+        if (airAtStart >= LOW_AIR && this.air < LOW_AIR) finish(`running out of air, air ${this.air}/20`)
       },
       blockUpdate: (_, block) => {
         if (block?.name === 'lava' && block.position.distanceTo(bot.entity.position) <= LAVA_ALERT_RADIUS) {
@@ -355,7 +433,7 @@ class Episode {
       time_of_day: bot.time.isDay ? 'day' : 'night',
       health: Math.round(bot.health * 10) / 10,
       food: Math.round(bot.food),
-      air: bot.oxygenLevel ?? 20,
+      air: this.air,
       game_time: Math.max(0, (Number(bot.time.age) - this.startAge) / 20),
       held: bot.heldItem ? bot.heldItem.name : null,
       armor,

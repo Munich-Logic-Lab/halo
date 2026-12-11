@@ -6,6 +6,7 @@ cd competition/minecraft && python3 -m unittest discover -s tests
 import threading
 import unittest
 
+from agent.evaluate import EVAL_TASKS
 from mcgame.actions import WORLD_ACTIONS, ActionError, parse_action
 from mcgame.backend import build_backend
 from mcgame.backends import fake as fake_backend
@@ -159,6 +160,15 @@ class TaskTests(unittest.TestCase):
                 self.assertTrue(task.milestones)
                 self.assertGreater(task.max_turns, 0)
 
+    def test_only_drills_start_with_a_kit_and_their_milestones_skip_it(self):
+        for task_id in EVAL_TASKS:
+            self.assertEqual(TASKS[task_id].kit, {}, task_id)
+        drills = [task for task in TASKS.values() if task.kit]
+        self.assertEqual(sorted(task.id for task in drills), ["iron_drill", "smelting_drill"])
+        for drill in drills:
+            counted = {stat for milestone in drill.milestones for stat in milestone.check["stat"]}
+            self.assertFalse(counted & {f"obtained:{item}" for item in drill.kit}, drill.id)
+
 
 class GameOverHttpTests(unittest.TestCase):
     @classmethod
@@ -249,6 +259,29 @@ class GameOverHttpTests(unittest.TestCase):
         self.assertIn("no furnace", act("smelt", {"item": "iron_ingot"})["text"])
         self.client.close([episode])
 
+    def test_a_drill_starts_holding_its_kit_and_counts_only_later_gains(self):
+        (first,) = self.client.reset([{"task": "iron_drill", "seed": 6}])
+        episode = first["episode_id"]
+        self.assertEqual(first["observation"]["inventory"], TASKS["iron_drill"].kit)
+        self.assertIn("Craft an iron pickaxe.", first["task_prompt"])
+        for tool, args in [*WINNING_SCRIPT[7:10], ("craft", {"item": "iron_pickaxe"})]:  # coal, iron, smelt, craft
+            (reply,) = self.client.step([{"episode_id": episode, "tool": tool, "args": args}])
+            self.assertTrue(reply["observation"]["result"]["ok"], (tool, args, reply["text"]))
+        self.assertTrue(reply["done"])
+        (score,) = self.client.close([episode])
+        self.assertEqual(score["milestones_reached"], ["raw_iron", "iron_ingots", "iron_pickaxe"])
+        self.assertEqual(score["objective"], 1.0)
+
+    def test_a_kit_is_held_not_obtained(self):
+        (first,) = self.client.reset([{"task": "smelting_drill", "seed": 6}])
+        self.assertEqual(first["observation"]["inventory"]["coal"], 4)
+        self.assertNotIn("obtained:coal", first["observation"]["stats"])
+        (reply,) = self.client.step(
+            [{"episode_id": first["episode_id"], "tool": "mine", "args": WINNING_SCRIPT[7][1]}]
+        )
+        self.assertEqual(reply["observation"]["stats"]["obtained:coal"], 5)  # the 5 mined, not the kit's 4
+        self.client.close([first["episode_id"]])
+
     def test_game_time_budget_ends_the_episode(self):
         (first,) = self.client.reset([{"task": "wood_age", "seed": 5}])
         episode = first["episode_id"]
@@ -259,6 +292,19 @@ class GameOverHttpTests(unittest.TestCase):
         (reply,) = self.client.step([{"episode_id": episode, "tool": "wait", "args": {"seconds": 100}}])
         self.assertTrue(reply["done"])
         self.assertEqual(reply["turns"], 2)
+        self.client.close([episode])
+
+    def test_a_reset_can_replace_the_budget_and_turn_cap(self):
+        (first,) = self.client.reset([{"task": "wood_age", "seed": 5, "time_budget_s": 600, "max_turns": 3}])
+        episode = first["episode_id"]
+        self.assertIn("You have 10:00 of game time", first["task_prompt"])
+        (reply,) = self.client.step([{"episode_id": episode, "tool": "wait", "args": {"seconds": 300}}])
+        self.assertIn("time used 5:00 of 10:00", reply["text"])
+        self.assertFalse(reply["done"])
+        self.client.step([{"episode_id": episode, "tool": "wait", "args": {"seconds": 1}}])
+        (reply,) = self.client.step([{"episode_id": episode, "tool": "wait", "args": {"seconds": 1}}])
+        self.assertTrue(reply["done"])
+        self.assertEqual(reply["turns"], 3)
         self.client.close([episode])
 
     def test_every_world_action_costs_game_time_in_the_fake(self):

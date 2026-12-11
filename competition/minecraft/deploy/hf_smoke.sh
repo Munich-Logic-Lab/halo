@@ -120,6 +120,22 @@ else
   # needs nvcc: the desktop venv drops it the same way and halo's dispatch
   # falls back to a torch implementation.
   uv sync --frozen --no-dev --no-install-package causal-conv1d
+  # TRAIN_ATTN=fa4 (Blackwell only): FA4 carries gpt-oss's live sinks and packs rows, which eager
+  # refuses. The wheel and the cutlass-dsl/quack pins are the halo:blackwell image's (Dockerfile).
+  if [ "${TRAIN_ATTN:-eager}" = fa4 ]; then
+    log "installing FlashAttention-4 into the trainer environment"
+    trainer_python=$UV_PROJECT_ENVIRONMENT/bin/python
+    torch_before=$("$trainer_python" -c "import torch; print(torch.__version__)")
+    # --no-deps: the locked environment has FA4's other requirements, and resolving them would pull PyPI's cu12 torch
+    # over the locked cu130 build.
+    uv pip install --python "$trainer_python" --no-deps "flash-attn-4==4.0.0b37"
+    uv pip install --python "$trainer_python" --reinstall --no-deps \
+      nvidia-cutlass-dsl==4.6.2 nvidia-cutlass-dsl-libs-base==4.6.2 nvidia-cutlass-dsl-libs-core==4.6.2 \
+      nvidia-cutlass-dsl-libs-cu13==4.6.2 quack-kernels==0.6.4
+    "$trainer_python" -c "import torch, torchvision, cutlass.cute.nvgpu; from flash_attn.cute import flash_attn_func"
+    torch_after=$("$trainer_python" -c "import torch; print(torch.__version__)")
+    [ "$torch_after" = "$torch_before" ] || { log "the FA4 install changed torch $torch_before -> $torch_after"; exit 1; }
+  fi
 fi
 PYTHON_ENV_DIR=${UV_PROJECT_ENVIRONMENT:-/usr}
 PYTHON_ENV=$PYTHON_ENV_DIR/bin/python
@@ -145,7 +161,10 @@ if [ "$backend" = mineflayer ]; then
   # The sidecar starts only after every world opened its port, so its wait must
   # cover the whole fleet bring-up: 64 cold JVMs can take 15+ minutes.
   deadline=$((SECONDS + 900 + WORLD_COUNT * 12))
-  until (echo >/dev/tcp/127.0.0.1/"${SIDECAR_PORT:-8780}") 2>/dev/null; do
+  # SIDECARS splits the worlds over that many sidecars on consecutive ports (start_stack.sh); the last one
+  # opens its port only after the stack started them all.
+  last_sidecar_port=$(( ${SIDECAR_PORT:-8780} + ${SIDECARS:-1} - 1 ))
+  until (echo >/dev/tcp/127.0.0.1/"$last_sidecar_port") 2>/dev/null; do
     if ! kill -0 "$stack_pid" 2>/dev/null; then
       log "the Paper/sidecar stack died:"; tail -40 "$SCRATCH/logs/paper.log" >&2; exit 1
     fi
@@ -156,7 +175,14 @@ if [ "$backend" = mineflayer ]; then
 fi
 
 log "game service ($backend) on port $GAME_PORT"
-PYTHONPATH="$game_pythonpath" python3 -m mcgame.server --backend "$backend" --port "$GAME_PORT" \
+backend_options=()
+if [ "$backend" = mineflayer ]; then
+  sidecar_urls=$(python3 -c "print(','.join(f'http://127.0.0.1:{${SIDECAR_PORT:-8780} + s}' for s in range(${SIDECARS:-1})))")
+  # START_CONCURRENCY staggers episode starts: each start generates fresh terrain, and 32 at once ran past the
+  # bot's 10 s chunk wait for more than half of a round.
+  backend_options=(--option "url=$sidecar_urls" --option "max_concurrent_starts=${START_CONCURRENCY:-4}")
+fi
+PYTHONPATH="$game_pythonpath" python3 -m mcgame.server --backend "$backend" --port "$GAME_PORT" "${backend_options[@]}" \
   >> "$SCRATCH/logs/game.log" 2>&1 &
 game_pid=$!
 trap 'kill "${game_pid:-}" "${stack_pid:-}" 2>/dev/null || true' EXIT
@@ -179,8 +205,18 @@ if [ "$mode" = stack-only ]; then
 fi
 
 # ── dataset ──────────────────────────────────────────────────────────────────
-PYTHONPATH="$game_pythonpath" python3 "$MC/halo_env/build_dataset.py" \
-  --out "$SCRATCH/minecraft-tasks" --tasks wood_age stone_age smelting iron_age
+# TRAIN_WEIGHTS ("smelting=0.35 iron_age=0.4 ...") sets the task mix over TRAIN_ROWS rows; unset, every task gets
+# the same 200 seeds.
+if [ -n "${TRAIN_WEIGHTS:-}" ]; then
+  # shellcheck disable=SC2086 # one task=share pair per word
+  dataset_args=(--train-rows "${TRAIN_ROWS:-2000}" --weights $TRAIN_WEIGHTS)
+else
+  dataset_args=(--tasks wood_age stone_age smelting iron_age)
+fi
+PYTHONPATH="$game_pythonpath" python3 "$MC/halo_env/build_dataset.py" --out "$SCRATCH/minecraft-tasks" "${dataset_args[@]}"
+
+# BASE_MODEL: the checkpoint both the trainer and the rollout server load, e.g. the SFT warm start's merged save.
+BASE_MODEL=${BASE_MODEL:-unsloth/gpt-oss-20b-BF16}
 
 # report_to is a list-typed field, so it rides the YAML, not the CLI.
 report_to="wandb"
@@ -191,10 +227,11 @@ fi
 
 # ── run config ───────────────────────────────────────────────────────────────
 run_config=$SCRATCH/minecraft-$mode.yaml
-python3 - "$MC/halo_env/configs/gptoss-20b-minecraft-lora.yaml" "$run_config" "$SCRATCH/minecraft-tasks" "$GAME_PORT" "$RAY_NUM_CPUS" "$report_to" <<'PY'
+python3 - "$MC/halo_env/configs/gptoss-20b-minecraft-lora.yaml" "$run_config" "$SCRATCH/minecraft-tasks" "$GAME_PORT" "$RAY_NUM_CPUS" "$report_to" "$BASE_MODEL" <<'PY'
 import os, sys
-src, dst, dataset_dir, port, budget, report_to = sys.argv[1:7]
+src, dst, dataset_dir, port, budget, report_to, base_model = sys.argv[1:8]
 text = open(src).read()
+text = text.replace("model_name_or_path: unsloth/gpt-oss-20b-BF16", f"model_name_or_path: {base_model}")
 text = text.replace("- <dataset dir written by build_dataset.py>", f"- {dataset_dir}/train.jsonl")
 text = text.replace("http://localhost:8765", f"http://localhost:{port}")
 # R3's routed-experts capture needs image-env gating that failed live; none = standard IS correction.
@@ -239,7 +276,7 @@ if [ -d /opt/server-env/lib/python3.12/dist-packages ]; then
 else
   server_pythonpath="${PYTHONPATH:-}"
 fi
-CUDA_VISIBLE_DEVICES=$server_cuda PYTHONPATH="$server_pythonpath" setsid nohup "$vllm_bin" serve unsloth/gpt-oss-20b-BF16 \
+CUDA_VISIBLE_DEVICES=$server_cuda PYTHONPATH="$server_pythonpath" setsid nohup "$vllm_bin" serve "$BASE_MODEL" \
   --port 8000 --tensor-parallel-size 1 --gpu-memory-utilization "$server_mem" --dtype auto \
   --weight-transfer-config '{"backend": "nccl"}' --moe-backend triton \
   --return-tokens-as-token-ids --logprobs-mode processed_logprobs \
@@ -275,7 +312,12 @@ log "vLLM healthy"
 # transient real headroom beside the 109 GiB steady state.
 MAX_TRAIN_ROW_TOKENS=${MAX_TRAIN_ROW_TOKENS:-10240}
 export PYTORCH_CUDA_ALLOC_CONF=${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}
-overrides=(--attn_implementation=eager --max_train_row_tokens=$MAX_TRAIN_ROW_TOKENS --gradient_checkpointing=true)
+case "${TRAIN_ATTN:-eager}" in
+  eager) attn=eager ;;
+  fa4) attn=flash_attention_4 ;;  # the config's own choice, on B200s
+  *) log "TRAIN_ATTN must be eager or fa4, got $TRAIN_ATTN"; exit 1 ;;
+esac
+overrides=(--attn_implementation=$attn --max_train_row_tokens=$MAX_TRAIN_ROW_TOKENS --gradient_checkpointing=true)
 # W&B holds the live curves; its key arrives as a secret, never on the command line.
 # Halo sets WANDB_PROJECT from project_name, so the project is named here, not by an env var.
 case "$mode" in
@@ -308,6 +350,15 @@ case "$mode" in
                 --save_steps=15 --save_total_limit=3 "${resume_args[@]}") ;;
 esac
 overrides+=(--project_name=halo-minecraft)
+# TRAIN_OVERRIDES: more trainer flags, one --key=value per word (e.g. --packed_microbatch_tokens=65536). Each one
+# replaces a flag of the same key set above, since Halo refuses a key given twice.
+for flag in ${TRAIN_OVERRIDES:-}; do
+  kept=()
+  for existing in "${overrides[@]}"; do
+    [ "${existing%%=*}" = "${flag%%=*}" ] || kept+=("$existing")
+  done
+  overrides=("${kept[@]}" "$flag")
+done
 export WANDB_ENTITY=${WANDB_ENTITY:-munich-logic-lab}
 
 # Ray workers inherit the ray head daemon's environment, so the trainer's paths go on
