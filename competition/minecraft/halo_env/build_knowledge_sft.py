@@ -26,6 +26,7 @@ from collections import Counter
 from pathlib import Path
 
 from halo_env.build_sft_dataset import REASONING_EFFORT
+from mcgame.actions import TOOL_SCHEMAS
 
 logger = logging.getLogger(__name__)
 
@@ -369,7 +370,12 @@ def mix_with_gameplay(
     """
     train_in = gameplay_dir / "train.jsonl"
     test_in = gameplay_dir / "test.jsonl"
-    gameplay_train = [json.loads(line) for line in train_in.read_text(encoding="utf-8").splitlines() if line.strip()]
+    current_tools = json.dumps(TOOL_SCHEMAS)
+    gameplay_train = [
+        {**json.loads(line), "tools": current_tools}
+        for line in train_in.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
     if not gameplay_train:
         raise ValueError(f"{train_in} has no rows")
 
