@@ -292,6 +292,26 @@ class LiveTests(unittest.TestCase):
         self.assertNotIn("died", after.result.message)
         self.assertEqual(after.stats["deaths"], 0)
 
+    @unittest.skipUnless(RCON, "needs MINEFLAYER_RCON to drown a cow beside the player")
+    def test_a_mob_drowning_in_sight_leaves_the_players_air_alone(self):
+        start = self._start("stone_age", 4)
+        episode_id = self.ids[0]
+        player = "h" + episode_id.replace("-", "")[:15]  # the sidecar's username for an episode id
+        # The player on a dry platform in the air, and five blocks off a cow that cannot swim, held in a water column
+        # behind glass: its air falls below 10 of 20 in about 8 s. mineflayer 4.39 took any entity's air for the
+        # player's, so the wait ended as running out of air.
+        x, y, z = start.position
+        top = min(y + 30, 300)  # in the air, under the build limit of 320 even on a mountain start
+        _rcon(f"fill {x - 2} {top - 1} {z - 2} {x + 2} {top - 1} {z + 2} minecraft:stone")
+        _rcon(f"fill {x - 2} {top} {z - 2} {x + 2} {top + 3} {z + 2} minecraft:air")
+        _rcon(f"fill {x + 4} {top - 1} {z - 1} {x + 6} {top + 3} {z + 1} minecraft:glass")
+        _rcon(f"fill {x + 5} {top} {z} {x + 5} {top + 2} {z} minecraft:water")
+        _rcon(f"summon minecraft:cow {x + 5.5} {top} {z + 0.5} {{NoAI:1b}}")
+        _rcon(f"tp {player} {x + 0.5} {top} {z + 0.5}")
+        (observation,) = self.backend.step([(episode_id, parse_action("wait", {"seconds": 12}))])
+        self.assertTrue(observation.result.ok, observation.result.message)
+        self.assertEqual(observation.air, 20)
+
     @unittest.skipUnless(RCON, "needs MINEFLAYER_RCON to lift the player")
     def test_a_player_paused_in_the_air_stays_connected(self):
         start = self._start("stone_age", 5)

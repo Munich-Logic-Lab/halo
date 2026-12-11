@@ -105,6 +105,7 @@ class Episode {
     this.reportedDeaths = 0 // deaths some action result has told the model about
     this.startAge = 0 // world age in ticks when the episode began
     this.actionToken = null // the running action's; a loop in an action stops once it is no longer current
+    this.air = 20 // the player's own, of 20; see trackAir
   }
 
   async start () {
@@ -125,6 +126,7 @@ class Episode {
     const failed = new Promise((resolve, reject) => bot.once('end', () => reject(
       new Error(`bot ${this.username} could not join ${this.world.name}: ${this.endReason}`))))
     await Promise.race([spawned, failed])
+    this.trackAir()
     bot.loadPlugin(pathfinder)
     bot.loadPlugin(pvp)
     bot.loadPlugin(tool)
@@ -152,6 +154,21 @@ class Episode {
     this.startAge = Number(bot.time.age)
     if (FREEZE_BETWEEN_ACTIONS) await this.world.command('tick freeze')
     await this.pausePlayer()
+  }
+
+  // mineflayer 4.39 sets bot.oxygenLevel from the air of any entity whose metadata arrives, so a mob drowning in
+  // sight moved the player's air, cut its actions short as running out of air and showed in its observation. The
+  // player's air is read from its own entity's metadata alone, and each change emits 'playerAir' on the bot.
+  trackAir () {
+    const bot = this.bot
+    const airKey = bot.registry.entitiesByName.player.metadataKeys.indexOf('air_supply')
+    bot._client.on('entity_metadata', packet => {
+      if (packet.entityId !== bot.entity?.id) return
+      const entry = packet.metadata.find(item => item.key === airKey)
+      if (!entry) return
+      this.air = Math.round(entry.value / 15)
+      bot.emit('playerAir')
+    })
   }
 
   // Between actions the player stands still and nothing happens to it, as to the frozen world around it: `tick freeze`
@@ -336,7 +353,7 @@ class Episode {
     // Air interrupts when it falls below LOW_AIR during this action, as a mob does when it comes newly close. The
     // world is frozen between actions, so an action that starts low (swimming up, walking ashore) runs: interrupting
     // it at its first breath update would hold air where it is and every later action with it.
-    const airAtStart = bot.oxygenLevel ?? 20
+    const airAtStart = this.air
     let finish
     const interrupted = new Promise(resolve => { finish = reason => resolve({ ok: false, message: `interrupted: ${reason}` }) })
     const health = () => `health ${Math.round(bot.health * 10) / 10}/20`
@@ -350,8 +367,8 @@ class Episode {
         if (!fighting) finish(`took damage (${this.dangerAround()}), ${health()}`)
         else if (bot.health <= FIGHT_LOW_HEALTH) finish(`health is low in the fight, ${health()}`)
       },
-      breath: () => {
-        if (airAtStart >= LOW_AIR && bot.oxygenLevel < LOW_AIR) finish(`running out of air, air ${bot.oxygenLevel}/20`)
+      playerAir: () => {
+        if (airAtStart >= LOW_AIR && this.air < LOW_AIR) finish(`running out of air, air ${this.air}/20`)
       },
       blockUpdate: (_, block) => {
         if (block?.name === 'lava' && block.position.distanceTo(bot.entity.position) <= LAVA_ALERT_RADIUS) {
@@ -416,7 +433,7 @@ class Episode {
       time_of_day: bot.time.isDay ? 'day' : 'night',
       health: Math.round(bot.health * 10) / 10,
       food: Math.round(bot.food),
-      air: bot.oxygenLevel ?? 20,
+      air: this.air,
       game_time: Math.max(0, (Number(bot.time.age) - this.startAge) / 20),
       held: bot.heldItem ? bot.heldItem.name : null,
       armor,
