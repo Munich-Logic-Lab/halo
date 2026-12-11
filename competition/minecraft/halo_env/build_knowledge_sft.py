@@ -234,6 +234,68 @@ CURATED_SURVIVAL_QA: tuple[tuple[str, str], ...] = (
         "Yes. Smelt any wooden log (such as oak_log) in a furnace using planks or another log as fuel to "
         "produce charcoal, which works identically to coal for smelting and crafting torches.",
     ),
+    (
+        "How do you cast a Nether portal in place with only iron gear and a bucket?",
+        "You do NOT mine obsidian with an iron pickaxe. Instead, craft a bucket (3 iron_ingot), fill it "
+        "with water, and find a lava pool. Place cobblestone or dirt blocks as a temporary mold for a "
+        "4-wide by 5-tall frame (2x3 interior). Place lava source blocks into the mold one by one with a "
+        "bucket and pour water onto each lava source block to cast it into obsidian in place. Repeat until "
+        "all 10 frame blocks (2 bottom, 3 left, 3 right, 2 top; corners optional) are obsidian, then light "
+        "the inside bottom obsidian block with flint_and_steel.",
+    ),
+    (
+        "I have an iron pickaxe, a water bucket, and a lava pool. How do I get a Nether portal without diamonds?",
+        "Cast the portal frame directly instead of mining obsidian: use cobblestone or dirt to form a "
+        "portal mold next to the lava pool, place lava source blocks into the frame positions, and apply "
+        "your water_bucket to turn each lava source block into obsidian in place. You need 10 obsidian blocks "
+        "(a 2-wide by 3-tall interior opening), then ignite the inside with flint_and_steel.",
+    ),
+    (
+        "Do I need a diamond pickaxe to enter the Nether in Minecraft speedruns?",
+        "No. Speedrunners enter the Nether with only iron gear by bucket-casting: they fill a bucket with "
+        "water, scoop lava source blocks from a lava pool into a temporary dirt or cobblestone mold, and "
+        "pour water on each lava source to form the 10-obsidian portal frame in place, then light it with "
+        "flint_and_steel.",
+    ),
+    (
+        "Why do you never use an iron pickaxe to mine obsidian for a Nether portal?",
+        "An iron pickaxe cannot harvest obsidian — it takes almost 10 seconds to break and drops nothing. "
+        "Without a diamond pickaxe, always cast obsidian in place by pouring water onto stationary lava "
+        "source blocks inside a portal mold.",
+    ),
+    (
+        "How many blaze rods do you need for 12 Eyes of Ender?",
+        "You need 6 blaze rods (NOT 12) and 12 ender pearls. Each blaze_rod crafts into 2 blaze_powder, "
+        "so 6 blaze rods give 12 blaze_powder. Then combine 1 blaze_powder + 1 ender_pearl to craft 1 "
+        "ender_eye (12 total).",
+    ),
+    (
+        "What is the exact crafting recipe for an Eye of Ender?",
+        "First craft 1 blaze_rod into 2 blaze_powder. Then combine 1 blaze_powder and 1 ender_pearl "
+        "(shapeless, even in the 2x2 inventory grid) to craft 1 ender_eye. You do NOT combine a whole "
+        "blaze rod directly with an ender pearl.",
+    ),
+    (
+        "How much blaze powder does 1 blaze rod craft?",
+        "1 blaze_rod crafts into 2 blaze_powder. Therefore 6 blaze rods produce 12 blaze_powder, enough "
+        "to combine with 12 ender pearls to make 12 Eyes of Ender.",
+    ),
+    (
+        "Can you craft an Eye of Ender directly from a blaze rod and an ender pearl?",
+        "No. You must first craft the blaze_rod into blaze_powder (1 blaze_rod yields 2 blaze_powder), "
+        "and then combine 1 blaze_powder with 1 ender_pearl to make 1 ender_eye.",
+    ),
+    (
+        "What is the flint drop chance from mining gravel?",
+        "Mining gravel has a 10% chance to drop flint instead of gravel. If a gravel block drops gravel, "
+        "place it back down and mine it again until you get 1 flint for flint_and_steel.",
+    ),
+    (
+        "How do you avoid dying to mobs and lava while preparing for the Nether?",
+        "Craft iron armor and an iron_sword or shield before fighting skeletons, zombies, or creepers. "
+        "Keep a water_bucket ready to extinguish fire or turn lava into obsidian, eat food whenever hunger "
+        "drops below 18/20 so health regenerates, and never dig straight down into lava.",
+    ),
 )
 
 
