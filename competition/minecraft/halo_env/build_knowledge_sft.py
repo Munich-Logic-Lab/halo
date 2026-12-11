@@ -48,7 +48,7 @@ REJECT_PATTERNS = re.compile(
     r"\b("
     r"education edition|element constructor|material reducer|compound creator|lab table|isotope|"
     r"changelog|pre-release|snapshot|beta 1\.|alpha 1\.|indev|infdev|classic 0\.|"
-    r"java edition 1\.\d|bedrock edition|pocket edition|xbox|playstation|nintendo|console edition|"
+    r"java edition 1\.\d+|bedrock edition|pocket edition|xbox|playstation|nintendo|console edition|"
     r"command blocks?|/give|/summon|/tp|/gamemode|creative mode|adventure mode|spectator mode|"
     r"banners?|fireworks?|music discs?|jukebox|redstone|observers?|hoppers?|"
     r"pistons?|shulkers?|elytra|beacons?|conduits?|tridents?|turtles?|axolotls?|sniffers?|"
