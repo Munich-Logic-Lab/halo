@@ -1,0 +1,75 @@
+{
+  "model": "policy",
+  "provider": "vLLM on Modal serving /models/checkpoints/sft-knowledge-v3/checkpoint-180",
+  "tasks": {
+    "into_the_nether": {
+      "episodes": 8,
+      "solved": 0,
+      "success_rate": 0.0,
+      "mean_objective": 0.4425675675675676,
+      "mean_turns": 293.5,
+      "mean_deaths": 2.75
+    }
+  },
+  "seeds": [
+    1000000,
+    1000001,
+    1000002,
+    1000003
+  ],
+  "repeats": 2,
+  "history_turns": 20,
+  "keep_last_observations": 6,
+  "fresh_world": true,
+  "failed": [],
+  "overall": {
+    "episodes": 8,
+    "solved": 0,
+    "success_rate": 0.0,
+    "mean_objective": 0.4425675675675676,
+    "mean_turns": 293.5,
+    "mean_deaths": 2.75
+  },
+  "per_repeat": {
+    "r0": {
+      "overall": {
+        "episodes": 4,
+        "solved": 0,
+        "success_rate": 0.0,
+        "mean_objective": 0.4594594594594595,
+        "mean_turns": 287.0,
+        "mean_deaths": 2.25
+      },
+      "tasks": {
+        "into_the_nether": {
+          "episodes": 4,
+          "solved": 0,
+          "success_rate": 0.0,
+          "mean_objective": 0.4594594594594595,
+          "mean_turns": 287.0,
+          "mean_deaths": 2.25
+        }
+      }
+    },
+    "r1": {
+      "overall": {
+        "episodes": 4,
+        "solved": 0,
+        "success_rate": 0.0,
+        "mean_objective": 0.4256756756756757,
+        "mean_turns": 300.0,
+        "mean_deaths": 3.25
+      },
+      "tasks": {
+        "into_the_nether": {
+          "episodes": 4,
+          "solved": 0,
+          "success_rate": 0.0,
+          "mean_objective": 0.4256756756756757,
+          "mean_turns": 300.0,
+          "mean_deaths": 3.25
+        }
+      }
+    }
+  }
+}
