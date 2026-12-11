@@ -21,16 +21,19 @@ class StandInModel(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         type(self).seen_bodies.append(body)
-        turn = sum(message["role"] == "assistant" for message in body["messages"])
-        name, args = STONE_AGE_SCRIPT[min(turn, len(STONE_AGE_SCRIPT) - 1)]
-        call = {"id": f"c{turn}", "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}
-        reply = {"choices": [{"message": {"role": "assistant", "content": "", "tool_calls": [call]}}]}
-        data = json.dumps(reply).encode()
+        data = json.dumps(self.reply(body)).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
+
+    def reply(self, body: dict) -> dict:
+        """The script's next call, counting the calls the history already holds."""
+        turn = sum(bool(message.get("tool_calls")) for message in body["messages"])
+        name, args = STONE_AGE_SCRIPT[min(turn, len(STONE_AGE_SCRIPT) - 1)]
+        call = {"id": f"c{turn}", "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}
+        return {"choices": [{"message": {"role": "assistant", "content": "", "tool_calls": [call]}}]}
 
     def log_message(self, *args):
         pass

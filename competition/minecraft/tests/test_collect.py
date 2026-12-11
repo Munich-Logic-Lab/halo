@@ -12,11 +12,25 @@ from pathlib import Path
 from unittest import mock
 
 from agent import collect
+from agent.loop import NO_TOOL_NUDGE
 from halo_env.build_dataset import TEST_SEED_OFFSET
 from mcgame.backends.fake import FakeBackend
 from mcgame.server import build_server
 from mcgame.service import GameService
 from stand_in_model import STONE_AGE_SCRIPT, StandInModel
+
+
+class _HesitantModel(StandInModel):
+    """Writes each turn's action as text three times, with no tool call, before it calls the tool."""
+
+    def reply(self, body: dict) -> dict:
+        messages = body["messages"]
+        nudges = 0
+        while messages[-1 - 2 * nudges] == {"role": "user", "content": NO_TOOL_NUDGE}:
+            nudges += 1
+        if nudges >= 3:
+            return super().reply(body)
+        return {"choices": [{"message": {"role": "assistant", "content": "**Action:** mine some logs."}}]}
 
 
 class CollectTests(unittest.TestCase):
@@ -86,6 +100,18 @@ class CollectTests(unittest.TestCase):
         self._collect("--plan", "stone_age=2", "--seed-base", "500", "--stop-file", str(stop))
         self.assertEqual(StandInModel.seen_bodies, [])
         self.assertEqual(json.loads((self.out / "summary.json").read_text())["overall"]["episodes"], 0)
+
+    def test_an_episode_survives_as_many_toolless_replies_as_allowed(self):
+        hesitant = ThreadingHTTPServer(("127.0.0.1", 0), _HesitantModel)
+        threading.Thread(target=hesitant.serve_forever, daemon=True).start()
+        self.addCleanup(hesitant.server_close)
+        self.addCleanup(hesitant.shutdown)
+        url = f"http://127.0.0.1:{hesitant.server_address[1]}/v1"
+        self._collect("--plan", "stone_age=1", "--seed-base", "500", "--llm-url", url)
+        self._collect("--plan", "stone_age=1", "--seed-base", "600", "--llm-url", url, "--max-no-tool-retries", "3")
+        ended, played = self._record()
+        self.assertEqual((ended["turns"], ended["score"]["root_reached"]), (0, False))
+        self.assertTrue(played["score"]["root_reached"])
 
     def test_openrouter_requests_carry_its_reasoning_object_and_skip_providers(self):
         self._collect("--plan", "stone_age=1", "--seed-base", "500", "--openrouter", "--ignore-providers", "A,B")
