@@ -274,6 +274,32 @@ trainer start. No episode in either round was invalid. Checkpoint-2 merged into 
 (`deploy/modal_sft.py --merge-path`) as `halo-mc-sft:/checkpoints/grpo-v1-step2`, and its four-task eval is the GRPO
 column above. The two steps cost $37.20; the run stopped there, since the next save was at step 4.
 
+## The player's air came from any mob
+
+mineflayer 4.39.0 sets `bot.oxygenLevel` from the `air_supply` metadata of every entity it hears about, with no
+check that the entity is the bot. A mob losing air anywhere in sight, a cow swimming or a zombie in a lake, set the
+player's air: the sidecar cut actions short as `running out of air` while the player stood on dry land, and the
+observation showed the mob's air. Since `e1e368a3` the sidecar reads the player's air from metadata for its own
+entity id.
+
+The live test `test_a_mob_drowning_in_sight_leaves_the_players_air_alone` holds a NoAI cow under water behind glass
+five blocks from a player on a dry platform. On the old sidecar a 12 s `wait` ended with `interrupted: running out of
+air, air 9/20`; now it runs to the end with the player's air at 20.
+
+Every result above ran with these false readings. In the nether logs on this machine, air interrupts are 11% to 34%
+of all steps, and hundreds of them came with the nearest water 3 m or more from the player's feet, too far for the
+player's eyes to be under water:
+
+| into_the_nether run | Steps | Air interrupts | Nearest water 3 m or more away |
+|---|---|---|---|
+| `served-base-nether-original`, before the air fix | 6,441 | 2,165 | 2,101 |
+| `served-base-nether-v4` | 7,596 | 1,214 | 194 |
+| `served-sft-v2-nether-v4` | 5,316 | 773 | 244 |
+| `served-base-nether-v5` | 6,594 | 707 | 246 |
+
+In the run before the air fix nearly every air interrupt was a mob's air, so most of the soft-lock at the top of this
+page came from this bug. How many of the interrupts beside water were the player's own is not checked.
+
 ## Things that look wrong but are not
 
 - On our vLLM server, 1,790 of 1,843 base-model turns came back with reasoning that starts with `analysis` and ends
