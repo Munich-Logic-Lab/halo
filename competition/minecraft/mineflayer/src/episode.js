@@ -129,6 +129,12 @@ class Episode {
     bot.loadPlugin(pvp)
     bot.loadPlugin(tool)
     bot.loadPlugin(collectBlock)
+    // mineflayer-collectblock asks mineflayer-tool for a tool with getFromChest set. With no chest to take one from,
+    // equipForBlock then calls itself without end once the bot holds nothing that can harvest the block (a pickaxe
+    // that broke on the way, an inventory lost to a death), and the pending calls fill the heap. There are no chests
+    // here, so a missing tool fails at once with mineflayer-tool's "Bot does not have a harvestable tool!".
+    const equipForBlock = bot.tool.equipForBlock.bind(bot.tool)
+    bot.tool.equipForBlock = (block, options = {}, cb) => equipForBlock(block, { ...options, getFromChest: false }, cb)
     const movements = new Movements(bot)
     movements.canDig = true
     movements.allow1by1towers = true

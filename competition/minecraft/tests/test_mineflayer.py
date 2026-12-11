@@ -348,6 +348,29 @@ class LiveTests(unittest.TestCase):
         # A drop already on the ground may still be picked up; a mine still running digs one block a second or so.
         self.assertLessEqual(after.stats.get("obtained:cobblestone", 0) - before, 2, after.result.message)
 
+    @unittest.skipUnless(RCON, "needs MINEFLAYER_RCON to build the ore and hand over the pickaxe")
+    def test_a_mine_whose_pickaxe_breaks_on_the_way_fails_at_once(self):
+        start = self._start("stone_age", 3)
+        episode_id = self.ids[0]
+        player = "h" + episode_id.replace("-", "")[:15]  # the sidecar's username for an episode id
+        x, y, z = start.position
+        top = min(y + 30, 300)  # in the air, under the build limit of 320 even on a mountain start
+        # A stone block with an iron ore three blocks under the player, the nearest iron ore there is, and a stone
+        # pickaxe with two uses left: it breaks digging down, so the bot reaches the ore holding nothing that can
+        # harvest it. Without the fix the sidecar then filled its heap and died (mineflayer-tool's equipForBlock
+        # calling itself), which this call raises as a dropped connection.
+        _rcon(f"fill {x - 3} {top - 4} {z - 3} {x + 3} {top} {z + 3} minecraft:stone")
+        _rcon(f"fill {x - 3} {top + 1} {z - 3} {x + 3} {top + 3} {z + 3} minecraft:air")
+        _rcon(f"setblock {x} {top - 3} {z} minecraft:iron_ore")
+        _rcon(f"tp {player} {x + 0.5} {top + 1} {z + 0.5}")
+        _rcon(f"give {player} minecraft:stone_pickaxe[damage=129] 1")
+        self.backend.step([(episode_id, parse_action("wait", {"seconds": 1}))])  # the blocks reach the frozen bot
+        result = _act(episode_id, "mine", {"block": "iron_ore", "count": 1}, timeout_s=40)["result"]
+        self.assertFalse(result["ok"])
+        self.assertIn("needs one of", result["message"])
+        (after,) = self.backend.step([(episode_id, parse_action("wait", {"seconds": 1}))])
+        self.assertTrue(after.result.ok, after.result.message)
+
     def test_craft_counts_what_it_makes(self):
         # The first seed that starts within sight of a tree: terrain is the world's, not the test's.
         for seed in range(10):
