@@ -224,13 +224,18 @@ obsidian needs failed until `0ea825ee`. Each run's steps logs are on the `halo-m
 
 With the bucket fix the calls work in play: 9 of the 24 episodes filled a water bucket and 4 a lava bucket.
 None held obsidian, which an iron pickaxe cannot mine, and none cast a portal frame in place. That run lost 6 of 24
-episodes, 5 to the sidecar's 4 GB V8 heap running out and 1 to a 600 s timeout; the paused-game run lost 1. The
-crashed episodes made between 0 and 41 targeted `use` calls, while three that made 45 to 48 ran all 300 turns, and
-on a local Paper server 120 targeted calls added 25 MB to the sidecar. So the new search does not explain the
-crashes. Each crash came in the middle of an action, and no log named it. Locally, replays of two crashed episodes,
-long path searches, large mines and five minutes paused all kept the sidecar under 450 MB, so the cause is not
-found. Since `e96c9824` the sidecar logs each action with the heap after it, and a shard's `.sidecar.log` on the
-volume will name the action that grows it.
+episodes, 5 to the sidecar's 4 GB V8 heap running out and 1 to a 600 s timeout; the paused-game run lost 1.
+
+The crashes came from mineflayer-tool, not from the bucket fix. mineflayer-collectblock asks mineflayer-tool's
+`equipForBlock` for a tool with `getFromChest` set, and when the bot holds nothing that can harvest the block, that
+function fetches from no chest and calls itself again, without end. A stone pickaxe that breaks on the way to an
+ore leaves the bot in exactly that state, after a long dig. With the sidecar logging each action and its heap
+(`e96c9824`), a rerun of the crash-prone seeds caught two crashes, both inside `mine(iron_ore)`. A replay of one
+in the eval image reached 9.8 GB, its heap snapshot held about a million pending async calls, and a pickaxe with
+two uses left, dug down to an ore, reproduces it locally (4.37 GB, then the sidecar dies). Since `4cc218e0`
+`equipForBlock` runs with `getFromChest` off and the mine fails at once with the ore's tool requirement. The five
+crashes of the bucket-fixed run predate the action log, so that they hit the same loop is likely but not checked.
+A timed-out action also kept looping into the next one until `66ee4384`.
 
 In a Modal workspace that has neither the SFT checkpoint nor its volume, from the repository root:
 
