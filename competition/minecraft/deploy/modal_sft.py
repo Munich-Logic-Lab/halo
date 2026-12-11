@@ -14,7 +14,8 @@ local adapter folder (a checkpoint's resume_adapter) and merges it into its hub 
 model trained in another workspace reaches this one's volume. `--check-only` runs on CPU only: the environment tests
 that need Halo, and Halo's completion masking on the dataset's last row, which must train that row's reasoning and
 tool call and nothing of its history. `--max-steps` bounds a smoke run. `--base` trains from a merged checkpoint on the
-volume, mounted at /vol, instead of the config's hub model.
+volume, mounted at /vol, instead of the config's hub model. `--overrides` adds trainer flags, each replacing the config's
+value of the same key (`--overrides "--max_length=16384"`).
 """
 
 import logging
@@ -116,7 +117,7 @@ def merge(adapter_dir: str, run: str) -> None:
     volume.commit()
 
 
-def _train(dataset: str, run: str, gpus: int, max_steps: int, base: str) -> None:
+def _train(dataset: str, run: str, gpus: int, max_steps: int, base: str, extra: list[str]) -> None:
     # Halo reads a local folder only as a save_to_disk DatasetDict, which keeps the held-out split as `test`.
     source = f"{VOLUME_DIR}/datasets/{dataset}"
     saved = f"/tmp/datasets/{dataset}"
@@ -136,6 +137,7 @@ def _train(dataset: str, run: str, gpus: int, max_steps: int, base: str) -> None
         f"--output_dir={VOLUME_DIR}/checkpoints/{run}",
         *([f"--model_name_or_path={base}"] if base else []),
         *([f"--max_steps={max_steps}", f"--save_steps={max_steps}", f"--eval_steps={max_steps}"] if max_steps else []),
+        *extra,
     ]
     try:
         _run(["torchrun", f"--nproc_per_node={gpus}", "scripts/training/sft.py", str(config), *overrides])
@@ -144,13 +146,13 @@ def _train(dataset: str, run: str, gpus: int, max_steps: int, base: str) -> None
 
 
 @app.function(gpu="B200:1", cpu=16.0, memory=131072, timeout=12 * 3600, volumes={VOLUME_DIR: volume})
-def train_1(dataset: str, run: str, max_steps: int, base: str) -> None:
-    _train(dataset, run, 1, max_steps, base)
+def train_1(dataset: str, run: str, max_steps: int, base: str, extra: list[str]) -> None:
+    _train(dataset, run, 1, max_steps, base, extra)
 
 
 @app.function(gpu="B200:2", cpu=32.0, memory=262144, timeout=12 * 3600, volumes={VOLUME_DIR: volume})
-def train_2(dataset: str, run: str, max_steps: int, base: str) -> None:
-    _train(dataset, run, 2, max_steps, base)
+def train_2(dataset: str, run: str, max_steps: int, base: str, extra: list[str]) -> None:
+    _train(dataset, run, 2, max_steps, base, extra)
 
 
 @app.local_entrypoint()
@@ -165,6 +167,7 @@ def main(
     merge_adapter: str = "",
     merge_path: str = "",
     base: str = "",
+    overrides: str = "",
 ) -> None:
     """`keep_last_observations` must equal the GRPO config's environment_kwargs value. `merge_path` merges an adapter
     already on a volume, as /models/... (this app's volume) or /scratch/... (the GRPO runner's)."""
@@ -190,4 +193,4 @@ def main(
     if check_only:
         check.remote(name)
         return
-    {1: train_1, 2: train_2}[gpus].remote(name, run, max_steps, base)
+    {1: train_1, 2: train_2}[gpus].remote(name, run, max_steps, base, overrides.split())
