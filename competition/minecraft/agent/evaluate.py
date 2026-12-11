@@ -54,6 +54,18 @@ def summarize(results: list[EpisodeResult]) -> dict:
     }
 
 
+def play_episode(game: GameClient, client: OpenAIChatClient, config: AgentConfig, log_dir: Path) -> EpisodeResult:
+    """Play one episode, logged under `log_dir`. One the game service fails is played again once; a second failure
+    raises."""
+    try:
+        return run_episode(game, client, config, log_dir=log_dir)
+    except GameServiceError as error:
+        # The sidecar can drop under load; a failed batch costs hours, a retry costs one episode.
+        logger.warning("%s seed %d: game error (%s); playing the episode again", config.task, config.seed, error)
+        time.sleep(20)
+        return run_episode(game, client, config, log_dir=log_dir)
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -108,27 +120,14 @@ def main() -> None:
             reasoning_effort=args.reasoning_effort,
             extra_body={"seed": repeat},
         )
-        for attempt in range(2):
-            try:
-                result = run_episode(
-                    game,
-                    client,
-                    AgentConfig(
-                        task=task,
-                        seed=seed,
-                        model=args.model,
-                        history_turns=args.history_turns,
-                        keep_last_observations=args.keep_last_observations,
-                    ),
-                    log_dir=args.out / "logs" / f"r{repeat}",
-                )
-                break
-            except GameServiceError as error:
-                # The sidecar can drop under load; a failed batch costs hours, a retry costs one episode.
-                if attempt == 1:
-                    raise
-                logger.warning("%s seed %d r%d: game error (%s); retrying the episode once", task, seed, repeat, error)
-                time.sleep(20)
+        config = AgentConfig(
+            task=task,
+            seed=seed,
+            model=args.model,
+            history_turns=args.history_turns,
+            keep_last_observations=args.keep_last_observations,
+        )
+        result = play_episode(game, client, config, args.out / "logs" / f"r{repeat}")
         logger.info(
             "r%d %s seed %d: objective %.2f%s, %d turns",
             repeat, task, seed, result.score["objective"], " solved" if result.score["root_reached"] else "",
@@ -153,7 +152,6 @@ def main() -> None:
         "tasks": args.tasks,
         "seeds": list(seeds),
         "repeats": args.repeats,
-        "reasoning_effort": args.reasoning_effort,
         "temperature": args.temperature,
         **summarize(results),
         "per_repeat": {
