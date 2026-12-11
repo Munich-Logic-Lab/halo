@@ -260,6 +260,69 @@
           "answer": "To locate a stronghold in the Overworld, you need to use a set of coordinates. First, find your current coordinates by pressing F3. Then, look for the X and Z coordinates that are multiples of 100, su"
         }
       ]
+    },
+    "/vol/checkpoints/sft-knowledge-v3/checkpoint-180": {
+      "rubric_passed": 23,
+      "rubric_total": 30,
+      "rubric_pct": 76.7,
+      "held_out_70_f1": 0.4332,
+      "avg_words": 33.8,
+      "misses": [
+        {
+          "id": "sticks_recipe",
+          "reasons": [
+            "missing one of ['2', 'two']"
+          ],
+          "answer": "You need 4 wooden planks to craft 4 sticks."
+        },
+        {
+          "id": "iron_ore_tier",
+          "reasons": [
+            "missing one of ['stone']"
+          ],
+          "answer": "A wooden pickaxe is the minimum tier required to mine iron ore and obtain raw iron."
+        },
+        {
+          "id": "diamond_ore_tier",
+          "reasons": [
+            "missing one of ['iron']"
+          ],
+          "answer": "A stone pickaxe is the minimum tier required to mine diamond ore."
+        },
+        {
+          "id": "portal_bucket_cast",
+          "reasons": [
+            "missing one of ['bucket', 'water']",
+            "missing one of ['lava']",
+            "missing one of ['flint']"
+          ],
+          "answer": "In Minecraft, you cannot create a Nether portal without a diamond pickaxe. The portal frame requires obsidian blocks, which can only be obtained by smelting cobblestone in a furnace. Since you only ha"
+        },
+        {
+          "id": "eyes_12_math",
+          "reasons": [
+            "missing one of ['6', 'six']",
+            "missing one of ['blaze powder']",
+            "contained forbidden '12 blaze rod'"
+          ],
+          "answer": "You need 12 blaze rods and 12 ender pearls to craft 12 Eyes of Ender."
+        },
+        {
+          "id": "stronghold_find",
+          "reasons": [
+            "missing one of ['throw', 'follow', 'fly', 'float']"
+          ],
+          "answer": "In the Overworld, you cannot locate a stronghold directly. You must first find a portal to the Nether, then use Eye of Ender to locate the stronghold in the Overworld."
+        },
+        {
+          "id": "dragon_crystals",
+          "reasons": [
+            "missing one of ['crystal']",
+            "missing one of ['heal', 'regenerat']"
+          ],
+          "answer": "Destroy the end gateway portal structures on the obsidian pillars before focusing attacks on the Ender Dragon. This is because the Ender Dragon can use these structures to teleport to the outer island"
+        }
+      ]
     }
   },
   "raw": {
@@ -568,6 +631,108 @@
       "Water Bucket, Ice, Packed Ice, Blue Ice, Snow Block, Snowball, and Snow contain the elements Hydrogen and Oxygen.",
       "True. Gravel can be obtained by bartering with piglins and used to make flint and steel renewable again.",
       "In the gallery, an Enderman holding a dandelion can render a dandelion."
+    ],
+    "/vol/checkpoints/sft-knowledge-v3/checkpoint-180": [
+      "No. In vanilla Minecraft, there is no crude oil resource, nor a way to refine it into fuel for furnaces. The only fuel types available are coal, charcoal, wood, and other items that can be used as fuel in a furnace.",
+      "A single piece of coal can smelt 8 items in a normal furnace.",
+      "You can make charcoal by smelting 8 logs (any type of wood) in a furnace. This yields 8 charcoal, which can be used as a fuel source.",
+      "From crafting 1 oak log, you get 4 wooden planks.",
+      "You need 4 wooden planks to craft 4 sticks.",
+      "You need 4 wooden planks to craft a crafting table.",
+      "A wooden pickaxe requires 3 planks and 2 sticks.",
+      "A stone pickaxe requires 3 cobblestone and 2 sticks.",
+      "You need 8 cobblestone blocks to craft a furnace.",
+      "The lowest tier of pickaxe that can mine stone and drop cobblestone is the wooden pickaxe.",
+      "A wooden pickaxe is the minimum tier required to mine iron ore and obtain raw iron.",
+      "Smelt the iron ore in a furnace using coal or charcoal as fuel to obtain iron ingots.",
+      "A pickaxe requires 3 iron_ingot and 2 sticks. The iron_ingot are placed in the top row of the crafting grid, and the sticks are placed in the middle and bottom rows of the middle column.",
+      "Crafting an iron sword requires 2 iron_ingot and 1 stick. Place the iron_ingot in the top two slots of the 2x2 crafting grid, and the stick in the bottom middle slot. This yields 1 iron_sword.",
+      "You need 3 iron ingots to craft an empty bucket.",
+      "A shield in Minecraft is crafted using 6 planks of any wood type and 1 iron_ingot. The recipe is a 3x3 crafting grid with the iron_ingot in the center and the planks arranged around it in a shield shape.",
+      "A full set of iron armor requires 24 iron ingots in total.",
+      "A stone pickaxe is the minimum tier required to mine diamond ore.",
+      "No. An iron pickaxe cannot harvest obsidian blocks. Only a diamond pickaxe or netherite pickaxe can harvest obsidian.",
+      "When water touches a stationary lava source block, it forms obsidian.",
+      "When water touches flowing lava (not a source block), it forms cobblestone.",
+      "The minimum number of obsidian blocks needed for a working Nether portal frame (skipping corners) is 10.",
+      "In Minecraft, you cannot create a Nether portal without a diamond pickaxe. The portal frame requires obsidian blocks, which can only be obtained by smelting cobblestone in a furnace. Since you only have iron gear and no diamond pickaxe, you cannot mine obsidian or smelt cobblestone, making it impossible to create a Nether portal.",
+      "Craft flint and steel using 1 iron_ingot and 1 flint.",
+      "When mined, gravel drops flint with a base drop chance of 10%.",
+      "You get 2 blaze powder from crafting 1 blaze rod.",
+      "You need 12 blaze rods and 12 ender pearls to craft 12 Eyes of Ender.",
+      "In the Overworld, you cannot locate a stronghold directly. You must first find a portal to the Nether, then use Eye of Ender to locate the stronghold in the Overworld.",
+      "Destroy the end gateway portal structures on the obsidian pillars before focusing attacks on the Ender Dragon. This is because the Ender Dragon can use these structures to teleport to the outer islands, making it harder to defeat.",
+      "At a hunger level of 18 or higher, a player's health naturally regenerates in survival mode.",
+      "In Minecraft, the 'eye' block state of end portal frames determines whether the frame is activated or not. When the 'eye' block state is set to true, the end portal frame is considered activated and will function as part of the end portal. When the 'eye' block state is set to false, the end portal frame is considered deactivated and will not function as part of the end portal.",
+      "In the hard difficulty setting, a bogged skeleton attacks a player at a typical speed of 1.5 seconds between attacks.",
+      "/give @p diamond_pickaxe 1 0 {display:{Name:\"{\\\"text\\\":\\\"Diamond Pickaxe\\\"}\"}}\n(Note: The biome ID for Extreme Hills is \"extreme_hills\")",
+      "To effectively set up a farm to collect drops from zombies in Minecraft, follow these steps:\n\n1. **Choose a suitable location**: Find a flat area with enough space to build a large, enclosed structure. Ensure the area is well-lit to prevent other mobs from spawning.\n\n2. **Build a large enclosure**: Construct a large, enclosed structure with a roof to prevent zombies from escaping. The enclosure should be tall enough to accommodate multiple layers of zombies.\n\n3. **Create a spawning platform**: Build a platform inside the enclosure where zombies can spawn. The platform should be at least 2 blocks high to allow zombies to spawn on top of each other.\n\n4. **Add a water flow system**: Place water source blocks on the platform to create a flow that pushes zombies towards a central collection point. The water flow should be designed to push zombies into a single location where they can",
+      "The primary purpose of a golden pickaxe in Minecraft is to mine obsidian blocks, which are essential for creating Nether portals.",
+      "Iron ore is a naturally occurring block in Minecraft that drops raw iron when mined with a pickaxe of at least stone tier. It is commonly found in the Overworld, especially in caves and ravines, and is essential for crafting various tools, weapons, armor, and other items.",
+      "In snowy plains, Skeletons have a spawn weight of 5.",
+      "In Minecraft, to catch a Tadpole in a Bucket, you need a Bucket and a Tadpole. The Tadpole can be found in water bodies such as rivers, lakes, and oceans. Once you have a Bucket, you can use it to catch a Tadpole by right-clicking on the Tadpole with the Bucket in your hand. This will place the Tadpole into the Bucket, allowing you to transport it to a different location or use it for various purposes.",
+      "Stone bricks are commonly found in the walls, ceilings, and floors of strongholds, ocean ruins, and ruined portals in Minecraft.",
+      "Coal, coal blocks, charcoal, lava buckets, blaze rods, and blaze powder can all be used as fuel in a furnace.",
+      "To defend your Minecraft base against zombie incursions, consider the following strategies:\n\n1. Build a sturdy wall around your base using materials like cobblestone or stone bricks. This will prevent zombies from easily entering your base.\n\n2. Place torches or other light sources around your base to keep the area well-lit. Zombies are attracted to darkness, so keeping the area well-lit will discourage them from spawning.\n\n3. Create a moat or water-filled trench around your base. Zombies cannot swim, so this will create a barrier that they cannot cross.\n\n4. Build a fence or wall around your base to keep zombies out. Fences are a good option because they can be easily built and are effective at keeping zombies out.\n\n5. Place a door or gate at the entrance to your base. This will allow you to control who enters and exits your base, and will also prevent zombies from entering.",
+      "When an entity interacts with a nether portal block, Minecraft converts the entity's coordinates from the overworld to the Nether by dividing the X and Z coordinates by 8, while keeping the Y coordinate unchanged. This conversion ensures that the entity appears in the corresponding location in the Nether dimension.",
+      "No. A pitcher plant will not break if water or lava runs over its location.",
+      "Yes, you can find renders and screenshots of blast furnaces to see their appearance.",
+      "In a furnace, a composter is used to smelt compostable items, such as saplings, into compost. This allows players to efficiently convert excess saplings into compost, which can be used for farming and other purposes.",
+      "A player can abort teleportation through a nether portal by moving away from the portal before the teleportation timer completes.",
+      "Smelting Stone into Smooth Stone requires a Furnace and fuel (e.g., coal, wood, or any other burnable item). Place Stone in the top slot and fuel in the bottom slot, then wait for the smelting process to complete.",
+      "During a nomadic experience in Minecraft, players should prioritize obtaining blaze rods and ender pearls from a Nether fortress. Blaze rods are essential for crafting blaze powder, which is used to brew potions and craft Eyes of Ender. Ender pearls are necessary for crafting Eyes of Ender, which are used to locate and activate the End portal. These items are crucial for progressing in the game and advancing towards the End dimension.",
+      "The breaking time of a block of amethyst varies with different pickaxe materials as follows: wooden pickaxe takes 1.5 seconds, stone pickaxe takes 1.0 second, iron pickaxe takes 0.75 seconds, diamond pickaxe takes 0.5 seconds, and netherite pickaxe takes 0.45 seconds.",
+      "In the End, endermen are distinguished from the background by their unique purple eyes, which glow when they are hostile. This eye glow provides a clear visual cue for players to identify endermen amidst the otherwise uniform purple landscape.",
+      "Wearing a creeper head increases the detection range for creepers by 50%.",
+      "In monster spawners, zombies and skeletons can spawn only if the spawner is in a biome that supports them. This means the spawner must be located in a biome where these mobs naturally spawn, such as forests, plains, or deserts.",
+      "In the Overworld, coal ore generates in a 5x5x5 cube of blocks, with a 1 in 3 chance of generating in each block.",
+      "The Eye of Ender is used to locate and activate the End Portal, allowing players to access the End dimension.",
+      "In Minecraft, the blast furnace and smoker are two new furnaces introduced in the Village & Pillage update. The blast furnace is used for smelting iron ore and other ores, while the smoker is used for cooking food. Both furnaces are more efficient than the regular furnace, allowing players to smelt and cook items faster.",
+      "With iron ingots, you can craft a variety of items in Minecraft, including:\n\n- 1 iron_sword\n- 1 iron_shovel\n- 1 iron_pickaxe\n- 1 iron_axe\n- 1 iron_hoe\n- 1 iron_chestplate\n- 1 iron_helmet\n- 1 iron_leggings\n- 1 iron_boots\n- 1 iron_axe\n- 1 iron_shovel\n- 1 iron_pickaxe\n- 1 iron_hoe\n- 1 iron_sword\n- 1 iron_chestplate\n- 1 iron_helmet\n- 1 iron_leggings\n- 1 iron_boots\n- 1 iron_axe\n- 1 iron_shovel\n- 1 iron_pickaxe\n- 1 iron_hoe\n- 1 iron_sword",
+      "The primary function of the Wither Skeleton in a Nether Fortress is to serve as a guardian and to provide a source of Wither Skeleton skulls, which are used to craft a Wither.",
+      "In Minecraft, the probability of a Nether portal block in the Overworld spawning a zombified piglin on the Hard difficulty setting is 0.5%.",
+      "A diamond pickaxe is required to break obsidian in Minecraft.",
+      "In Minecraft, a diamond pickaxe can be upgraded to a netherite pickaxe by smelting a netherite_scrap item in a furnace or blast furnace. The netherite_scrap item is obtained by smelting a netherite_ore block in a furnace or blast furnace. Once the netherite_scrap item is smelted, it can be used to upgrade a diamond pickaxe to a netherite pickaxe.",
+      "Nerd Creepers had the unique tag \"nerd\" in Minecraft.",
+      "Lava can destroy a flower pot if it is placed directly on top of the pot. The pot will break and drop as an item, destroying any contents it may have had.",
+      "In Minecraft, the Far Lands are a glitchy area that occurs at high coordinates in the Overworld. When you create a Nether portal in the Far Lands and then enter it, you will be transported to the Nether, just as you would be if you had created the portal in a normal area of the Overworld. However, because the Far Lands are a glitchy area, you may experience some unusual behavior when you enter the portal, such as strange terrain or unexpected mob spawns.",
+      "In Minecraft, you can obtain charcoal by smelting stripped logs in a furnace. This process yields charcoal, which can be used as a fuel source for various crafting and smelting recipes.",
+      "In Minecraft, you can design a basic house with a unique entrance using lava bridges by following these steps:\n\n1. Gather the necessary materials: wood planks, cobblestone, glass, and a bucket of lava.\n2. Build a simple house structure using wood planks or cobblestone as the walls and roof.\n3. Create a lava bridge by placing lava source blocks in a straight line across a gap or a body of water.\n4. Place a glass block or a door at the entrance of the lava bridge to create a unique entrance to your house.\n5. Add additional decorative elements such as torches, flowers, or a garden to enhance the overall aesthetic of your house.",
+      "In a survival challenge, you can effectively mob-proof a Nether portal by placing a fence or a wall around it to prevent Hoglins from entering. Additionally, you can use a water bucket to create a water source block near the portal, which will prevent Hoglins from spawning in the area. This will help to keep the portal safe and prevent Hoglins from damaging it.",
+      "To defend against zombie sieges in Minecraft, consider the following strategies:\n\n1. Build a sturdy wall around your base using materials like cobblestone or stone bricks. This will prevent zombies from easily breaking through and entering your base.\n\n2. Place torches or other light sources around your base to keep the area well-lit. Zombies are attracted to darkness, so keeping the area well-lit will reduce the number of zombies that spawn and attack your base.\n\n3. Use a moat or other water feature around your base to slow down zombies and make it harder for them to reach your walls. This can also be used to trap zombies and kill them.\n\n4. Build a fence or other barrier around your base to keep zombies out. This can be especially effective if you place the fence in a way that makes it difficult for zombies to climb over or break through.\n\n5. Use a combination of these strategies",
+      "Stripped logs and stems can be smelted into charcoal.",
+      "No. In Java Edition, a copper door can only be mined with a wooden pickaxe or better. A gold pickaxe is not sufficient.",
+      "Crying obsidian has a hardness of 50.0.",
+      "1 charcoal piece can be obtained from 1 cooked log/stem in Minecraft.",
+      "In Minecraft, short grass generates near underground lava lakes due to the game's terrain generation algorithm. The algorithm places short grass on top of dirt blocks that are adjacent to lava lakes, creating a natural and realistic environment.",
+      "In Minecraft, Nether Portals can be used in traps to create a quick escape route for players or to lure them into a dangerous area. By placing a Nether Portal in a strategic location, players can be lured into the portal and then transported to a different location, potentially leading them into a trap or dangerous area. Additionally, Nether Portals can be used to create a quick escape route for players, allowing them to quickly escape from a dangerous area or to lure them into a trap.",
+      "In Java Edition, the spawn weight of Creeper in Wooded Hills is 10, and the group size ranges from 1 to 4.",
+      "In a furnace, you can smelt any item that can be smelted in a furnace, using mangrove propagules as fuel. This includes items such as iron ore, gold ore, coal, and other smeltable items.",
+      "No, the direct item form of end portals is not present in Java Edition.",
+      "Cracked polished blackstone bricks are obtained by smelting polished blackstone bricks in a furnace or blast furnace. The recipe is: 1 polished blackstone brick smelts into 1 cracked polished blackstone brick.",
+      "The End portal opens, teleporting the player to the End.",
+      "Place a block of any solid material (e.g., stone, dirt, or grass) on top of the mob collectors to prevent wither skeletons from spawning on them.",
+      "No, coral fans cannot be used as fuel in furnaces.",
+      "To minimize the risk of losing items when building an enderman XP farm in the End Dimension, consider the following strategies:\n\n1. **Use a Safe Farm Design**: Build a farm that keeps endermen away from the player until they are killed. This can be achieved by using a design that traps endermen in a pit or a structure that prevents them from reaching the player.\n\n2. **Use a Safe Farm Design**: Build a farm that keeps endermen away from the player until they are killed. This can be achieved by using a design that traps endermen in a pit or a structure that prevents them from reaching the player.\n\n3. **Use a Safe Farm Design**: Build a farm that keeps endermen away from the player until they are killed. This can be achieved by using a design that traps endermen in a pit or a structure that prevents them from reaching the player",
+      "Each world contains 32 strongholds.",
+      "An End portal in Minecraft is used to travel to the End dimension, where players can fight the Ender Dragon and access the End cities.",
+      "Blaze combat requires careful timing and positioning, as blazes can shoot fire charges that deal significant damage.",
+      "Wooden trapdoors are not affected by lava. They can be placed in lava without being destroyed, and they do not block lava flow. However, they can be destroyed by lava if they are placed in a lava source block.",
+      "In Minecraft, constructing a Stronghold involves a combination of strategic planning, resource gathering, and efficient use of available tools and materials. Here are some key steps to consider when building a Stronghold:\n\n1. Planning and Design: Before starting construction, carefully plan the layout and design of your Stronghold. Consider factors such as the size, shape, and overall structure. This will help you determine the amount of resources needed and ensure a smooth building process.\n\n2. Resource Gathering: Gather the necessary resources for building a Stronghold. This includes materials such as stone, wood, and other building blocks. Additionally, gather any special items or materials required for specific features or decorations within the Stronghold.\n\n3. Efficient Use of Tools: Utilize the appropriate tools for each task during construction. For example, use a pickaxe to mine stone blocks, an axe to chop wood, and a shovel to dig dirt",
+      "In Minecraft, helmets worn by zombies do not have their durability affected by daylight exposure. Unlike player characters, zombies do not suffer from the same sun damage mechanics, so their helmets remain intact regardless of the time of day.",
+      "You need 4 logs to craft a crafting table in Minecraft.",
+      "A blaze rod lasts for 1200 ticks, which is equivalent to 60 seconds, when used as a fuel in a furnace in Minecraft.",
+      "Yes, stripped wood can be used as fuel in Minecraft furnaces.",
+      "Creepers are referenced and made into an internet meme in the Minecraft community, often through videos, memes, and jokes about their unique shape and explosive behavior.",
+      "The breaking time for andesite slabs with a diamond pickaxe is 0.5 seconds.",
+      "Yes, the instant hotbar access suggestion recommends slot 4 for placing dirt, cobblestone, or another solid block.",
+      "In the Nether tab, players can obtain the \"Spooky Scary Skeleton\" advancement by killing a skeleton in the Nether.",
+      "The lava minecart hidden entrance works best with a lava minecart that has a chest, as it provides a convenient storage solution for items and resources.",
+      "Stone bricks are a decorative block that can be crafted from stone, while cobblestone is a basic building block that can be mined from stone.",
+      "The Ender Dragon's lair in the Overworld serves as a portal to the End dimension, where players can access the Ender Dragon's lair and engage in the final boss battle.",
+      "Water Bucket contains 1 Water Bucket. Ice contains 1 Ice. Packed Ice contains 1 Packed Ice. Blue Ice contains 1 Blue Ice. Snow Block contains 1 Snow Block. Snowball contains 1 Snowball. Snow contains 1 Snow.",
+      "No. Gravel can be bartered for with piglins, but it cannot be used to make flint and steel again. The only way to obtain flint is by mining gravel blocks, which drops flint 10% of the time.",
+      "An Enderman holding a dandelion can render a dandelion in the gallery."
     ]
   }
 }

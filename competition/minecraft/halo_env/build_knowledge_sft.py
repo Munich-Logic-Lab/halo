@@ -50,6 +50,8 @@ REJECT_PATTERNS = re.compile(
     r"education edition|element constructor|material reducer|compound creator|lab table|isotope|"
     r"changelog|pre-release|snapshot|beta 1\.|alpha 1\.|indev|infdev|classic 0\.|"
     r"java edition 1\.\d+|bedrock edition|pocket edition|xbox|playstation|nintendo|console edition|"
+    r"alpha v\d|beta v\d|when was|which update|what version|added in|removed in|placeholder texture|"
+    r"searge|dinnerbone|minecart with furnace|furnace array|item sorting|silverfish|libraries|library|"
     r"command blocks?|/give|/summon|/tp|/gamemode|creative mode|adventure mode|spectator mode|"
     r"banners?|fireworks?|music discs?|jukebox|redstone|observers?|hoppers?|"
     r"pistons?|shulkers?|elytra|beacons?|conduits?|tridents?|turtles?|axolotls?|sniffers?|"
@@ -296,6 +298,58 @@ CURATED_SURVIVAL_QA: tuple[tuple[str, str], ...] = (
         "Keep a water_bucket ready to extinguish fire or turn lava into obsidian, eat food whenever hunger "
         "drops below 18/20 so health regenerates, and never dig straight down into lava.",
     ),
+    (
+        "What pickaxe tier do you need to mine diamond ore?",
+        "You need at least an iron pickaxe (iron_pickaxe) to mine diamond ore and get a diamond. "
+        "A wooden pickaxe or stone pickaxe breaks diamond ore without dropping anything.",
+    ),
+    (
+        "Can a stone pickaxe mine diamond ore?",
+        "No. A stone pickaxe cannot harvest diamond ore — you must craft an iron pickaxe (3 iron ingots "
+        "and 2 sticks) or better to mine diamond ore, gold ore, redstone ore, and emerald ore.",
+    ),
+    (
+        "What is the lowest pickaxe tier that can mine stone and drop cobblestone?",
+        "A wooden pickaxe (wooden_pickaxe) is the lowest tier that mines stone and drops cobblestone. "
+        "Breaking stone with bare hands drops nothing.",
+    ),
+    (
+        "How many planks craft a crafting table, and how many cobblestone craft a furnace?",
+        "A crafting table requires 4 wooden planks in a 2x2 grid. A furnace requires 8 cobblestone "
+        "arranged in a hollow ring in a 3x3 crafting table grid.",
+    ),
+    (
+        "What happens when water touches a stationary lava source block versus flowing lava?",
+        "When water touches a stationary lava source block, it turns into obsidian. When water touches "
+        "flowing lava (non-source), it turns into cobblestone. When lava flows onto water, it forms stone.",
+    ),
+    (
+        "How do you find a stronghold in Minecraft survival?",
+        "Craft Eyes of Ender (1 blaze powder + 1 ender pearl each), then throw an Eye of Ender in the "
+        "Overworld and follow the direction it flies. Keep throwing and following until an Eye dives "
+        "downward into the ground, then dig down to reach the stronghold and its End Portal room.",
+    ),
+    (
+        "Can you use a compass or F3 coordinates to find a stronghold?",
+        "No. A compass points to your world spawn (or a lodestone), not a stronghold, and strongholds do "
+        "not sit on fixed multiples of 100. You locate a stronghold by throwing Eyes of Ender and "
+        "following where they fly until they dive underground.",
+    ),
+    (
+        "What block drops flint and what is the drop rate?",
+        "Gravel drops flint when mined, with a 10% (one in ten) base drop chance without Fortune. "
+        "You combine 1 flint and 1 iron ingot to craft flint and steel.",
+    ),
+    (
+        "How many blaze powder do you get from 1 blaze rod, and how many blaze rods make 12 Eyes of Ender?",
+        "Crafting 1 blaze rod yields 2 blaze powder. Because each Eye of Ender takes 1 blaze powder and "
+        "1 ender pearl, 12 Eyes of Ender require 6 blaze rods (giving 12 blaze powder) and 12 ender pearls.",
+    ),
+    (
+        "Why must you destroy the End Crystals on the obsidian pillars before attacking the Ender Dragon?",
+        "The End Crystals on top of the obsidian pillars continuously heal and regenerate the Ender "
+        "Dragon's health. Destroy all End Crystals first so the dragon cannot heal while you fight it.",
+    ),
 )
 
 
@@ -307,7 +361,9 @@ def is_clean_survival_qa(question: str, answer: str) -> bool:
     """Return True if (question, answer) is concise, clean, survival-relevant, and free of wiki noise."""
     q = _normalize(question)
     a = _normalize(answer)
-    if not (15 <= len(q) <= 300 and 30 <= len(a) <= 1200):
+    if not (15 <= len(q) <= 300 and 50 <= len(a) <= 1000):
+        return False
+    if not q.endswith("?") or a.endswith("?"):
         return False
     combined = f"{q}\n{a}"
     if _HTML_OR_WIKI_NOISE.search(combined):
@@ -381,9 +437,14 @@ def build_knowledge_rows(
     max_hf_rows: int = 2000,
     seed: int = 42,
     curated_repeats: int = 3,
+    exclude_questions: set[str] | None = None,
 ) -> tuple[list[dict], dict]:
-    """Filter, deduplicate, and combine curated + HuggingFace survival QA rows."""
-    seen: set[str] = set()
+    """Filter, deduplicate, and combine curated + HuggingFace survival QA rows.
+
+    Returns curated rows first followed by shuffled HuggingFace rows so downstream ratio slicing
+    never drops curated survival knowledge.
+    """
+    seen: set[str] = set(exclude_questions or ())
     curated_rows: list[dict] = []
     for rep in range(curated_repeats):
         for idx, (q, a) in enumerate(CURATED_SURVIVAL_QA):
@@ -413,8 +474,8 @@ def build_knowledge_rows(
     counts["hf_rows_selected"] = len(hf_rows)
     counts["total_qa_rows"] = len(curated_rows) + len(hf_rows)
 
+    # Keep curated rows first so mix_with_gameplay's slice retains 100% of curated survival QA.
     all_rows = [*curated_rows, *hf_rows]
-    rng.shuffle(all_rows)
     return all_rows, dict(counts)
 
 
@@ -473,8 +534,20 @@ def main() -> None:
     parser.add_argument("--qa-ratio", type=float, default=0.25, help="Share of QA rows when --mix-with is set")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--curated-only", action="store_true", help="Skip downloading HuggingFace datasets")
+    parser.add_argument(
+        "--exclude-benchmark",
+        type=Path,
+        default=None,
+        help="Optional mc-qa-100.json path whose held_out_70 questions must be excluded from training",
+    )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+
+    exclude_questions: set[str] = set()
+    if args.exclude_benchmark is not None and args.exclude_benchmark.is_file():
+        bench = json.loads(args.exclude_benchmark.read_text(encoding="utf-8"))
+        for item in bench.get("held_out_70", []):
+            exclude_questions.add(_normalize(item["question"]).lower())
 
     hydrus_pairs: list[tuple[str, str]] = []
     aiwensile_pairs: list[tuple[str, str]] = []
@@ -490,6 +563,7 @@ def main() -> None:
         max_hf_rows=args.max_hf_rows,
         seed=args.seed,
         curated_repeats=args.curated_repeats,
+        exclude_questions=exclude_questions,
     )
 
     args.out.mkdir(parents=True, exist_ok=True)

@@ -124,17 +124,22 @@ def main(
     benchmark: str = str(_RUN_DIR / "mc-qa-100.json"),
     out: str = str(_RUN_DIR / "results.json"),
     v2_ckpt: str = "/vol/checkpoints/sft-knowledge-v2/checkpoint-416",
+    checkpoints: str = "",
 ) -> None:
     bench = json.loads(Path(benchmark).read_text(encoding="utf-8"))
     rubric = bench["rubric_30"]
     held_out = bench["held_out_70"]
     all_questions = [r["question"] for r in rubric] + [h["question"] for h in held_out]
 
-    ckpts = [
-        "/vol/checkpoints/sft-v2-merged",
-        "/vol/checkpoints/sft-knowledge-v1/checkpoint-180",
-        v2_ckpt,
-    ]
+    ckpts = (
+        [c.strip() for c in checkpoints.split(",") if c.strip()]
+        if checkpoints
+        else [
+            "/vol/checkpoints/sft-v2-merged",
+            "/vol/checkpoints/sft-knowledge-v1/checkpoint-180",
+            v2_ckpt,
+        ]
+    )
     raw = run_qa_100.remote(ckpts, all_questions)
 
     report = {}
