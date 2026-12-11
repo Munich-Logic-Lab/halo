@@ -89,6 +89,12 @@ def main() -> None:
     parser.add_argument("--reasoning-effort", choices=("low", "medium", "high"), default="low")
     parser.add_argument("--history-turns", type=int, default=0, help="0 keeps the full history, matching training")
     parser.add_argument("--keep-last-observations", type=int, required=True, help="the training config's value")
+    parser.add_argument(
+        "--max-no-tool-retries",
+        type=int,
+        default=AgentConfig.max_no_tool_retries,
+        help="replies without a tool call in a row an episode survives; the rows leave those replies out",
+    )
     parser.add_argument("--stop-file", type=Path, help="once this file exists, no new episode starts")
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
@@ -143,6 +149,7 @@ def main() -> None:
             model=args.model,
             history_turns=args.history_turns,
             keep_last_observations=args.keep_last_observations,
+            max_no_tool_retries=args.max_no_tool_retries,
         )
         try:
             result = play_episode(game, client(), config, args.out / "logs")
@@ -177,6 +184,7 @@ def main() -> None:
         "temperature": args.temperature,
         "history_turns": args.history_turns,
         "keep_last_observations": args.keep_last_observations,
+        "max_no_tool_retries": args.max_no_tool_retries,
         "plan": plan,
         "seed_base": args.seed_base,
         "written_utc": datetime.now(UTC).isoformat(timespec="seconds"),
