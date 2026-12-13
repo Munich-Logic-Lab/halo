@@ -6,6 +6,7 @@
 # Optional env vars:
 #   VLLM_MODEL=unsloth/gpt-oss-20b-BF16   (or openai/gpt-oss-20b)
 #   VLLM_MODEL=$HALO_SCRATCH/checkpoints/minecraft-train/checkpoint-45  (merged training checkpoint)
+#   VLLM_SERVED_NAME=policy               (the name clients ask for; default: the model)
 #   VLLM_PORT=8000
 #   VLLM_CUDA_DEVICES=0
 #   VLLM_LORA_MODULE=mc-lora=/path/to/adapter
@@ -20,6 +21,7 @@ cd "$(git rev-parse --show-toplevel)"
 
 vllm_image=${VLLM_IMAGE:-public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0}
 model=${VLLM_MODEL:-unsloth/gpt-oss-20b-BF16}
+served_name=${VLLM_SERVED_NAME:-$model}
 port=${VLLM_PORT:-8000}
 gpu_id=${VLLM_CUDA_DEVICES:-0}
 container=${VLLM_CONTAINER_NAME:-halo-mc-vllm}
@@ -59,6 +61,7 @@ docker run -d --rm --name "$container" "${gpu_flags[@]}" \
   -v "$HALO_SCRATCH:$HALO_SCRATCH" \
   "$vllm_image" \
   vllm serve "$model" \
+    --served-model-name "$served_name" \
     --host 0.0.0.0 \
     --port "$port" \
     --tensor-parallel-size 1 \
