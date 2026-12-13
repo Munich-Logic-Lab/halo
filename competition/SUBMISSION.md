@@ -10,44 +10,36 @@
 
 ## What changed and why
 
-We built a live Paper 1.21.4 + Mineflayer 15-tool Minecraft environment integrated with Halo's BF16 LoRA SFT and asynchronous environmental GRPO trainers, and post-trained `openai/gpt-oss-20b` (`unsloth/gpt-oss-20b-BF16`) through gameplay warm-start SFT, Minecraft survival QA + spatial SFT (`sft-knowledge-v4`), and online environmental GRPO (`grpo-v4-step6`) against 16 parallel Paper servers.
+We built a live Paper 1.21.4 + Mineflayer 15-tool Minecraft environment integrated with Halo's BF16 LoRA SFT and asynchronous GRPO trainers, and post-trained `openai/gpt-oss-20b` (`unsloth/gpt-oss-20b-BF16` → `sft-v2-merged` → `sft-verified-v5-4x/checkpoint-246`, 1 epoch, `seed=42`, `lr=2e-5`) on `4,007` clean SFT rows (`2,204` real Paper gameplay rows + `715` audited survival QA rows + `4×`-weighted `272` live-Paper verified `portal_frame_drill` rows from `16` training spawns, `0` templated synthetic rows; `54` strictly disjoint validation rows).
 
 ## Result
 
-Measured on Modal (1× B200 vLLM + 12 Paper 1.21.4 shards, `--history-turns 0 --keep-last-observations 3`, 6 held-out spawn locations `1000000..1000005` on the fixed `halo` world × 2 repeats = 12 episodes per task, `0` infra failures) and on a frozen paraphrase-audited 50-question Minecraft QA rubric benchmark (`do_sample=False`, `reasoning_effort=low`):
+Measured on Modal (1× B200 vLLM + Paper 1.21.4 shards, `--history-turns 0 --keep-last-observations 3`, fixed `level-seed=halo`, unaided) and on a frozen paraphrase-audited 50-question Minecraft QA rubric (`do_sample=False`, `reasoning_effort=low`):
 
-- **Overall 4-task solve rate (regression reported prominently):** `93.8%` (`45/48`, Base BF16) → `89.6%` (`43/48`, `grpo-v4-step6`), driven by `smelting` (`91.7%` → `66.7%`)
-- `wood_age`: `100.0%` → `100.0%`, mean turns `18.6` → `13.3`
-- `stone_age`: `100.0%` → `100.0%`, mean turns `27.1` → `20.8`
-- `smelting`: `91.7%` → `66.7%`
-- `iron_age`: `83.3%` → `91.7%`, mean objective `0.929` → `0.968`
-- 40 mutually solved episodes total turns: `1,295` → `1,140`
-- Invalid tool calls (48 matched episodes): `99` → `19`
-- Frozen held-out 50-QA rubric score: `62.0%` → `68.0%`
+- **Frozen final `portal_frame_drill` (`3000000..3000005` × 2, provided kit `{obsidian: 12, cobblestone: 16, flint_and_steel: 1}`, no from-scratch claim):**
+  - **Matched `n=11` first-completed pairs** (`Base` `3000003:r1` failed `[Errno 104]`): solve rate `0.0%` → `18.2%`, mean objective `0.0284` → `0.2557`, mean game turns `58.45` → `49.91`, invalid actions `84` → `35`.
+  - **All `n=12` `sft-verified-v5-4x` attempts (reported separately):** solve rate `16.7%`, mean objective `0.2396`.
+- **Controlled 4-task suite (`wood_age`, `stone_age`, `smelting`, `iron_age`, spawns `1000000..1000005` × 2, `n=48`):**
+  - Overall solve rate: `93.8%` → `93.8%` (zero overall regression).
+  - 43 common wins total game turns: `1,474` → `1,261`.
+  - Invalid tool calls (`n=48`): `99` → `27`.
+  - Deaths (`n=48`): `1` → `4`.
+- **Frozen held-out 50-QA rubric score:** `62.0%` → `60.0%`.
 
 ## How to reproduce
 
 ```bash
-# Base model (Modal 1x B200 + 12 Paper CPU shards, ~55 minutes)
-modal run competition/minecraft/deploy/modal_eval.py \
-  --run eval-base \
-  --serve "unsloth/gpt-oss-20b-BF16" \
-  --tasks wood_age,stone_age,smelting,iron_age \
-  --seeds 6 --repeats 2 --shards 12 \
-  --history-turns 0 --keep-last-observations 3 \
-  --out /tmp/mc-eval
+# Zero-GPU audit of committed controlled-eval, frozen 50-QA, and final portal artifacts
+bash competition/minecraft/deploy/reproduce_eval.sh --verify-local --python-bin python3.12
+
+# Live Modal 4-task evaluation (1x B200 + 12 Paper shards, ~55 min/model)
+bash competition/minecraft/deploy/reproduce_eval.sh \
+  --suite gameplay --model "unsloth/gpt-oss-20b-BF16" --run-name eval-base --out-dir /tmp/halo-mc-reproduce
 
 # Trained checkpoint (replace with public HF repo ID once published, or Modal volume path)
-modal run competition/minecraft/deploy/modal_eval.py \
-  --run eval-grpo-v4-step6 \
-  --serve "/models/checkpoints/grpo-v4-step6" \
-  --tasks wood_age,stone_age,smelting,iron_age \
-  --seeds 6 --repeats 2 --shards 12 \
-  --history-turns 0 --keep-last-observations 3 \
-  --out /tmp/mc-eval
+bash competition/minecraft/deploy/reproduce_eval.sh \
+  --suite gameplay --model "/models/checkpoints/sft-verified-v5-4x/checkpoint-246" --run-name eval-v5-4x --out-dir /tmp/halo-mc-reproduce
 ```
-
-Runs on 1× B200 GPU + 12 Paper CPU shards on Modal (~55 minutes per model); the secondary frozen 50-QA rubric check (`modal_eval_qa_100.py` on `mc-qa-heldout-50.json`) runs on 1× B200 in ~3 minutes.
 
 ## What it builds on
 
@@ -62,10 +54,9 @@ Runs on 1× B200 GPU + 12 Paper CPU shards on Modal (~55 minutes per model); the
 
 ## Limits & Remaining Blockers
 
-- **Overall regression:** 4-task solve rate regressed (`93.8%` → `89.6%`) due to `smelting` (`66.7%` vs `91.7%`) even as `iron_age` improved (`83.3%` → `91.7%`) and invalid tool calls fell 5×.
-- **Unsolved portal tasks:** `into_the_nether` from scratch and `portal_frame_drill` dev gating remain unsolved without verified live-Paper portal demonstrations.
-- **Data & split caveats:** SFT v4 included 390 templated synthetic rows not replayed in live Paper. Test seeds evaluate held-out spawn locations on the fixed `halo` world seed rather than independent map seeds.
-- **Open submission blockers (private draft, `final_review: false`):** Public HF checkpoint/dataset, public writeup, and X post are not yet published; `result.seed` is `null` (no explicit `--seed` override was passed to HF GRPO v4); controlled gameplay eval ran `repeats=2` on Modal (~55 min/model) rather than a single-node no-token 3-repeat judge command.
+- **Provided kit & no from-scratch Nether claim:** `portal_frame_drill` provides `{obsidian: 12, cobblestone: 16, flint_and_steel: 1}` to isolate portal construction, ignition, and entry; from-scratch `into_the_nether` remains unsolved. All 18 verified portal demos align along the Z axis.
+- **Same-world & retry caveats:** Paper `level-seed` is fixed at `halo` (spawns test unseen locations, not independent world seeds). Both 4-task runs experienced automatic Modal shard retries (documented in `BASELINE_PARITY_AUDIT.md`); frozen 50-QA dipped `62.0%` → `60.0%` and 4-task deaths rose `1` → `4`.
+- **Open submission blockers (private draft, `final_review: false`):** Public HF checkpoint/dataset, public writeup, and X post are not yet published; Modal eval requires credentials and runs `repeats=2` (~55 min/model for 4-task) rather than a single-node 30-min no-token judge runner.
 
 ## Acknowledgment
 

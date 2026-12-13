@@ -1,40 +1,47 @@
 ---
-license: apache-2.0
+# PRIVATE DRAFT — DO NOT PUBLISH WITHOUT EXPLICIT PARTICIPANT APPROVAL
 tags:
-  - halo-competition
-  - white-circle
+  - white-circle-halo-competition
+  - ft-gpt-oss
   - minecraft
-  - sft
   - tool-use
+license: apache-2.0
 ---
 
-# Halo Minecraft Post-Training & Evaluation Datasets (White Circle Halo Competition)
+# Halo Minecraft Verified SFT v5-4x Dataset (`mc-sft-verified-mix-v5-4x`) — Dataset Card Draft
 
-> **Created for the White Circle Halo Competition (`ft-gpt-oss` track).**
+Built for the **White Circle Halo Competition** (`ft-gpt-oss` track).
 
 ## Dataset Summary
 
-This repository contains the training mixtures and held-out evaluation benchmarks used to post-train `openai/gpt-oss-20b` (`unsloth/gpt-oss-20b-BF16`) with Halo for real Minecraft 1.21.4 gameplay:
+`mc-sft-verified-mix-v5-4x` is a clean, strictly audited SFT dataset built reproducibly by `competition/minecraft/halo_env/build_verified_mix_v5.py --portal-weight 4` with **zero templated synthetic trajectories** and **uniform 15-tool `TOOL_SCHEMAS`** across every row.
 
-1. **SFT Gameplay + Knowledge Mixture (`sft-knowledge-mix-v4`, `3,329` training rows):**
-   - `2,204` multi-turn survival gameplay step rows collected from real Paper 1.21.4 + Mineflayer episodes (`build_sft_dataset.py`).
-   - `735` curated & filtered Minecraft survival QA rows (`build_knowledge_sft.py`) derived from public datasets (`Delta-Vector/Hydrus-Minecraft-QA` and `Aiwensile2/Minecraft_QA-pairs_Instruction_Dataset`), deduplicated against evaluation benchmarks.
-   - `390` templated multi-turn portal/air-recovery rows (`build_synthetic_nether_sft.py`) — *caveat: these 390 rows were templated rather than replayed in live Paper; see Limitations below*.
-2. **Frozen Held-Out 50-Question Minecraft Survival QA Benchmark (`mc-qa-heldout-50.json`):**
-   - `50` freshly authored applied survival/progression questions with deterministic regex rubrics (`build_qa_heldout.py`).
-   - Audited against all `895` QA prompts in SFT `train.jsonl` + dev `mc-qa-100.json`: **`0` exact matches, `0` near-duplicates (`max Jaccard = 0.444 < 0.45`)**.
-   - Scoring rubrics were frozen before running model inference.
-3. **Dev 100-Question Minecraft QA Diagnostic (`mc-qa-100.json`):**
-   - Retained strictly as a development diagnostic (`30` rubric + `70` F1 items).
+| Split | Gameplay Rows (Real Paper) | Audited QA Rows | Live-Paper Verified Portal Rows | Templated Synthetic Rows | Total Rows |
+|---|---:|---:|---:|---:|---:|
+| `train.jsonl` | 2,204 | 715 | 1,088 (`272` unique × `4` exact exposures) | **0** | **4,007** |
+| `test.jsonl` | 0 | 20 | 34 (`2` held-out seeds `500044, 500045`) | **0** | **54** |
 
-## Evaluation Contamination & Data Hygiene
+- **SHA-256 checksums (`mix_v5_4x_stats.json`):**
+  - `train.jsonl`: `05840780fb7ac19c92c2e23f076d9e23c517ee3e2a22dc8d987a2333f824bf65`
+  - `test.jsonl`: `c410e55d58fa1598ce6c3e4d21b352d69fd152f07953db674c3e577e7bf9da35`
+- **Multiplicity verification:** Every unique training portal row (`16` episodes × `17` turns = `272` rows) appears exactly `4` times in `train.jsonl` (no deduplication cancels weighting).
 
-- Training gameplay seeds are strictly disjoint from held-out evaluation spawn locations (`TEST_SEED_OFFSET = 1000000` for the 4-task suite; `2000001..2000006` for `portal_frame_drill` dev gating; `3000000..3000005` reserved untouched for future held-out portal testing).
-- All held-out 50-QA prompts were automatically audited with both exact-match and content-token Jaccard filtering (`build_qa_heldout.py`).
-- **Known Limitation:** SFT v4's 390 templated synthetic rows contained physically idealized coordinates/placements not verified in live Paper. We subsequently built a live Paper + Mineflayer verified collector (`collect_verified_portal_demos.py`) and geometry-checked `portal_frame_drill` (`smoke_portal_drill.py`) verified end-to-end on Paper 1.21.4.
+## Data Sources & Provenance
 
-## Attribution
+1. **Real Paper 1.21.4 Gameplay (`2,204` rows):** Successful survival gameplay trajectories (`wood_age`, `stone_age`, `smelting`, `iron_age`) collected on real Paper 1.21.4 + Mineflayer servers on training-only seeds (`< 1,000,000`).
+2. **Audited Minecraft Survival QA (`715` train / `20` val):** Filtered factual survival QA derived from:
+   - `Delta-Vector/Hydrus-Minecraft-QA`
+   - `Aiwensile2/Minecraft_QA-pairs_Instruction_Dataset`
+   Audited against both `mc-qa-100.json` and the frozen `mc-qa-heldout-50.json` (`0` exact matches, `0` near-duplicates at Jaccard `>= 0.45`).
+3. **Live-Paper Verified `portal_frame_drill` Demonstrations (`18` episodes = `306` unique rows; `16` train / `2` val):**
+   - Collected on live Paper 1.21.4 + Mineflayer via `competition/minecraft/halo_env/collect_verified_portal_demos.py` across `14` distinct biomes on training-only spawns (`500001..500045`).
+   - Every episode verified clean start (`obj=0.0`), cobblestone pedestal placement + `scan(block="cobblestone")`, hollow single-plane 4×5 obsidian frame, flint-and-steel ignition, and real Nether dimension transition (`entered:nether=1, obj=1.0`).
+   - **Documented limitation:** All 18 collected portal demos align along the Z axis (Mineflayer `place()` consistently chose `spawnX+1` for the cobblestone pedestal).
 
-- `Delta-Vector/Hydrus-Minecraft-QA`
-- `Aiwensile2/Minecraft_QA-pairs_Instruction_Dataset`
-- Real gameplay environment built on [Mineflayer](https://github.com/PrismarineJS/mineflayer) (MIT) and [Paper 1.21.4](https://papermc.io).
+## Strict Eval Isolation
+
+- **Training gameplay seeds:** `< 1,000,000`
+- **Training/val portal demo seeds:** `500001..500045` (strictly disjoint train/val `(task, seed)` split; `500044..500045` val only)
+- **Controlled 4-task eval spawns:** `1000000..1000005` (zero overlap)
+- **Dev `portal_frame_drill` spawns:** `2000001..2000006` (zero overlap)
+- **Frozen final `portal_frame_drill` test spawns:** `3000000..3000005` (zero overlap; never used for training or tuning)

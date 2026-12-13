@@ -1,55 +1,52 @@
 ---
-license: apache-2.0
+# PRIVATE DRAFT — DO NOT PUBLISH WITHOUT EXPLICIT PARTICIPANT APPROVAL
 base_model: unsloth/gpt-oss-20b-BF16
 tags:
-  - halo-competition
-  - white-circle
+  - white-circle-halo-competition
+  - ft-gpt-oss
   - minecraft
-  - grpo
+  - tool-use
   - sft
-  - gpt-oss-20b
-  - reinforcement-learning
+license: apache-2.0
 ---
 
-# GPT-OSS-20B Minecraft Agent (White Circle Halo Competition)
+# GPT-OSS-20B Minecraft Agent (`sft-verified-v5-4x/checkpoint-246`) — Model Card Draft
 
-> **Submitted for the White Circle Halo Competition (`ft-gpt-oss` track).**
+Built for the **White Circle Halo Competition** (`ft-gpt-oss` track, partner track: `modal`).
 
-## Model Summary
+## Model Summary & Exact Training Lineage
 
-This checkpoint (`grpo-v4-step6`) is a post-trained **GPT-OSS-20B** (`openai/gpt-oss-20b`, initialized from `unsloth/gpt-oss-20b-BF16`) trained with **Halo** for long-horizon tool-using survival play on real **Paper 1.21.4 Minecraft servers** via Mineflayer.
+- **Base Model:** `openai/gpt-oss-20b` (`unsloth/gpt-oss-20b-BF16`, 20B MoE, 32 experts, top-4 routing)
+- **Stage 1 (Gameplay Warm-Start):** `sft-v2-merged` — BF16 LoRA SFT (merged) on real Paper 1.21.4 + Mineflayer survival gameplay trajectories (`wood_age`, `stone_age`, `smelting`, `iron_age`).
+- **Stage 2 (Clean Verified Portal + Gameplay + QA SFT):** `sft-verified-v5-4x/checkpoint-246` — 1-epoch Halo BF16 LoRA SFT (merged + `resume_adapter`) on `4,007` rows (`2,204` real gameplay + `715` audited survival QA + `4×`-weighted `272` live-Paper verified `portal_frame_drill` rows from `16` training spawns; `0` templated synthetic rows; `54` strictly disjoint validation rows).
+  - Hyperparameters: `seed=42`, `learning_rate=2e-5`, `num_train_epochs=1`, `246` steps on 1× B200 (Modal, `train_loss=0.7354`, `eval_mean_token_accuracy=0.8781`).
+  - Training recipe: `competition/minecraft/halo_env/configs/gptoss-20b-minecraft-sft-warmstart.yaml`.
+  - Dataset builder: `competition/minecraft/halo_env/build_verified_mix_v5.py --portal-weight 4`.
 
-Training proceeded in three stages using Halo's BF16 LoRA SFT and asynchronous environmental GRPO trainers:
-1. **Gameplay Warm-Start SFT (`sft-v2`):** Supervised fine-tuning on successful multi-turn Minecraft survival trajectories.
-2. **Knowledge & Spatial SFT (`sft-knowledge-v4`):** Added curated Minecraft 1.21.4 survival QA (filtered from `Delta-Vector/Hydrus-Minecraft-QA` and `Aiwensile2/Minecraft_QA-pairs_Instruction_Dataset`) plus 15-tool spatial (`scan` + nearest-block `(x, y, z)`) formatting.
-3. **Online Environmental GRPO (`grpo-v4-step6`):** Live reinforcement learning against 16 parallel Paper 1.21.4 servers (`smelting` 30%, `iron_age` 50%, `into_the_nether` 20%, `max_turns=70`, `lr=1e-5`, `MAX_TRAIN_ROW_TOKENS=6144`) on 2× RTX PRO 6000 GPUs (HuggingFace Jobs).
+## Verified Evaluation Results (All Private Modal Runs, `--history-turns 0 --keep-last-observations 3`)
 
-## Controlled Evaluation Results
+### 1. Frozen Final `portal_frame_drill` (`3000000..3000005` × 2, Provided Kit, Unaided)
+- **Starting kit (`tasks.py:173`):** `{"obsidian": 12, "cobblestone": 16, "flint_and_steel": 1}` (60-turn cap). Isolates 4×5 portal frame construction, ignition, and Nether entry — **not** a from-scratch Nether run.
+- **Matched `n=11` first-completed pairs** (`Base` `3000003:r1` failed `[Errno 104]` and was stopped during retry; `Base` `3000003:r0` first-completed `obj=0.0` used strictly):
+  - Solve rate (`root_reached` + verified Paper `in nether` obs): `0/11 (0.0%)` (Base) → **`2/11 (18.2%)`** (`sft-verified-v5-4x`)
+  - Mean objective: `0.0284` → **`0.2557`** (`4/11` episodes `> 0.0625` vs `0/11` Base)
+  - Mean game turns: `58.45` → **`49.91`** (max `60`)
+  - Invalid tool calls (`score.invalid_actions`): `84` → **`35`**
+- **All `n=12` `sft-verified-v5-4x` attempts (reported separately):** `2/12 (16.7%)` solved, mean objective `0.2396`, mean game turns `50.75`, `40` invalid actions, `0` infra errors.
 
-All Minecraft evaluations below were run under **identical conditions** on Modal (`--history-turns 0 --keep-last-observations 3`, 15-tool harness, 6 held-out spawn locations on the fixed `"halo"` world × 2 repeats = 48 episodes per model, `0` infra failures):
+### 2. Controlled 4-Task 48-Episode Suite (`1000000..1000005` × 2)
+- Overall solve rate: `45/48 (93.8%)` (Base) → **`45/48 (93.8%)`** (`sft-verified-v5-4x`, zero overall regression; `wood_age 12/12`, `stone_age 12/12`, `smelting 11/12`, `iron_age 10/12`).
+- Efficiency on 43 common wins: `1,474` → **`1,261` game turns (`-14.5%`, faster on `29/43`)** (`1,470` → `1,260`, `-14.3%` on strict first-completed traces).
+- Invalid tool calls: `99/1789 (5.53%)` → **`27/1647 (1.64%)`** (`3.7×` reduction).
+- Deaths: `1` (Base) → `4` (`sft-verified-v5-4x`).
 
-| Task | Base BF16 | `sft-knowledge-v4` | `grpo-v4-step6` |
-|---|---:|---:|---:|
-| `wood_age` | `12/12` (`100.0%`), `18.6` turns | `12/12` (`100.0%`), **`12.8` turns** | `12/12` (`100.0%`), `13.3` turns |
-| `stone_age` | `12/12` (`100.0%`), `27.1` turns | `12/12` (`100.0%`), `21.8` turns | `12/12` (`100.0%`), **`20.8` turns** |
-| `smelting` | **`11/12` (`91.7%`)**, `46.7` turns | `10/12` (`83.3%`), **`32.8` turns** | `8/12` (`66.7%`), `54.5` turns |
-| `iron_age` | `10/12` (`83.3%`), `56.8` turns (`0.929` obj) | `9/12` (`75.0%`), `49.4` turns (`0.901` obj) | **`11/12` (`91.7%`)**, `56.9` turns (**`0.968` obj**) |
-| **Overall (48 eps)** | **`45/48` (`93.8%`)**, `37.3` turns | `43/48` (`89.6%`), **`29.2` turns** | `43/48` (`89.6%`), `36.4` turns |
-| **40/48 3-way mutual solves** | `1,295` turns (`32.4`/ep) | **`932` turns (`23.3`/ep, `-28.0%`)** | `1,140` turns (`28.5`/ep, `-12.0%`) |
+### 3. Frozen Paraphrase-Audited 50-QA Rubric (`do_sample=False`, `reasoning_effort=low`)
+- `Base BF16`: `31/50 (62.0%)`
+- `sft-verified-v5-4x/checkpoint-246`: **`30/50 (60.0%)`** (`-1` vs Base; prior `grpo-v4-step6` scored `34/50 (68.0%)` but regressed on 4-task overall `43/48`).
 
-- **Invalid tool calls (Base vs. `grpo-v4-step6`, matched 48 eps):** Reduced **5×** from `99/1,789` (`5.5%`) to **`19/1,746` (`1.1%`)**.
-- **Frozen Paraphrase-Audited Held-Out 50-QA (`mc-qa-heldout-50.json`, 0 exact / 0 near-duplicate overlap across 895 SFT+dev prompts):**
-  - Base BF16: `31/50` (`62.0%`)
-  - `sft-v2-merged`: `31/50` (`62.0%`)
-  - `sft-knowledge-v4`: `33/50` (`66.0%`)
-  - **`grpo-v4-step6`: `34/50` (`68.0%`)** (`+3` net vs. Base: 10 gains / 7 losses; `+1` net vs. SFT v4: 2 gains / 1 loss; note: 8 Base & 6 SFT-v2 outputs included an `analysis` preamble vs. 0 on SFT-v4/GRPO).
+## Limitations & Risks
 
-## Known Limitations
-
-- Early-game progression (`wood_age`–`iron_age`) is already `93.8%` saturated for Base BF16 on the upgraded 15-tool harness; `grpo-v4-step6` improved `iron_age` (`+8.3 pp` vs. Base, `+16.7 pp` vs. SFT v4) and cut invalid tool calls 5×, but dipped on `smelting` (`8/12` vs. `11/12`).
-- Neither Base BF16 nor `sft-knowledge-v4` solved `portal_frame_drill` (`0/11` and `0/12`, max objective `0.0625`), showing that 3D multi-block portal construction requires verified live-environment demonstrations before RL exploration can succeed.
-- SFT v4 included 390 templated synthetic rows that were not replayed through Mineflayer; we subsequently built a live-environment verified collector (`collect_verified_portal_demos.py`) and geometry-checked portal drill (`portal_frame_drill`) for future iterations.
-
-## License & Attribution
-
-Built with [White Circle Halo](https://github.com/whitecircle/halo), [Mineflayer](https://github.com/PrismarineJS/mineflayer), and [Paper 1.21.4](https://papermc.io). Knowledge QA rows derived from `Delta-Vector/Hydrus-Minecraft-QA` and `Aiwensile2/Minecraft_QA-pairs_Instruction_Dataset`.
+- **No from-scratch Nether claim:** `into_the_nether` from scratch remains `0/8` solved; `portal_frame_drill` provides obsidian, cobblestone, and flint and steel.
+- **Axis limitation:** All 18 verified live-Paper portal demonstrations align along the Z axis.
+- **Same-world evaluation:** Paper `server.properties` fixes `level-seed=halo`; test seeds evaluate unseen spawn coordinates/biomes rather than independent map seeds.
+- **Retry disclosure:** Both 4-task runs experienced automatic Modal shard retries on connection errors (`BASELINE_PARITY_AUDIT.md`).

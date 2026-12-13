@@ -216,6 +216,7 @@ def play_shard(
     keep_last_observations: int = 6,
     fresh_world: bool = True,
     served: bool = False,
+    temperature: float = 1.0,
 ) -> list[dict]:
     """Play `jobs` (task, seed, repeat) one after another; return each episode's score. `max_turns` and
         `time_budget_s` replace every task's own cap and budget when set; `history_turns` and `keep_last_observations` are
@@ -261,12 +262,12 @@ def play_shard(
         game = GameClient(f"http://127.0.0.1:{GAME_PORT}")
         if served:  # as Halo's rollouts ask: the level top-level, and the stop a raw gpt-oss server needs
             client = OpenAIChatClient(
-                base_url=llm_url, model=model, api_key="unused", temperature=1.0, max_tokens=4096,
+                base_url=llm_url, model=model, api_key="unused", temperature=temperature, max_tokens=4096,
                 reasoning_effort="low",
             )  # fmt: skip
         else:
             client = OpenAIChatClient(
-                base_url=llm_url, model=model, api_key=os.environ["OPENROUTER_API_KEY"], temperature=1.0,
+                base_url=llm_url, model=model, api_key=os.environ["OPENROUTER_API_KEY"], temperature=temperature,
                 max_tokens=4096, stop=(), extra_body={"reasoning": {"effort": "low"},
                 **({"provider": {"ignore": ignore_providers}} if ignore_providers else {})},
             )  # fmt: skip
@@ -364,6 +365,7 @@ def main(
     keep_last_observations: int = 6,
     fresh_world: bool = True,
     serve: str = "",
+    temperature: float = 1.0,
     out: str = str(Path.home() / "Documents/projects/mc-runs"),
 ) -> None:
     """`only` plays just the listed task:seed:repeat episodes; `ignore_providers` names OpenRouter providers to skip
@@ -391,7 +393,7 @@ def main(
     with contextlib.ExitStack() as served:
         if serve:
             llm_url, model = served.enter_context(_serving(serve, run)), SERVED_MODEL
-        calls = ((run, part, model, llm_url, record, skipped, *limits, *history, bool(serve)) for part in parts)
+        calls = ((run, part, model, llm_url, record, skipped, *limits, *history, bool(serve), temperature) for part in parts)
         players = play_shard if serve else play_shard.with_options(secrets=[modal.Secret.from_name("openrouter")])
         rows = [row for part in players.starmap(calls) for row in part]
     played = [row for row in rows if "score" in row]
@@ -411,6 +413,7 @@ def main(
         "history_turns": history_turns,
         "keep_last_observations": keep_last_observations,
         "fresh_world": fresh_world,
+        "temperature": temperature,
         "failed": [row for row in rows if "error" in row],
         **summarize(results),
         "per_repeat": {
