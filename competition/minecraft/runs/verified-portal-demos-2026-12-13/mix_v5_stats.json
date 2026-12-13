@@ -1,4 +1,8 @@
 {
+  "builder": "competition/minecraft/halo_env/build_verified_mix_v5.py",
+  "base_checkpoint": "/vol/checkpoints/sft-v2-merged",
+  "sft_seed": 42,
+  "sft_learning_rate": 2e-05,
   "train_total": 3191,
   "train_gameplay": 2204,
   "train_qa": 715,
@@ -28,7 +32,12 @@
     "snowy_taiga": 1,
     "snowy_plains": 1
   },
+  "portal_axis_limitation": "All 18 collected verified portal_frame_drill demos align along the Z axis (Mineflayer place() consistently chose spawnX+1 as the pedestal spot).",
   "zero_train_val_task_seed_overlap": true,
   "zero_exact_eval_qa_leak": true,
-  "tools_count": 15
+  "tools_count": 15,
+  "sha256": {
+    "train.jsonl": "0f0d36e7319ea5a3b381f3bff8b28102861375784b2312f6fe8b295de5590014",
+    "test.jsonl": "c410e55d58fa1598ce6c3e4d21b352d69fd152f07953db674c3e577e7bf9da35"
+  }
 }
