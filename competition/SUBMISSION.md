@@ -1,6 +1,6 @@
 # Into the Nether
 
-Munich Logic Lab · `ft-gpt-oss` · `openai/gpt-oss-20b` · Modal
+Munich Logic Lab · `ft-gpt-oss` · `openai/gpt-oss-20b` · Modal · OpenRouter
 
 Team lead: @PanchoK50
 
