@@ -1,0 +1,46 @@
+{
+  "builder": "competition/minecraft/halo_env/build_verified_mix_v5.py",
+  "portal_weight": 4,
+  "base_checkpoint": "/vol/checkpoints/sft-v2-merged",
+  "sft_seed": 42,
+  "sft_learning_rate": 2e-05,
+  "train_total": 4007,
+  "train_gameplay": 2204,
+  "train_qa": 715,
+  "train_verified_portal_unique": 272,
+  "train_verified_portal_weighted": 1088,
+  "train_verified_portal_multiplicity_verified": 4,
+  "train_verified_portal_episodes": 16,
+  "train_templated_synthetic": 0,
+  "val_total": 54,
+  "val_qa": 20,
+  "val_verified_portal": 34,
+  "val_verified_portal_seeds": [
+    500044,
+    500045
+  ],
+  "portal_biomes": {
+    "savanna_plateau": 1,
+    "frozen_river": 1,
+    "windswept_forest": 1,
+    "meadow": 1,
+    "stony_shore": 1,
+    "forest": 1,
+    "plains": 2,
+    "jungle": 1,
+    "badlands": 1,
+    "desert": 1,
+    "taiga": 2,
+    "savanna": 3,
+    "snowy_taiga": 1,
+    "snowy_plains": 1
+  },
+  "portal_axis_limitation": "All 18 collected verified portal_frame_drill demos align along the Z axis (Mineflayer place() consistently chose spawnX+1 as the pedestal spot).",
+  "zero_train_val_task_seed_overlap": true,
+  "zero_exact_eval_qa_leak": true,
+  "tools_count": 15,
+  "sha256": {
+    "train.jsonl": "05840780fb7ac19c92c2e23f076d9e23c517ee3e2a22dc8d987a2333f824bf65",
+    "test.jsonl": "c410e55d58fa1598ce6c3e4d21b352d69fd152f07953db674c3e577e7bf9da35"
+  }
+}
