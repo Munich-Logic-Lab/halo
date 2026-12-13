@@ -45,8 +45,8 @@ Scrubbed 17-turn tool/action + observation traces for both final Nether entries 
 
 ## 5. Limitations & Honest Trade-Offs
 
-- **No from-scratch Nether claim:** `into_the_nether` from scratch remains `0/8` solved; `portal_frame_drill` starts with obsidian, cobblestone, and flint and steel.
+- **No from-scratch Nether claim:** `sft-verified-v5-4x` is **untested** on from-scratch `into_the_nether` (the earlier `0/8` result was on older `sft-knowledge-v3`); `portal_frame_drill` starts with obsidian, cobblestone, and flint and steel.
 - **Z-axis demo limitation:** All 18 verified portal demonstrations align along the Z axis.
 - **Same-world evaluation:** Paper `server.properties` fixes `level-seed=halo`; test seeds evaluate held-out spawn locations rather than independent map seeds.
 - **QA & death trade-offs:** `sft-verified-v5-4x` dipped `-1` on frozen 50-QA (`31/50 → 30/50`) and had `4` deaths vs `1` on Base in the 4-task suite.
-- **Disclosed automatic retries:** Both 4-task runs and the final Base portal run experienced Modal shard restarts on connection errors (`BASELINE_PARITY_AUDIT.md`, `paired_report.json`, `retry_audit.json`).
+- **Disclosed automatic retries:** Both 4-task runs and the final Base portal run experienced Modal shard restarts on connection errors (`BASELINE_PARITY_AUDIT.md`, `paired_report.json`, `retry_audit.json`). On 4-task invalid actions, returned `episodes.json` is `99` vs `27` while strict first-completed traces are `97` vs `27`.

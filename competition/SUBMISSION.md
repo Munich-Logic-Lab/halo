@@ -32,13 +32,13 @@ Measured on Modal (1× B200 vLLM + Paper 1.21.4 shards, `--history-turns 0 --kee
 # Zero-GPU audit of committed controlled-eval, frozen 50-QA, and final portal artifacts
 bash competition/minecraft/deploy/reproduce_eval.sh --verify-local --python-bin python3.12
 
-# Live Modal 4-task evaluation (1x B200 + 12 Paper shards, ~55 min/model)
+# Live Modal frozen final portal_frame_drill suite (all 12 keys: 3000000..3000005 x 2, temp=1.0, ~20 min/model)
 bash competition/minecraft/deploy/reproduce_eval.sh \
-  --suite gameplay --model "unsloth/gpt-oss-20b-BF16" --run-name eval-base --out-dir /tmp/halo-mc-reproduce
+  --suite portal --model "unsloth/gpt-oss-20b-BF16" --run-name eval-base --out-dir /tmp/halo-mc-reproduce
 
-# Trained checkpoint (replace with public HF repo ID once published, or Modal volume path)
+# Trained checkpoint (replace with public HF repo ID once published, or Modal volume path; add --suite all for portal+gameplay+qa50)
 bash competition/minecraft/deploy/reproduce_eval.sh \
-  --suite gameplay --model "/models/checkpoints/sft-verified-v5-4x/checkpoint-246" --run-name eval-v5-4x --out-dir /tmp/halo-mc-reproduce
+  --suite portal --model "/models/checkpoints/sft-verified-v5-4x/checkpoint-246" --run-name eval-v5-4x --out-dir /tmp/halo-mc-reproduce
 ```
 
 ## What it builds on
@@ -54,8 +54,8 @@ bash competition/minecraft/deploy/reproduce_eval.sh \
 
 ## Limits & Remaining Blockers
 
-- **Provided kit & no from-scratch Nether claim:** `portal_frame_drill` provides `{obsidian: 12, cobblestone: 16, flint_and_steel: 1}` to isolate portal construction, ignition, and entry; from-scratch `into_the_nether` remains unsolved. All 18 verified portal demos align along the Z axis.
-- **Same-world & retry caveats:** Paper `level-seed` is fixed at `halo` (spawns test unseen locations, not independent world seeds). Both 4-task runs experienced automatic Modal shard retries (documented in `BASELINE_PARITY_AUDIT.md`); frozen 50-QA dipped `62.0%` → `60.0%` and 4-task deaths rose `1` → `4`.
+- **Provided kit & no from-scratch Nether claim:** `portal_frame_drill` provides `{obsidian: 12, cobblestone: 16, flint_and_steel: 1}` to isolate portal construction, ignition, and entry; `sft-verified-v5-4x` is **untested** on from-scratch `into_the_nether` (the earlier `0/8` result was on older `sft-knowledge-v3`). The `n=11` matched portal subset applies only to our recorded comparison; `--suite portal` runs all 12 keys. All 18 verified portal demos align along the Z axis.
+- **Same-world & retry caveats:** Paper `level-seed` is fixed at `halo` (spawns test unseen locations, not independent world seeds). Both 4-task runs experienced automatic Modal shard retries (on 4-task invalid actions, returned `episodes.json` is `99` vs `27` while strict first-completed traces are `97` vs `27`; see `BASELINE_PARITY_AUDIT.md`). Frozen 50-QA dipped `62.0%` → `60.0%` and 4-task deaths rose `1` → `4`.
 - **Open submission blockers (private draft, `final_review: false`):** Public HF checkpoint/dataset, public writeup, and X post are not yet published; Modal eval requires credentials and runs `repeats=2` (~55 min/model for 4-task) rather than a single-node 30-min no-token judge runner.
 
 ## Acknowledgment

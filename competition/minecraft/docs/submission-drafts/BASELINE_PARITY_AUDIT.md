@@ -29,9 +29,9 @@ This audit verifies environment, tool-schema, history, task-input, runner, retry
 - `stone_age:1000001:r1`: failed before trace start (`[Errno 111] Connection refused`); Modal auto-retried (`done=True`, `obj=1.0`).
 - `stone_age:1000001:r0`: duplicated when that shard restarted — first-completed (`20261213T154005Z_c5da7920`) solved in **`24` game turns (`obj=1.0`)**, returned retry (`20261213T154747Z_4405ece6`) solved in `25` game turns (`obj=1.0`).
 
-**Impact of strict first-completed turns on 43 common 4-task wins:**
-- Returned `episodes.json`: Base `1,474` vs `v5-4x` `1,261` (`-14.5%`).
-- Strict first-completed traces: Base `1,470` (`-4` on `stone_age:1000002:r0`) vs `v5-4x` `1,260` (`-1` on `stone_age:1000001:r0`) → **`-14.3%`**. Solve rates (`45/48` vs `45/48`) and invalid actions (`99` vs `27`) are unchanged.
+**Impact of strict first-completed turns & invalid actions on 43 common 4-task wins:**
+- Returned `episodes.json`: Base `1,474` vs `v5-4x` `1,261` game turns (`-14.5%`), invalid actions **`99` vs `27`**.
+- Strict first-completed traces: Base `1,470` (`-4` on `stone_age:1000002:r0`) vs `v5-4x` `1,260` (`-1` on `stone_age:1000001:r0`) game turns (**`-14.3%`**); invalid actions **`97` vs `27`** (`stone_age:1000002:r0` had `1` invalid action on its first-completed trace vs `3` on the returned retry; `v5-4x` stays `27` under both definitions). Solve rates (`45/48` vs `45/48`) are unchanged.
 
 ### C. Frozen Final `portal_frame_drill` (`3000000..3000005` × 2)
 - `final-portal-base-bf16` (`14` trace files): `3000003:r1` failed (`[Errno 104]`) and app was stopped during retry (`$4.767`); `3000003:r0` duplicated (`first_completed` `obj=0.0` used strictly, NOT retry `obj=0.0625`).
@@ -43,5 +43,5 @@ This audit verifies environment, tool-schema, history, task-input, runner, retry
 
 1. **Temporal separation on 4-task runs:** `base-bf16` (`04:50 UTC`) and `sft-verified-v5-4x` (`15:37 UTC`) ran in separate Modal jobs ~11 hours apart, both with automatic Modal shard retries on connection errors.
 2. **Same-world limitation:** Paper `server.properties` fixes `level-seed=halo`; all test seeds evaluate held-out spawn coordinates/biomes on the same world seed rather than independent map seeds.
-3. **Portal drill scope:** `portal_frame_drill` provides `{"obsidian": 12, "cobblestone": 16, "flint_and_steel": 1}` and tests frame construction, ignition, and Nether entry; it is **not** a from-scratch Nether completion (`into_the_nether` remains `0/8` solved).
+3. **Portal drill scope:** `portal_frame_drill` provides `{"obsidian": 12, "cobblestone": 16, "flint_and_steel": 1}` and tests frame construction, ignition, and Nether entry; it is **not** a from-scratch Nether completion (`sft-verified-v5-4x` is **untested** on from-scratch `into_the_nether`; the earlier `0/8` result was on older `sft-knowledge-v3`).
 4. **QA trade-off:** `sft-verified-v5-4x` scored `30/50 (60.0%)` on the frozen 50-QA rubric (`-1` vs Base `31/50`, `-4` vs `grpo-v4-step6` `34/50`).

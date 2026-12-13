@@ -37,7 +37,7 @@ Built for the **White Circle Halo Competition** (`ft-gpt-oss` track, partner tra
 ### 2. Controlled 4-Task 48-Episode Suite (`1000000..1000005` × 2)
 - Overall solve rate: `45/48 (93.8%)` (Base) → **`45/48 (93.8%)`** (`sft-verified-v5-4x`, zero overall regression; `wood_age 12/12`, `stone_age 12/12`, `smelting 11/12`, `iron_age 10/12`).
 - Efficiency on 43 common wins: `1,474` → **`1,261` game turns (`-14.5%`, faster on `29/43`)** (`1,470` → `1,260`, `-14.3%` on strict first-completed traces).
-- Invalid tool calls: `99/1789 (5.53%)` → **`27/1647 (1.64%)`** (`3.7×` reduction).
+- Invalid tool calls: `99/1789 (5.53%)` → **`27/1647 (1.64%)`** (`3.7×` reduction on returned `episodes.json`; strict first-completed traces: `97` → `27`).
 - Deaths: `1` (Base) → `4` (`sft-verified-v5-4x`).
 
 ### 3. Frozen Paraphrase-Audited 50-QA Rubric (`do_sample=False`, `reasoning_effort=low`)
@@ -46,7 +46,7 @@ Built for the **White Circle Halo Competition** (`ft-gpt-oss` track, partner tra
 
 ## Limitations & Risks
 
-- **No from-scratch Nether claim:** `into_the_nether` from scratch remains `0/8` solved; `portal_frame_drill` provides obsidian, cobblestone, and flint and steel.
+- **No from-scratch Nether claim:** `sft-verified-v5-4x` is **untested** on from-scratch `into_the_nether` (the earlier `0/8` result was on older `sft-knowledge-v3`); `portal_frame_drill` provides obsidian, cobblestone, and flint and steel.
 - **Axis limitation:** All 18 verified live-Paper portal demonstrations align along the Z axis.
 - **Same-world evaluation:** Paper `server.properties` fixes `level-seed=halo`; test seeds evaluate unseen spawn coordinates/biomes rather than independent map seeds.
 - **Retry disclosure:** Both 4-task runs experienced automatic Modal shard retries on connection errors (`BASELINE_PARITY_AUDIT.md`).
