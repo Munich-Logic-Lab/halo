@@ -402,9 +402,10 @@ def main(
     summary = {
         "model": model,
         "provider": f"vLLM on Modal serving {serve}" if serve else llm_url,
-        "tasks": tasks.split(","),
-        "seeds": list(range(TEST_SEED_OFFSET, TEST_SEED_OFFSET + seeds)),
-        "repeats": repeats,
+        "tasks": sorted({t for t, _, _ in jobs}) if only else tasks.split(","),
+        "seeds": sorted({s for _, s, _ in jobs}) if only else list(range(TEST_SEED_OFFSET, TEST_SEED_OFFSET + seeds)),
+        "repeats": len({r for _, _, r in jobs}) if only else repeats,
+        **({"only": only} if only else {}),
         **({"max_turns": max_turns} if max_turns else {}),
         **({"time_budget_min": time_budget_min} if time_budget_min else {}),
         "history_turns": history_turns,
@@ -414,7 +415,7 @@ def main(
         **summarize(results),
         "per_repeat": {
             f"r{n}": summarize([r for r, row in zip(results, played, strict=True) if row["repeat"] == n])
-            for n in range(repeats)
+            for n in sorted({r for _, _, r in jobs})
         },  # fmt: skip
     }
     target = Path(out) / run

@@ -1,0 +1,120 @@
+{
+  "note": "Derived directly from raw episodes.json; corrects stale --only metadata in dev-portal-base-bf16/summary.json without modifying raw artifacts.",
+  "task": "portal_frame_drill",
+  "dev_seeds": [
+    2000001,
+    2000002,
+    2000003,
+    2000004,
+    2000005,
+    2000006
+  ],
+  "repeats": [
+    0,
+    1
+  ],
+  "infra_errors": {
+    "base": [
+      [
+        "portal_frame_drill",
+        2000001,
+        0
+      ]
+    ],
+    "sft_v4": []
+  },
+  "matched_non_error_n": 11,
+  "matched_comparison": {
+    "base_bf16": {
+      "n": 11,
+      "solved": 0,
+      "mean_objective": 0.0455,
+      "max_objective": 0.0625,
+      "n_obj_00625": 8,
+      "n_obj_gt_00625": 0,
+      "mean_turns": 52.09
+    },
+    "sft_knowledge_v4": {
+      "n": 11,
+      "solved": 0,
+      "mean_objective": 0.0455,
+      "max_objective": 0.0625,
+      "n_obj_00625": 8,
+      "n_obj_gt_00625": 0,
+      "mean_turns": 59.91
+    }
+  },
+  "sft_v4_all_12": {
+    "n": 12,
+    "solved": 0,
+    "mean_objective": 0.0469,
+    "max_objective": 0.0625,
+    "n_obj_00625": 9,
+    "n_obj_gt_00625": 0,
+    "mean_turns": 59.92
+  },
+  "per_spawn_objectives": {
+    "2000001": {
+      "base": {
+        "r0": "ERR:TimeoutError: timed out",
+        "r1": 0.0
+      },
+      "sft_v4": {
+        "r0": 0.0625,
+        "r1": 0.0625
+      }
+    },
+    "2000002": {
+      "base": {
+        "r0": 0.0,
+        "r1": 0.0625
+      },
+      "sft_v4": {
+        "r0": 0.0625,
+        "r1": 0.0625
+      }
+    },
+    "2000003": {
+      "base": {
+        "r0": 0.0625,
+        "r1": 0.0625
+      },
+      "sft_v4": {
+        "r0": 0.0,
+        "r1": 0.0625
+      }
+    },
+    "2000004": {
+      "base": {
+        "r0": 0.0625,
+        "r1": 0.0625
+      },
+      "sft_v4": {
+        "r0": 0.0625,
+        "r1": 0.0
+      }
+    },
+    "2000005": {
+      "base": {
+        "r0": 0.0625,
+        "r1": 0.0625
+      },
+      "sft_v4": {
+        "r0": 0.0,
+        "r1": 0.0625
+      }
+    },
+    "2000006": {
+      "base": {
+        "r0": 0.0,
+        "r1": 0.0625
+      },
+      "sft_v4": {
+        "r0": 0.0625,
+        "r1": 0.0625
+      }
+    }
+  },
+  "grpo_v5_gate_passed": false,
+  "blocker": "Max objective across all 23 valid episodes (11 base + 12 sft-v4) is 0.0625 (portal_obsidian_2), which the flat horizontal line negative control also achieves; 0 episodes reached portal_obsidian_6 (0.1875), 10 (0.375), portal_lit (0.625), or nether (1.0)."
+}

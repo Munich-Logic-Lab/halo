@@ -1,0 +1,93 @@
+{
+  "model": "policy",
+  "provider": "vLLM on Modal serving unsloth/gpt-oss-20b-BF16",
+  "tasks": {
+    "portal_frame_drill": {
+      "episodes": 11,
+      "solved": 0,
+      "success_rate": 0.0,
+      "mean_objective": 0.045454545454545456,
+      "mean_turns": 52.09090909090909,
+      "mean_deaths": 0.36363636363636365
+    }
+  },
+  "seeds": [
+    1000000,
+    1000001,
+    1000002,
+    1000003
+  ],
+  "repeats": 3,
+  "history_turns": 0,
+  "keep_last_observations": 3,
+  "fresh_world": true,
+  "failed": [
+    {
+      "task": "portal_frame_drill",
+      "seed": 2000001,
+      "repeat": 0,
+      "error": "TimeoutError: timed out"
+    }
+  ],
+  "overall": {
+    "episodes": 11,
+    "solved": 0,
+    "success_rate": 0.0,
+    "mean_objective": 0.045454545454545456,
+    "mean_turns": 52.09090909090909,
+    "mean_deaths": 0.36363636363636365
+  },
+  "per_repeat": {
+    "r0": {
+      "overall": {
+        "episodes": 5,
+        "solved": 0,
+        "success_rate": 0.0,
+        "mean_objective": 0.0375,
+        "mean_turns": 46.6,
+        "mean_deaths": 0.0
+      },
+      "tasks": {
+        "portal_frame_drill": {
+          "episodes": 5,
+          "solved": 0,
+          "success_rate": 0.0,
+          "mean_objective": 0.0375,
+          "mean_turns": 46.6,
+          "mean_deaths": 0.0
+        }
+      }
+    },
+    "r1": {
+      "overall": {
+        "episodes": 6,
+        "solved": 0,
+        "success_rate": 0.0,
+        "mean_objective": 0.052083333333333336,
+        "mean_turns": 56.666666666666664,
+        "mean_deaths": 0.6666666666666666
+      },
+      "tasks": {
+        "portal_frame_drill": {
+          "episodes": 6,
+          "solved": 0,
+          "success_rate": 0.0,
+          "mean_objective": 0.052083333333333336,
+          "mean_turns": 56.666666666666664,
+          "mean_deaths": 0.6666666666666666
+        }
+      }
+    },
+    "r2": {
+      "overall": {
+        "episodes": 0,
+        "solved": 0,
+        "success_rate": 0.0,
+        "mean_objective": 0.0,
+        "mean_turns": 0.0,
+        "mean_deaths": 0.0
+      },
+      "tasks": {}
+    }
+  }
+}
