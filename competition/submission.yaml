@@ -124,7 +124,7 @@ finetune:
   generated_with: ["OpenRouter: openai/gpt-oss-20b", "vLLM: unsloth/gpt-oss-20b-BF16 (team survival SFT rollouts)"]
   eval_command: "bash competition/minecraft/deploy/reproduce_eval.sh --backend local --suite portal --model \"${MODEL:-munichlogiclab/halo-minecraft-gpt-oss-20b-sft-v5}\" --run-name \"${RUN:-halo-portal}\" --out-dir /tmp/halo-mc-reproduce"
   eval_data: "competition/minecraft/mcgame/tasks.py"
-  post: ""
+  post: "https://x.com/PanchoK50/status/2132260929551130798"
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
