@@ -3,8 +3,9 @@
 # (Base BF16 vs sft-knowledge-v4 vs grpo-v4-step6).
 #
 # Usage:
-#   # 1. Zero-GPU audit of committed controlled-eval + frozen 50-QA artifacts:
-#   bash competition/minecraft/deploy/reproduce_eval.sh --verify-local
+#   # 1. Zero-GPU audit of committed controlled-eval + frozen 50-QA artifacts
+#   #    (works on python3 >= 3.9; pass --python-bin python3.12 to match Halo's Python 3.12 runtime):
+#   bash competition/minecraft/deploy/reproduce_eval.sh --verify-local --python-bin python3.12
 #
 #   # 2. Live Modal 4-task gameplay evaluation (48 eps: 4 tasks x 6 spawns x 2 repeats):
 #   bash competition/minecraft/deploy/reproduce_eval.sh --suite gameplay \

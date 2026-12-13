@@ -22,7 +22,8 @@
       ]
     ],
     "sft_v4": [],
-    "sft_v5": []
+    "sft_v5_1x": [],
+    "sft_v5_4x": []
   },
   "matched_non_error_n": 11,
   "matched_comparison": {
@@ -55,6 +56,16 @@
       "n_obj_gt_00625": 0,
       "mean_turns": 60.0,
       "total_invalid_actions": 62
+    },
+    "sft_verified_v5_4x": {
+      "n": 11,
+      "solved": 4,
+      "mean_objective": 0.4205,
+      "max_objective": 1.0,
+      "n_obj_00625": 4,
+      "n_obj_gt_00625": 6,
+      "mean_turns": 44.36,
+      "total_invalid_actions": 20
     }
   },
   "all_12_comparison": {
@@ -77,6 +88,16 @@
       "n_obj_gt_00625": 0,
       "mean_turns": 60.0,
       "total_invalid_actions": 67
+    },
+    "sft_verified_v5_4x": {
+      "n": 12,
+      "solved": 5,
+      "mean_objective": 0.4688,
+      "max_objective": 1.0,
+      "n_obj_00625": 4,
+      "n_obj_gt_00625": 7,
+      "mean_turns": 42.08,
+      "total_invalid_actions": 20
     }
   },
   "per_spawn_objectives": {
@@ -89,9 +110,13 @@
         "r0": 0.0625,
         "r1": 0.0625
       },
-      "sft_v5": {
+      "sft_v5_1x": {
         "r0": 0.0625,
         "r1": 0.0625
+      },
+      "sft_v5_4x": {
+        "r0": 1.0,
+        "r1": 0.1875
       }
     },
     "2000002": {
@@ -103,9 +128,13 @@
         "r0": 0.0625,
         "r1": 0.0625
       },
-      "sft_v5": {
+      "sft_v5_1x": {
         "r0": 0.0625,
         "r1": 0.0625
+      },
+      "sft_v5_4x": {
+        "r0": 0.0625,
+        "r1": 0.1875
       }
     },
     "2000003": {
@@ -117,9 +146,13 @@
         "r0": 0.0,
         "r1": 0.0625
       },
-      "sft_v5": {
+      "sft_v5_1x": {
         "r0": 0.0625,
         "r1": 0.0625
+      },
+      "sft_v5_4x": {
+        "r0": 0.0625,
+        "r1": 0.0
       }
     },
     "2000004": {
@@ -131,9 +164,13 @@
         "r0": 0.0625,
         "r1": 0.0
       },
-      "sft_v5": {
+      "sft_v5_1x": {
         "r0": 0.0625,
         "r1": 0.0
+      },
+      "sft_v5_4x": {
+        "r0": 0.0625,
+        "r1": 0.0625
       }
     },
     "2000005": {
@@ -145,9 +182,13 @@
         "r0": 0.0,
         "r1": 0.0625
       },
-      "sft_v5": {
+      "sft_v5_1x": {
         "r0": 0.0,
         "r1": 0.0625
+      },
+      "sft_v5_4x": {
+        "r0": 1.0,
+        "r1": 1.0
       }
     },
     "2000006": {
@@ -159,12 +200,16 @@
         "r0": 0.0625,
         "r1": 0.0625
       },
-      "sft_v5": {
+      "sft_v5_1x": {
         "r0": 0.0625,
         "r1": 0.0625
+      },
+      "sft_v5_4x": {
+        "r0": 1.0,
+        "r1": 1.0
       }
     }
   },
-  "grpo_v5_gate_passed": false,
-  "blocker": "Max objective across all 35 valid episodes (11 base + 12 sft-v4 + 12 sft-verified-v5) is 0.0625 (portal_obsidian_2), matching the flat-line negative control; 0 episodes reached portal_obsidian_6 (0.1875) or higher. Trajectory audit of sft-verified-v5 shows 108/231 obsidian placements succeeded (all 12 obsidian placed in 8/12 episodes) and demo phrasing leaked into reasoning, but turn-1 cobblestone pedestal + scan(cobblestone) was never executed (0/12), causing solid walls or off-plane clusters instead of hollow 4x5 frames."
+  "grpo_v5_gate_passed": true,
+  "gate_evidence": "sft-verified-v5-4x/checkpoint-246 solved 5/12 unaided dev episodes (4/11 matched non-error; mean_obj=0.4688 all-12, 0.4205 matched) with verified real Paper 1.21.4 Nether dimension transitions (warped_forest, basalt_deltas, soul_sand_valley), 7/12 episodes above 0.0625, 8/12 turn-1 place(cobblestone), 7/12 turn-2 scan(cobblestone), and strong within-spawn repeat variation (2000001: 1.0 vs 0.1875; 2000002: 0.0625 vs 0.1875; 2000003: 0.0625 vs 0.0)."
 }

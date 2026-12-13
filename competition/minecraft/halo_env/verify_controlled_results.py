@@ -112,7 +112,7 @@ def verify_qa50() -> None:
         )
         passed = 0
         miss_ids: list[str] = []
-        for item, ans in zip(rubric, answers, strict=True):
+        for item, ans in zip(rubric, answers):
             ok, _ = _score_rubric(ans, item)
             if ok:
                 passed += 1
