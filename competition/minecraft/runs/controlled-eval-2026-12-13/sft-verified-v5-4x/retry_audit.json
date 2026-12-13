@@ -1,0 +1,80 @@
+{
+  "run": "sft-verified-v5-4x",
+  "modal_app_id": "ap-1sDgZHyviM0xEMqqD13Koz",
+  "modal_cost_usd": 7.74,
+  "total_trace_files": 50,
+  "stdout_failed_attempts": [
+    {
+      "key": "iron_age:1000001:r0",
+      "error": "[Errno 104] Connection reset by peer",
+      "auto_retried": true
+    },
+    {
+      "key": "stone_age:1000001:r1",
+      "error": "<urlopen error [Errno 111] Connection refused>",
+      "auto_retried": true
+    }
+  ],
+  "duplicate_traces": {
+    "iron_age:1000001:r0": [
+      {
+        "timestamp": "20261213T154153Z",
+        "file": "iron_age_seed1000001_20261213T154153Z_6a55906e.steps.jsonl",
+        "episode_id": "6a55906e35364741866512c52e0ea006",
+        "turns": 36,
+        "done": false,
+        "objective": 0.5714285714285714,
+        "root_reached": false
+      },
+      {
+        "timestamp": "20261213T154958Z",
+        "file": "iron_age_seed1000001_20261213T154958Z_0c620d1b.steps.jsonl",
+        "episode_id": "0c620d1b748b4e8b81deea9dc10b8dc7",
+        "turns": 45,
+        "done": true,
+        "objective": 1.0,
+        "root_reached": true
+      }
+    ],
+    "stone_age:1000001:r0": [
+      {
+        "timestamp": "20261213T154005Z",
+        "file": "stone_age_seed1000001_20261213T154005Z_c5da7920.steps.jsonl",
+        "episode_id": "c5da7920175548fdbfe7ae28360e2f69",
+        "turns": 24,
+        "done": true,
+        "objective": 1.0,
+        "root_reached": true
+      },
+      {
+        "timestamp": "20261213T154747Z",
+        "file": "stone_age_seed1000001_20261213T154747Z_4405ece6.steps.jsonl",
+        "episode_id": "4405ece69ff64d7a9c0b71f81b3cc3b9",
+        "turns": 25,
+        "done": true,
+        "objective": 1.0,
+        "root_reached": true
+      }
+    ]
+  },
+  "mismatches_returned_vs_first_completed": [
+    {
+      "key": "stone_age:1000001:r0",
+      "first_completed": {
+        "timestamp": "20261213T154005Z",
+        "file": "stone_age_seed1000001_20261213T154005Z_c5da7920.steps.jsonl",
+        "episode_id": "c5da7920175548fdbfe7ae28360e2f69",
+        "turns": 24,
+        "done": true,
+        "objective": 1.0,
+        "root_reached": true
+      },
+      "returned": {
+        "episode_id": "4405ece69ff64d7a9c0b71f81b3cc3b9",
+        "turns": 25,
+        "objective": 1.0,
+        "root_reached": true
+      }
+    }
+  ]
+}
