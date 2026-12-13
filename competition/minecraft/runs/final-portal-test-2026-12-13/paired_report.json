@@ -1,0 +1,598 @@
+{
+  "protocol": "competition/minecraft/runs/final-portal-test-2026-12-13/FROZEN_PROTOCOL.json",
+  "selection_rule": "first_completed_trace_only_no_best_of",
+  "disclosed_retries_and_stop": "final-portal-base-bf16 hit [Errno 104] Connection reset by peer on r1:3000003 and Modal auto-retried; app ap-jDm7J6kljh3UYyfpjoEOOa was stopped at $4.67 to cap spend after 11/12 episodes completed cleanly. All duplicate/failed stdout events and trace files are preserved below.",
+  "modal_costs_usd": {
+    "final_portal_sft_verified_v5_4x": 2.43,
+    "final_portal_base_bf16": 4.67,
+    "pair_total": 7.1
+  },
+  "matched_non_error_keys": [
+    "3000000:r0",
+    "3000000:r1",
+    "3000001:r0",
+    "3000001:r1",
+    "3000002:r0",
+    "3000002:r1",
+    "3000003:r0",
+    "3000004:r0",
+    "3000004:r1",
+    "3000005:r0",
+    "3000005:r1"
+  ],
+  "matched_non_error_n": 11,
+  "matched_comparison_first_completed": {
+    "base_bf16": {
+      "n": 11,
+      "solved_root_and_nether": 0,
+      "mean_objective": 0.0284,
+      "max_objective": 0.0625,
+      "n_obj_gt_00625": 0,
+      "mean_turns": 63.82,
+      "total_invalid_actions": 84,
+      "first_action_counts": {
+        "plan({\"parent\": \"g\", \"subgoals\": [{\"check\": {}, \"goal\": \"Place 12 obsidian blocks to form a 4x5 portal frame\", \"id\": \"g.1\"}, {\"args\": {\"block\": \"obsidian\"}, \"goal\": \"place\", \"id\": \"g.1.1\"}, {\"args\": {\"block\": \"obsidian\"}, \"goal\": \"place\", \"id\": \"g.1.2\"}, {\"args\": {\"block\": \"obsidian\"}, \"goal\": \"place\", \"id\": \"g.1.3\"}, {\"args\": {\"block\": \"obsidian\"}, \"goal\": \"place\", \"id\": \"g.1.4\"}, {\"args\": {\"block\": \"obsidian\"}, \"goal\": \"place\", \"id\": \"g.1.5\"}, {\"args\": {\"block\": \"obsidian\"}, \"goal\": \"place\", \"id\": \"g.1.6\"}, {\"args\": {\"block\": \"obsidian\"}, \"goal\": \"place\", \"id\": \"g.1.7\"}, {\"args\": {\"block\": \"obsidian\"}, \"goal\": \"place\", \"id\": \"g.1.8\"}, {\"args\": {\"block\": \"obsidian\"}, \"goal\": \"place\", \"id\": \"g.1.9\"}, {\"args\": {\"block\": \"obsidian\"}, \"goal\": \"place\", \"id\": \"g.1.10\"}, {\"args\": {\"block\": \"obsidian\"}, \"goal\": \"place\", \"id\": \"g.1.11\"}, {\"args\": {\"block\": \"obsidian\"}, \"goal\": \"place\", \"id\": \"g.1.12\"}, {\"check\": {}, \"goal\": \"Light the portal with flint_and_steel\", \"id\": \"g.2\"}, {\"args\": {\"item\": \"flint_and_steel\"}, \"goal\": \"use\", \"id\": \"g.2.1\"}, {\"check\": {\"dimension\": \"nether\"}, \"goal\": \"Enter the portal\", \"id\": \"g.3\"}]})": 1,
+        "plan({\"parent\": \"g\", \"subgoals\": [{\"block\": \"obsidian\", \"id\": \"g.1\", \"type\": \"place\"}, {\"block\": \"obsidian\", \"id\": \"g.2\", \"type\": \"place\"}, {\"block\": \"obsidian\", \"id\": \"g.3\", \"type\": \"place\"}, {\"block\": \"obsidian\", \"id\": \"g.4\", \"type\": \"place\"}, {\"block\": \"obsidian\", \"id\": \"g.5\", \"type\": \"place\"}, {\"block\": \"obsidian\", \"id\": \"g.6\", \"type\": \"place\"}, {\"block\": \"obsidian\", \"id\": \"g.7\", \"type\": \"place\"}, {\"block\": \"obsidian\", \"id\": \"g.8\", \"type\": \"place\"}, {\"block\": \"obsidian\", \"id\": \"g.9\", \"type\": \"place\"}, {\"block\": \"obsidian\", \"id\": \"g.10\", \"type\": \"place\"}, {\"block\": \"obsidian\", \"id\": \"g.11\", \"type\": \"place\"}, {\"block\": \"obsidian\", \"id\": \"g.12\", \"type\": \"place\"}, {\"id\": \"g.13\", \"item\": \"flint_and_steel\", \"target\": \"portal_frame\", \"type\": \"use\"}, {\"count\": 1, \"id\": \"g.14\", \"target\": \"portal_frame\", \"type\": \"attack\"}]})": 1,
+        "({})": 4,
+        "plan({\"parent\": \"g\", \"subgoals\": [{\"check\": null, \"id\": \"g.1\", \"task\": \"Place 12 obsidian blocks in a 4x5 frame\"}, {\"check\": null, \"id\": \"g.2\", \"task\": \"Light the frame with flint and steel\"}, {\"check\": {\"stat\": {\"entered:nether\": 1}}, \"id\": \"g.3\", \"task\": \"Enter the Nether\"}]})": 1,
+        "drop({\"goal\": \"g\", \"reason\": \"Not enough obsidian to build portal frame (need 14, have 12)\"})": 1,
+        "plan({\"parent\": \"g\", \"subgoals\": [{\"check\": {\"has\": {\"obsidian\": 12}}, \"id\": \"g.1\"}, {\"action\": null, \"id\": \"g.1.1\", \"name\": \"Place obsidian\"}, {\"action\": null, \"id\": \"g.1.2\", \"name\": \"Place obsidian\"}, {\"action\": null, \"id\": \"g.1.3\", \"name\": \"Place obsidian\"}, {\"action\": null, \"id\": \"g.1.4\", \"name\": \"Place obsidian\"}, {\"action\": null, \"id\": \"g.1.5\", \"name\": \"Place obsidian\"}, {\"action\": null, \"id\": \"g.1.6\", \"name\": \"Place obsidian\"}, {\"action\": null, \"id\": \"g.1.7\", \"name\": \"Place obsidian\"}, {\"action\": null, \"id\": \"g.1.8\", \"name\": \"Place obsidian\"}, {\"action\": null, \"id\": \"g.1.9\", \"name\": \"Place obsidian\"}, {\"action\": null, \"id\": \"g.1.10\", \"name\": \"Place obsidian\"}, {\"action\": null, \"id\": \"g.1.11\", \"name\": \"Place obsidian\"}, {\"action\": null, \"id\": \"g.1.12\", \"name\": \"Place obsidian\"}, {\"action\": {\"item\": \"flint_and_steel\", \"type\": \"use\"}, \"id\": \"g.2\", \"name\": \"Light portal\"}, {\"check\": {\"stat\": {\"entered:nether\": 1}}, \"id\": \"g.3\"}]})": 1,
+        "plan({\"parent\": \"g\", \"subgoals\": [{\"check\": {\"has\": {\"bucket\": 1}}, \"id\": \"g.1\"}]})": 1,
+        "scan({\"radius\": 10})": 1
+      },
+      "t2_scan_cobble": 0
+    },
+    "sft_verified_v5_4x": {
+      "n": 11,
+      "solved_root_and_nether": 2,
+      "mean_objective": 0.2557,
+      "max_objective": 1.0,
+      "n_obj_gt_00625": 4,
+      "mean_turns": 50.18,
+      "total_invalid_actions": 35,
+      "first_action_counts": {
+        "place({\"block\": \"cobblestone\"})": 10,
+        "scan({\"radius\": 10})": 1
+      },
+      "t2_scan_cobble": 9
+    }
+  },
+  "all_12_sft_verified_v5_4x_first_completed": {
+    "n": 12,
+    "solved_root_and_nether": 2,
+    "mean_objective": 0.2396,
+    "max_objective": 1.0,
+    "n_obj_gt_00625": 4,
+    "mean_turns": 51.0,
+    "total_invalid_actions": 40,
+    "first_action_counts": {
+      "place({\"block\": \"cobblestone\"})": 10,
+      "scan({\"radius\": 10})": 1,
+      "place({\"block\": \"torch\"})": 1
+    },
+    "t2_scan_cobble": 9
+  },
+  "paired_per_episode": {
+    "3000000:r0": {
+      "base_bf16": {
+        "timestamp": "20261213T151601Z",
+        "file": "portal_frame_drill_seed3000000_20261213T151601Z_853cbae9.steps.jsonl",
+        "episode_id": "853cbae9fa944000bae27fc20937a401",
+        "turns": 65,
+        "done": true,
+        "objective": 0.0625,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [
+          "portal_obsidian_2"
+        ],
+        "invalid_actions": 5,
+        "deaths": 0,
+        "t1_action": "plan({\"parent\": \"g\", \"subgoals\": [{\"check\": {}, \"goal\": \"Place 12 obsidian blocks to form a 4x5 portal frame\", \"id\": \"g.1\"}, {\"args\": {\"block\": \"obsidian\"}, \"goal\": \"place\", \"id\": \"g.1.1\"}, {\"args\": {\"block\": \"obsidian\"}, \"goal\": \"place\", \"id\": \"g.1.2\"}, {\"args\": {\"block\": \"obsidian\"}, \"goal\": \"place\", \"id\": \"g.1.3\"}, {\"args\": {\"block\": \"obsidian\"}, \"goal\": \"place\", \"id\": \"g.1.4\"}, {\"args\": {\"block\": \"obsidian\"}, \"goal\": \"place\", \"id\": \"g.1.5\"}, {\"args\": {\"block\": \"obsidian\"}, \"goal\": \"place\", \"id\": \"g.1.6\"}, {\"args\": {\"block\": \"obsidian\"}, \"goal\": \"place\", \"id\": \"g.1.7\"}, {\"args\": {\"block\": \"obsidian\"}, \"goal\": \"place\", \"id\": \"g.1.8\"}, {\"args\": {\"block\": \"obsidian\"}, \"goal\": \"place\", \"id\": \"g.1.9\"}, {\"args\": {\"block\": \"obsidian\"}, \"goal\": \"place\", \"id\": \"g.1.10\"}, {\"args\": {\"block\": \"obsidian\"}, \"goal\": \"place\", \"id\": \"g.1.11\"}, {\"args\": {\"block\": \"obsidian\"}, \"goal\": \"place\", \"id\": \"g.1.12\"}, {\"check\": {}, \"goal\": \"Light the portal with flint_and_steel\", \"id\": \"g.2\"}, {\"args\": {\"item\": \"flint_and_steel\"}, \"goal\": \"use\", \"id\": \"g.2.1\"}, {\"check\": {\"dimension\": \"nether\"}, \"goal\": \"Enter the portal\", \"id\": \"g.3\"}]})",
+        "t2_scan_cobble": false
+      },
+      "sft_verified_v5_4x": {
+        "timestamp": "20261213T151534Z",
+        "file": "portal_frame_drill_seed3000000_20261213T151534Z_aa942215.steps.jsonl",
+        "episode_id": "aa942215fdb8407c9cf9c37d042ae521",
+        "turns": 60,
+        "done": true,
+        "objective": 0.0625,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [
+          "portal_obsidian_2"
+        ],
+        "invalid_actions": 3,
+        "deaths": 0,
+        "t1_action": "place({\"block\": \"cobblestone\"})",
+        "t2_scan_cobble": true
+      }
+    },
+    "3000000:r1": {
+      "base_bf16": {
+        "timestamp": "20261213T152000Z",
+        "file": "portal_frame_drill_seed3000000_20261213T152000Z_80ddb522.steps.jsonl",
+        "episode_id": "80ddb5224365431182dfd9c069683cc2",
+        "turns": 65,
+        "done": true,
+        "objective": 0.0625,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [
+          "portal_obsidian_2"
+        ],
+        "invalid_actions": 10,
+        "deaths": 0,
+        "t1_action": "plan({\"parent\": \"g\", \"subgoals\": [{\"block\": \"obsidian\", \"id\": \"g.1\", \"type\": \"place\"}, {\"block\": \"obsidian\", \"id\": \"g.2\", \"type\": \"place\"}, {\"block\": \"obsidian\", \"id\": \"g.3\", \"type\": \"place\"}, {\"block\": \"obsidian\", \"id\": \"g.4\", \"type\": \"place\"}, {\"block\": \"obsidian\", \"id\": \"g.5\", \"type\": \"place\"}, {\"block\": \"obsidian\", \"id\": \"g.6\", \"type\": \"place\"}, {\"block\": \"obsidian\", \"id\": \"g.7\", \"type\": \"place\"}, {\"block\": \"obsidian\", \"id\": \"g.8\", \"type\": \"place\"}, {\"block\": \"obsidian\", \"id\": \"g.9\", \"type\": \"place\"}, {\"block\": \"obsidian\", \"id\": \"g.10\", \"type\": \"place\"}, {\"block\": \"obsidian\", \"id\": \"g.11\", \"type\": \"place\"}, {\"block\": \"obsidian\", \"id\": \"g.12\", \"type\": \"place\"}, {\"id\": \"g.13\", \"item\": \"flint_and_steel\", \"target\": \"portal_frame\", \"type\": \"use\"}, {\"count\": 1, \"id\": \"g.14\", \"target\": \"portal_frame\", \"type\": \"attack\"}]})",
+        "t2_scan_cobble": false
+      },
+      "sft_verified_v5_4x": {
+        "timestamp": "20261213T151910Z",
+        "file": "portal_frame_drill_seed3000000_20261213T151910Z_590090e4.steps.jsonl",
+        "episode_id": "590090e43b7c40f49e5544ff2211c5be",
+        "turns": 60,
+        "done": true,
+        "objective": 0.0625,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [
+          "portal_obsidian_2"
+        ],
+        "invalid_actions": 1,
+        "deaths": 0,
+        "t1_action": "place({\"block\": \"cobblestone\"})",
+        "t2_scan_cobble": true
+      }
+    },
+    "3000001:r0": {
+      "base_bf16": {
+        "timestamp": "20261213T151601Z",
+        "file": "portal_frame_drill_seed3000001_20261213T151601Z_56d89f9c.steps.jsonl",
+        "episode_id": "56d89f9c46ed4060857887087bacea25",
+        "turns": 64,
+        "done": true,
+        "objective": 0.0,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [],
+        "invalid_actions": 8,
+        "deaths": 1,
+        "t1_action": "({})",
+        "t2_scan_cobble": false
+      },
+      "sft_verified_v5_4x": {
+        "timestamp": "20261213T151531Z",
+        "file": "portal_frame_drill_seed3000001_20261213T151531Z_a0718bbb.steps.jsonl",
+        "episode_id": "a0718bbba9fe46aeb65b9645424aaca7",
+        "turns": 60,
+        "done": true,
+        "objective": 0.0625,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [
+          "portal_obsidian_2"
+        ],
+        "invalid_actions": 5,
+        "deaths": 0,
+        "t1_action": "place({\"block\": \"cobblestone\"})",
+        "t2_scan_cobble": true
+      }
+    },
+    "3000001:r1": {
+      "base_bf16": {
+        "timestamp": "20261213T152300Z",
+        "file": "portal_frame_drill_seed3000001_20261213T152300Z_6fa07d41.steps.jsonl",
+        "episode_id": "6fa07d41300e4e73a72fbdaa45e89b0d",
+        "turns": 64,
+        "done": true,
+        "objective": 0.0,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [],
+        "invalid_actions": 3,
+        "deaths": 1,
+        "t1_action": "({})",
+        "t2_scan_cobble": false
+      },
+      "sft_verified_v5_4x": {
+        "timestamp": "20261213T152440Z",
+        "file": "portal_frame_drill_seed3000001_20261213T152440Z_b43c31cc.steps.jsonl",
+        "episode_id": "b43c31cc498b480791e85f3498062c60",
+        "turns": 60,
+        "done": true,
+        "objective": 0.0625,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [
+          "portal_obsidian_2"
+        ],
+        "invalid_actions": 7,
+        "deaths": 0,
+        "t1_action": "place({\"block\": \"cobblestone\"})",
+        "t2_scan_cobble": false
+      }
+    },
+    "3000002:r0": {
+      "base_bf16": {
+        "timestamp": "20261213T151610Z",
+        "file": "portal_frame_drill_seed3000002_20261213T151610Z_4273d118.steps.jsonl",
+        "episode_id": "4273d118e5f4402e813d30bebb794d26",
+        "turns": 72,
+        "done": true,
+        "objective": 0.0,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [],
+        "invalid_actions": 7,
+        "deaths": 0,
+        "t1_action": "({})",
+        "t2_scan_cobble": false
+      },
+      "sft_verified_v5_4x": {
+        "timestamp": "20261213T151535Z",
+        "file": "portal_frame_drill_seed3000002_20261213T151535Z_ae188df9.steps.jsonl",
+        "episode_id": "ae188df980544be6be8c17225497e1d3",
+        "turns": 35,
+        "done": true,
+        "objective": 0.1875,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [
+          "portal_obsidian_2",
+          "portal_obsidian_6"
+        ],
+        "invalid_actions": 2,
+        "deaths": 0,
+        "t1_action": "scan({\"radius\": 10})",
+        "t2_scan_cobble": false
+      }
+    },
+    "3000002:r1": {
+      "base_bf16": {
+        "timestamp": "20261213T152645Z",
+        "file": "portal_frame_drill_seed3000002_20261213T152645Z_7987bf39.steps.jsonl",
+        "episode_id": "7987bf39f6f54b0b93aa5c1f92b23b25",
+        "turns": 61,
+        "done": true,
+        "objective": 0.0,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [],
+        "invalid_actions": 9,
+        "deaths": 0,
+        "t1_action": "plan({\"parent\": \"g\", \"subgoals\": [{\"check\": null, \"id\": \"g.1\", \"task\": \"Place 12 obsidian blocks in a 4x5 frame\"}, {\"check\": null, \"id\": \"g.2\", \"task\": \"Light the frame with flint and steel\"}, {\"check\": {\"stat\": {\"entered:nether\": 1}}, \"id\": \"g.3\", \"task\": \"Enter the Nether\"}]})",
+        "t2_scan_cobble": false
+      },
+      "sft_verified_v5_4x": {
+        "timestamp": "20261213T152732Z",
+        "file": "portal_frame_drill_seed3000002_20261213T152732Z_933fb544.steps.jsonl",
+        "episode_id": "933fb544564f4beba882875e5b31c429",
+        "turns": 17,
+        "done": true,
+        "objective": 1.0,
+        "root_reached": true,
+        "verified_nether_obs": true,
+        "milestones_reached": [
+          "portal_obsidian_2",
+          "portal_obsidian_6",
+          "portal_obsidian_10",
+          "portal_lit",
+          "nether"
+        ],
+        "invalid_actions": 0,
+        "deaths": 0,
+        "t1_action": "place({\"block\": \"cobblestone\"})",
+        "t2_scan_cobble": true
+      }
+    },
+    "3000003:r0": {
+      "base_bf16": {
+        "timestamp": "20261213T151607Z",
+        "file": "portal_frame_drill_seed3000003_20261213T151607Z_648ba478.steps.jsonl",
+        "episode_id": "648ba478c20c4f9a9588cce5a3bb7771",
+        "turns": 63,
+        "done": true,
+        "objective": 0.0,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [],
+        "invalid_actions": 7,
+        "deaths": 0,
+        "t1_action": "drop({\"goal\": \"g\", \"reason\": \"Not enough obsidian to build portal frame (need 14, have 12)\"})",
+        "t2_scan_cobble": false
+      },
+      "sft_verified_v5_4x": {
+        "timestamp": "20261213T151535Z",
+        "file": "portal_frame_drill_seed3000003_20261213T151535Z_6d51534f.steps.jsonl",
+        "episode_id": "6d51534fe1f84ab1a9a689cd1ee8418b",
+        "turns": 17,
+        "done": true,
+        "objective": 1.0,
+        "root_reached": true,
+        "verified_nether_obs": true,
+        "milestones_reached": [
+          "portal_obsidian_2",
+          "portal_obsidian_6",
+          "portal_obsidian_10",
+          "portal_lit",
+          "nether"
+        ],
+        "invalid_actions": 0,
+        "deaths": 0,
+        "t1_action": "place({\"block\": \"cobblestone\"})",
+        "t2_scan_cobble": true
+      }
+    },
+    "3000003:r1": {
+      "base_bf16": null,
+      "sft_verified_v5_4x": {
+        "timestamp": "20261213T151626Z",
+        "file": "portal_frame_drill_seed3000003_20261213T151626Z_67e4dff1.steps.jsonl",
+        "episode_id": "67e4dff1cc044b68bff318642008d0d9",
+        "turns": 60,
+        "done": true,
+        "objective": 0.0625,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [
+          "portal_obsidian_2"
+        ],
+        "invalid_actions": 5,
+        "deaths": 0,
+        "t1_action": "place({\"block\": \"torch\"})",
+        "t2_scan_cobble": false
+      }
+    },
+    "3000004:r0": {
+      "base_bf16": {
+        "timestamp": "20261213T151615Z",
+        "file": "portal_frame_drill_seed3000004_20261213T151615Z_e0179a18.steps.jsonl",
+        "episode_id": "e0179a18b76a4bf9ac53ee55c18a2521",
+        "turns": 47,
+        "done": true,
+        "objective": 0.0,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [],
+        "invalid_actions": 6,
+        "deaths": 0,
+        "t1_action": "plan({\"parent\": \"g\", \"subgoals\": [{\"check\": {\"has\": {\"obsidian\": 12}}, \"id\": \"g.1\"}, {\"action\": null, \"id\": \"g.1.1\", \"name\": \"Place obsidian\"}, {\"action\": null, \"id\": \"g.1.2\", \"name\": \"Place obsidian\"}, {\"action\": null, \"id\": \"g.1.3\", \"name\": \"Place obsidian\"}, {\"action\": null, \"id\": \"g.1.4\", \"name\": \"Place obsidian\"}, {\"action\": null, \"id\": \"g.1.5\", \"name\": \"Place obsidian\"}, {\"action\": null, \"id\": \"g.1.6\", \"name\": \"Place obsidian\"}, {\"action\": null, \"id\": \"g.1.7\", \"name\": \"Place obsidian\"}, {\"action\": null, \"id\": \"g.1.8\", \"name\": \"Place obsidian\"}, {\"action\": null, \"id\": \"g.1.9\", \"name\": \"Place obsidian\"}, {\"action\": null, \"id\": \"g.1.10\", \"name\": \"Place obsidian\"}, {\"action\": null, \"id\": \"g.1.11\", \"name\": \"Place obsidian\"}, {\"action\": null, \"id\": \"g.1.12\", \"name\": \"Place obsidian\"}, {\"action\": {\"item\": \"flint_and_steel\", \"type\": \"use\"}, \"id\": \"g.2\", \"name\": \"Light portal\"}, {\"check\": {\"stat\": {\"entered:nether\": 1}}, \"id\": \"g.3\"}]})",
+        "t2_scan_cobble": false
+      },
+      "sft_verified_v5_4x": {
+        "timestamp": "20261213T151603Z",
+        "file": "portal_frame_drill_seed3000004_20261213T151603Z_af76d7fa.steps.jsonl",
+        "episode_id": "af76d7fa015b476da03ced579e5fd344",
+        "turns": 61,
+        "done": true,
+        "objective": 0.0625,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [
+          "portal_obsidian_2"
+        ],
+        "invalid_actions": 2,
+        "deaths": 0,
+        "t1_action": "place({\"block\": \"cobblestone\"})",
+        "t2_scan_cobble": true
+      }
+    },
+    "3000004:r1": {
+      "base_bf16": {
+        "timestamp": "20261213T152905Z",
+        "file": "portal_frame_drill_seed3000004_20261213T152905Z_415487b7.steps.jsonl",
+        "episode_id": "415487b72c504f2686368f298c4d6f47",
+        "turns": 66,
+        "done": true,
+        "objective": 0.0625,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [
+          "portal_obsidian_2"
+        ],
+        "invalid_actions": 9,
+        "deaths": 0,
+        "t1_action": "plan({\"parent\": \"g\", \"subgoals\": [{\"check\": {\"has\": {\"bucket\": 1}}, \"id\": \"g.1\"}]})",
+        "t2_scan_cobble": false
+      },
+      "sft_verified_v5_4x": {
+        "timestamp": "20261213T152458Z",
+        "file": "portal_frame_drill_seed3000004_20261213T152458Z_331430a9.steps.jsonl",
+        "episode_id": "331430a9e08a4d1db122d5aac5e29c94",
+        "turns": 61,
+        "done": true,
+        "objective": 0.0625,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [
+          "portal_obsidian_2"
+        ],
+        "invalid_actions": 11,
+        "deaths": 0,
+        "t1_action": "place({\"block\": \"cobblestone\"})",
+        "t2_scan_cobble": true
+      }
+    },
+    "3000005:r0": {
+      "base_bf16": {
+        "timestamp": "20261213T151622Z",
+        "file": "portal_frame_drill_seed3000005_20261213T151622Z_4ddfc3fb.steps.jsonl",
+        "episode_id": "4ddfc3fb53174d798bc7c7a1dd46c3b7",
+        "turns": 71,
+        "done": true,
+        "objective": 0.0625,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [
+          "portal_obsidian_2"
+        ],
+        "invalid_actions": 12,
+        "deaths": 0,
+        "t1_action": "({})",
+        "t2_scan_cobble": false
+      },
+      "sft_verified_v5_4x": {
+        "timestamp": "20261213T151600Z",
+        "file": "portal_frame_drill_seed3000005_20261213T151600Z_84410108.steps.jsonl",
+        "episode_id": "844101085ece4286b3b34cdb66c7d113",
+        "turns": 60,
+        "done": true,
+        "objective": 0.0625,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [
+          "portal_obsidian_2"
+        ],
+        "invalid_actions": 2,
+        "deaths": 0,
+        "t1_action": "place({\"block\": \"cobblestone\"})",
+        "t2_scan_cobble": true
+      }
+    },
+    "3000005:r1": {
+      "base_bf16": {
+        "timestamp": "20261213T152814Z",
+        "file": "portal_frame_drill_seed3000005_20261213T152814Z_9104e942.steps.jsonl",
+        "episode_id": "9104e94213d143bc933f2ae158145786",
+        "turns": 64,
+        "done": true,
+        "objective": 0.0625,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [
+          "portal_obsidian_2"
+        ],
+        "invalid_actions": 8,
+        "deaths": 0,
+        "t1_action": "scan({\"radius\": 10})",
+        "t2_scan_cobble": false
+      },
+      "sft_verified_v5_4x": {
+        "timestamp": "20261213T152106Z",
+        "file": "portal_frame_drill_seed3000005_20261213T152106Z_adb4e009.steps.jsonl",
+        "episode_id": "adb4e00929e64a829a1d252969dcbb4b",
+        "turns": 61,
+        "done": true,
+        "objective": 0.1875,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [
+          "portal_obsidian_2",
+          "portal_obsidian_6"
+        ],
+        "invalid_actions": 2,
+        "deaths": 0,
+        "t1_action": "place({\"block\": \"cobblestone\"})",
+        "t2_scan_cobble": true
+      }
+    }
+  },
+  "audit": {
+    "base_bf16": {
+      "trace_count": 14,
+      "stdout_events": [
+        "r0 portal_frame_drill seed 3000000: objective 0.06",
+        "r1 portal_frame_drill seed 3000000: objective 0.06",
+        "r0 portal_frame_drill seed 3000001: objective 0.00",
+        "r0 portal_frame_drill seed 3000003: objective 0.00",
+        "r0 portal_frame_drill seed 3000002: objective 0.00",
+        "r0 portal_frame_drill seed 3000005: objective 0.06",
+        "r0 portal_frame_drill seed 3000004: objective 0.00",
+        "r1 portal_frame_drill seed 3000005: objective 0.06",
+        "r1 portal_frame_drill seed 3000001: objective 0.00",
+        "r1 portal_frame_drill seed 3000004: objective 0.06",
+        "r1 portal_frame_drill seed 3000002: objective 0.00",
+        "r1 portal_frame_drill seed 3000003: failed: [Errno 104] Connection reset by peer",
+        "r0 portal_frame_drill seed 3000003: objective 0.06"
+      ],
+      "duplicate_traces": {
+        "3000003:r0": [
+          {
+            "timestamp": "20261213T151607Z",
+            "file": "portal_frame_drill_seed3000003_20261213T151607Z_648ba478.steps.jsonl",
+            "episode_id": "648ba478c20c4f9a9588cce5a3bb7771",
+            "turns": 63,
+            "done": true,
+            "objective": 0.0,
+            "root_reached": false,
+            "verified_nether_obs": false,
+            "milestones_reached": [],
+            "invalid_actions": 7,
+            "deaths": 0,
+            "t1_action": "drop({\"goal\": \"g\", \"reason\": \"Not enough obsidian to build portal frame (need 14, have 12)\"})",
+            "t2_scan_cobble": false
+          },
+          {
+            "timestamp": "20261213T153657Z",
+            "file": "portal_frame_drill_seed3000003_20261213T153657Z_38459cdb.steps.jsonl",
+            "episode_id": "38459cdb8ccd48679db7eaa7cb9248df",
+            "turns": 41,
+            "done": true,
+            "objective": 0.0625,
+            "root_reached": false,
+            "verified_nether_obs": false,
+            "milestones_reached": [
+              "portal_obsidian_2"
+            ],
+            "invalid_actions": 2,
+            "deaths": 0,
+            "t1_action": "({})",
+            "t2_scan_cobble": false
+          }
+        ],
+        "3000003:r1": [
+          {
+            "timestamp": "20261213T152519Z",
+            "file": "portal_frame_drill_seed3000003_20261213T152519Z_08b8dbe0.steps.jsonl",
+            "episode_id": "08b8dbe0661b4c11a9b7277565db68df",
+            "turns": 33,
+            "done": false,
+            "objective": 0.0,
+            "root_reached": false,
+            "verified_nether_obs": false,
+            "milestones_reached": [],
+            "invalid_actions": 4,
+            "deaths": 0,
+            "t1_action": "plan({\"parent\": \"g\", \"subgoals\": [{\"check\": {\"has\": {\"obsidian\": 20}}, \"id\": \"g.1\"}]})",
+            "t2_scan_cobble": false
+          },
+          {
+            "timestamp": "20261213T154859Z",
+            "file": "portal_frame_drill_seed3000003_20261213T154859Z_3f51be7a.steps.jsonl",
+            "episode_id": "3f51be7a4d5841359f65b945fa0ccfa4",
+            "turns": 19,
+            "done": false,
+            "objective": 0.0,
+            "root_reached": false,
+            "verified_nether_obs": false,
+            "milestones_reached": [],
+            "invalid_actions": 2,
+            "deaths": 0,
+            "t1_action": "({})",
+            "t2_scan_cobble": false
+          }
+        ]
+      }
+    },
+    "sft_verified_v5_4x": {
+      "trace_count": 12,
+      "stdout_events": [
+        "r0 portal_frame_drill seed 3000003: objective 1.00",
+        "r0 portal_frame_drill seed 3000000: objective 0.06",
+        "r1 portal_frame_drill seed 3000003: objective 0.06",
+        "r0 portal_frame_drill seed 3000005: objective 0.06",
+        "r0 portal_frame_drill seed 3000001: objective 0.06",
+        "r0 portal_frame_drill seed 3000004: objective 0.06",
+        "r1 portal_frame_drill seed 3000000: objective 0.06",
+        "r0 portal_frame_drill seed 3000002: objective 0.19",
+        "r1 portal_frame_drill seed 3000002: objective 1.00",
+        "r1 portal_frame_drill seed 3000001: objective 0.06",
+        "r1 portal_frame_drill seed 3000004: objective 0.06",
+        "r1 portal_frame_drill seed 3000005: objective 0.19"
+      ],
+      "duplicate_traces": {},
+      "mismatches_vs_returned": []
+    }
+  }
+}

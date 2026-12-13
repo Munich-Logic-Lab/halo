@@ -1,0 +1,78 @@
+{
+  "model": "policy",
+  "provider": "vLLM on Modal serving /models/checkpoints/sft-verified-v5-4x/checkpoint-246",
+  "tasks": {
+    "portal_frame_drill": {
+      "episodes": 12,
+      "solved": 2,
+      "success_rate": 0.16666666666666666,
+      "mean_objective": 0.23958333333333334,
+      "mean_turns": 50.75,
+      "mean_deaths": 0.0
+    }
+  },
+  "seeds": [
+    3000000,
+    3000001,
+    3000002,
+    3000003,
+    3000004,
+    3000005
+  ],
+  "repeats": 2,
+  "only": "portal_frame_drill:3000000:0,portal_frame_drill:3000001:0,portal_frame_drill:3000002:0,portal_frame_drill:3000003:0,portal_frame_drill:3000004:0,portal_frame_drill:3000005:0,portal_frame_drill:3000000:1,portal_frame_drill:3000001:1,portal_frame_drill:3000002:1,portal_frame_drill:3000003:1,portal_frame_drill:3000004:1,portal_frame_drill:3000005:1",
+  "history_turns": 0,
+  "keep_last_observations": 3,
+  "fresh_world": true,
+  "failed": [],
+  "overall": {
+    "episodes": 12,
+    "solved": 2,
+    "success_rate": 0.16666666666666666,
+    "mean_objective": 0.23958333333333334,
+    "mean_turns": 50.75,
+    "mean_deaths": 0.0
+  },
+  "per_repeat": {
+    "r0": {
+      "overall": {
+        "episodes": 6,
+        "solved": 1,
+        "success_rate": 0.16666666666666666,
+        "mean_objective": 0.23958333333333334,
+        "mean_turns": 48.666666666666664,
+        "mean_deaths": 0.0
+      },
+      "tasks": {
+        "portal_frame_drill": {
+          "episodes": 6,
+          "solved": 1,
+          "success_rate": 0.16666666666666666,
+          "mean_objective": 0.23958333333333334,
+          "mean_turns": 48.666666666666664,
+          "mean_deaths": 0.0
+        }
+      }
+    },
+    "r1": {
+      "overall": {
+        "episodes": 6,
+        "solved": 1,
+        "success_rate": 0.16666666666666666,
+        "mean_objective": 0.23958333333333334,
+        "mean_turns": 52.833333333333336,
+        "mean_deaths": 0.0
+      },
+      "tasks": {
+        "portal_frame_drill": {
+          "episodes": 6,
+          "solved": 1,
+          "success_rate": 0.16666666666666666,
+          "mean_objective": 0.23958333333333334,
+          "mean_turns": 52.833333333333336,
+          "mean_deaths": 0.0
+        }
+      }
+    }
+  }
+}

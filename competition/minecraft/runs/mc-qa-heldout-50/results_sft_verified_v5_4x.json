@@ -1,0 +1,207 @@
+{
+  "summary": {
+    "/vol/checkpoints/sft-verified-v5-4x/checkpoint-246": {
+      "rubric_passed": 30,
+      "rubric_total": 50,
+      "rubric_pct": 60.0,
+      "held_out_70_f1": null,
+      "avg_words": 19.5,
+      "misses": [
+        {
+          "id": "ho_03_furnace_plus_stone_pick",
+          "reasons": [
+            "did not match /\\b11\\b|\\beleven\\b/"
+          ],
+          "answer": "You need to mine 10 cobblestone blocks in total: 8 for the furnace and 2 for the stone pickaxe."
+        },
+        {
+          "id": "ho_04_anvil_iron_cost",
+          "reasons": [
+            "did not match /\\b31\\b|thirty[- ]one/"
+          ],
+          "answer": "You spend a total of 10 iron ingots: 9 ingots are used to craft the three iron blocks (3 blocks \u00d7 3 ingots each), and 1 ingot is used to craft the anvil from those blocks."
+        },
+        {
+          "id": "ho_06_milk_clears_effects",
+          "reasons": [
+            "did not match /milk/"
+          ],
+          "answer": "A splash potion of healing (a splash potion of regeneration) can be used to immediately clear the Poison status effect."
+        },
+        {
+          "id": "ho_08_deepslate_iron_smelt",
+          "reasons": [
+            "did not match /raw iron/"
+          ],
+          "answer": "When you mine deepslate iron ore with a stone pickaxe (without Silk Touch), it drops 1 iron ingot. You can smelt the iron ingot in a furnace or blast furnace to obtain 1 iron ingot."
+        },
+        {
+          "id": "ho_14_respawn_anchor_charge",
+          "reasons": [
+            "did not match /glowstone/"
+          ],
+          "answer": "Blaze Powder is used to charge a Respawn Anchor so it can set your spawn point in the Nether."
+        },
+        {
+          "id": "ho_16_nether_bed_explosion",
+          "reasons": [
+            "did not match /explod|blow.?up|blast/"
+          ],
+          "answer": "In the Nether or the End, right-clicking a bed to sleep will cause the player to take 10 damage."
+        },
+        {
+          "id": "ho_17_nether_coord_ratio",
+          "reasons": [
+            "did not match /\\b800\\b/"
+          ],
+          "answer": "Approximately 1,600 blocks away in the Overworld."
+        },
+        {
+          "id": "ho_21_smoker_food_speed",
+          "reasons": [
+            "did not match /smoker/"
+          ],
+          "answer": "The Blast Furnace cooks raw meat and potatoes twice as fast as a regular furnace."
+        },
+        {
+          "id": "ho_22_blast_furnace_speed",
+          "reasons": [
+            "did not match /2x|twice|double/"
+          ],
+          "answer": "A blast furnace smelts ores 50% faster than a regular furnace and cannot cook raw beef."
+        },
+        {
+          "id": "ho_25_bread_recipe",
+          "reasons": [
+            "did not match /\\b3\\b|\\bthree\\b/"
+          ],
+          "answer": "9 wheat items are required to craft 1 loaf of bread."
+        },
+        {
+          "id": "ho_32_fall_damage_threshold",
+          "reasons": [
+            "did not match /\\b4\\b|\\bfour\\b/"
+          ],
+          "answer": "A player starts taking fall damage onto a normal solid block after falling 3 blocks."
+        },
+        {
+          "id": "ho_33_water_fall_negation",
+          "reasons": [
+            "did not match /\\b0\\b|zero|none|no fall damage/"
+          ],
+          "answer": "You take 20 points of damage (10 hearts)."
+        },
+        {
+          "id": "ho_37_hostile_spawn_light",
+          "reasons": [
+            "did not match /\\b0\\b|\\bzero\\b|\\b1\\b|\\bone\\b/"
+          ],
+          "answer": "A block light level of 7 or higher is required to stop normal Overworld hostile mobs like zombies and skeletons from spawning."
+        },
+        {
+          "id": "ho_38_enderman_water_weakness",
+          "reasons": [
+            "did not match /2[- ]block|two[- ]block|roof|ceiling|water|boat/"
+          ],
+          "answer": "1. Stand behind a block of glass or a solid block that the Enderman cannot see, as it will not target you if it cannot see you. 2. Keep a distance and use a bow or crossbow to attack from afar, ensuri"
+        },
+        {
+          "id": "ho_40_creeper_shield_block",
+          "reasons": [
+            "did not match /block|absorb|zero|no damage|negat|prevent/"
+          ],
+          "answer": "The explosion damage is reduced by 50% if you are actively holding up a shield facing the explosion."
+        },
+        {
+          "id": "ho_42_cobblestone_vs_stone_drop",
+          "reasons": [
+            "did not match /cobblestone/"
+          ],
+          "answer": "When you mine natural smooth stone with a standard unenchanted pickaxe, it drops a stone block."
+        },
+        {
+          "id": "ho_43_bucket_water_source_infinite",
+          "reasons": [
+            "did not match /diagonal|opposite/"
+          ],
+          "answer": "Place one water source block in the center of a 2x2 pit, then fill the remaining three corners with water from buckets. This creates an infinite water source."
+        },
+        {
+          "id": "ho_44_fortune_on_raw_iron",
+          "reasons": [
+            "did not match /\\byes\\b/"
+          ],
+          "answer": "No, the Fortune enchantment does not increase the amount of raw iron dropped from iron ore in Minecraft 1.21."
+        },
+        {
+          "id": "ho_47_ender_chest_storage",
+          "reasons": [
+            "did not match /8\\s*obsidian|eight\\s*obsidian|safe|shared|personal|accessible/"
+          ],
+          "answer": "An Ender Chest, when broken with a normal pickaxe without Silk Touch, drops 1 Ender Chest item, whereas a regular wooden chest drops 1 chest item."
+        },
+        {
+          "id": "ho_50_netherite_upgrade_table",
+          "reasons": [
+            "did not match /smithing table/"
+          ],
+          "answer": "In Minecraft 1.21, the workbench is used to upgrade diamond gear into netherite gear, and the template item required is a netherite upgrade template."
+        }
+      ]
+    }
+  },
+  "raw": {
+    "/vol/checkpoints/sft-verified-v5-4x/checkpoint-246": [
+      "You need 1 more iron ingot and 1 more stick to craft one iron pickaxe.",
+      "You need 4 logs. Craft a crafting table with 4 logs, then use 3 of those logs to make a wooden pickaxe.",
+      "You need to mine 10 cobblestone blocks in total: 8 for the furnace and 2 for the stone pickaxe.",
+      "You spend a total of 10 iron ingots: 9 ingots are used to craft the three iron blocks (3 blocks \u00d7 3 ingots each), and 1 ingot is used to craft the anvil from those blocks.",
+      "No, it drops raw iron ore.",
+      "A splash potion of healing (a splash potion of regeneration) can be used to immediately clear the Poison status effect.",
+      "You break gravel repeatedly to obtain flint for a flint and steel.",
+      "When you mine deepslate iron ore with a stone pickaxe (without Silk Touch), it drops 1 iron ingot. You can smelt the iron ingot in a furnace or blast furnace to obtain 1 iron ingot.",
+      "Smelt wood logs in a furnace to produce charcoal.",
+      "A shield requires 6 planks (any type) and 1 iron_ingot.",
+      "The minimum interior air dimensions of a valid Nether portal opening are 2 blocks wide by 3 blocks tall.",
+      "You need 10 obsidian blocks.",
+      "No, crying obsidian cannot be used as part of the functional sides of a Nether portal frame. The functional sides of a Nether portal frame must be made of obsidian blocks, and crying obsidian is not considered a valid block for this purpose.",
+      "Blaze Powder is used to charge a Respawn Anchor so it can set your spawn point in the Nether.",
+      "In the Nether, pouring a water bucket on the ground will cause the water to evaporate instantly, leaving behind a puddle of lava.",
+      "In the Nether or the End, right-clicking a bed to sleep will cause the player to take 10 damage.",
+      "Approximately 1,600 blocks away in the Overworld.",
+      "In the Nether, adult Piglins will attack you on sight unless you are wearing at least one piece of gold armor. This includes any gold armor piece, such as a gold helmet, chestplate, leggings, or boots.",
+      "You get 2 blaze powder items from crafting a single blaze rod, and you combine blaze powder with ender pearls to craft an Eye of Ender.",
+      "The End Portal frame in a stronghold surrounds the lava pool with 12 End Portal frame blocks. If none of the 12 End Portal frame blocks are pre-filled with Eyes of Ender, the maximum number of Eyes of Ender needed to activate the entire End Portal is 12.",
+      "The Blast Furnace cooks raw meat and potatoes twice as fast as a regular furnace.",
+      "A blast furnace smelts ores 50% faster than a regular furnace and cannot cook raw beef.",
+      "A lava bucket can smelt 100 items, and the iron bucket is left empty afterward.",
+      "When you craft 1 coal (or charcoal) with 1 stick, you produce 4 torches.",
+      "9 wheat items are required to craft 1 loaf of bread.",
+      "When you fill a composter completely with seeds or plant items, it outputs bone meal.",
+      "At least 15 bookshelves must be placed within 2 blocks of the enchanting table (in a 3x3 grid around it) to unlock the maximum level-30 enchantments.",
+      "You get 9 iron ingots back.",
+      "You need 5 wooden planks to craft a wooden boat, and you do not need a shovel.",
+      "Shears.",
+      "When a player stays submerged underwater and their oxygen meter reaches zero, they start taking damage. To stop taking damage, the player must surface or use a water breathing potion.",
+      "A player starts taking fall damage onto a normal solid block after falling 3 blocks.",
+      "You take 20 points of damage (10 hearts).",
+      "Below a hunger level of 6 drumsticks (12 food points) a player can no longer sprint.",
+      "In Minecraft 1.21, diamond ore becomes more common near Y=12, while deep deepslate near Y=-58 is less common.",
+      "The two elevation peaks where iron ore generates most abundantly are at Y-levels 0\u201316 and 80\u201396.",
+      "A block light level of 7 or higher is required to stop normal Overworld hostile mobs like zombies and skeletons from spawning.",
+      "1. Stand behind a block of glass or a solid block that the Enderman cannot see, as it will not target you if it cannot see you. 2. Keep a distance and use a bow or crossbow to attack from afar, ensuring you stay out of its line of sight and avoid direct hits.",
+      "The block is a soul sand.",
+      "The explosion damage is reduced by 50% if you are actively holding up a shield facing the explosion.",
+      "No. In vanilla Minecraft, a solid block such as obsidian cannot be placed in mid-air without at least one of its six faces touching another solid block.",
+      "When you mine natural smooth stone with a standard unenchanted pickaxe, it drops a stone block.",
+      "Place one water source block in the center of a 2x2 pit, then fill the remaining three corners with water from buckets. This creates an infinite water source.",
+      "No, the Fortune enchantment does not increase the amount of raw iron dropped from iron ore in Minecraft 1.21.",
+      "No. A Ghast fireball cannot destroy cobblestone or obsidian in the Nether.",
+      "You can ignite a completed Nether portal frame by using a fire charge.",
+      "An Ender Chest, when broken with a normal pickaxe without Silk Touch, drops 1 Ender Chest item, whereas a regular wooden chest drops 1 chest item.",
+      "If you fall off the main End island into the Void below Y=-64, you will die and respawn at your spawn point.",
+      "The player's built-in inventory crafting area is a 2x2 grid, while a placed crafting table provides a 3x3 grid.",
+      "In Minecraft 1.21, the workbench is used to upgrade diamond gear into netherite gear, and the template item required is a netherite upgrade template."
+    ]
+  }
+}
