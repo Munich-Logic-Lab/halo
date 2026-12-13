@@ -34,7 +34,7 @@ partner_tracks: ["modal"]
 title: "Post-training GPT-OSS-20B for real interactive Minecraft 1.21.4 via SFT and online environmental GRPO"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Built a live Paper 1.21.4 + Mineflayer 15-tool RL environment for Halo and post-trained openai/gpt-oss-20b (unsloth/gpt-oss-20b-BF16) via gameplay + survival QA SFT and online environmental GRPO. Under identical controlled Modal evaluation (48 held-out spawn episodes, 0 infra failures), grpo-v4-step6 improved iron_age solve rate from 83.3% (10/12, obj 0.929) to 91.7% (11/12, obj 0.968), cut mutual-solve turns by 12.0% (SFT v4 by 28.0%), reduced invalid tool calls 5x (99/1789 to 19/1746), and improved frozen paraphrase-audited 50-QA accuracy from 62.0% (31/50) to 68.0% (34/50), while overall 4-task solve rate dipped from 93.8% (45/48) to 89.6% (43/48) due to smelting (8/12 vs 11/12)."
+description: "Built a live Paper 1.21.4 + Mineflayer 15-tool RL environment for Halo and post-trained openai/gpt-oss-20b (unsloth/gpt-oss-20b-BF16) via gameplay + survival QA SFT and online environmental GRPO (grpo-v4-step6). Under identical controlled Modal evaluation (48 held-out spawn episodes, 0 infra failures), overall 4-task solve rate regressed from 93.8% (45/48) to 89.6% (43/48) due to smelting (91.7% -> 66.7%), while iron_age improved from 83.3% (10/12, obj 0.929) to 91.7% (11/12, obj 0.968), 40-episode mutual-solve turns fell 12.0% (SFT v4: -28.0%), invalid tool calls fell 5x (99/1789 -> 19/1746), and frozen paraphrase-audited 50-QA rubric scores rose from 31/50 (62.0%) to 34/50 (68.0%)."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -54,11 +54,11 @@ base_commit: "f08583f65e4bb927f0f3d61d6d16daaa01ef7824"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: "python competition/minecraft/halo_env/build_qa_heldout.py --out /tmp/mc-qa-heldout-50.json"
+  command: "modal run competition/minecraft/deploy/modal_eval.py --run eval-base --serve \"unsloth/gpt-oss-20b-BF16\" --tasks wood_age,stone_age,smelting,iron_age --seeds 6 --repeats 2 --shards 12 --history-turns 0 --keep-last-observations 3 --out /tmp/mc-eval"
   config: "competition/minecraft/halo_env/configs/gptoss-20b-minecraft-lora.yaml"
   gpus: 1
   hardware: "B200"
-  minutes: 3
+  minutes: 55
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -68,14 +68,15 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: "iron_age solve rate (controlled 15-tool Minecraft 1.21.4)"
+  metric: "4-task overall solve rate and iron_age solve rate (controlled 15-tool Minecraft 1.21.4)"
   unit: "percent"
-  baseline: 83.3
-  value: 91.7
+  baseline: 93.8
+  value: 89.6
   repeats: 2
-  seed: 1000000
-  conditions: "Modal 1x B200 vLLM + 12 Paper 1.21.4 shards, --history-turns 0 --keep-last-observations 3, 6 held-out spawn locations (1000000..1000005) on fixed halo world x 2 repeats = 12 eps/task (48 total), 0 failed episodes; 50-QA greedy do_sample=False reasoning_effort=low"
+  seed: null
+  conditions: "Modal 1x B200 vLLM + 12 Paper 1.21.4 shards, --history-turns 0 --keep-last-observations 3, 6 held-out spawn locations (1000000..1000005) on fixed halo world x 2 repeats = 12 eps/task (48 total), 0 failed episodes; secondary frozen 50-QA rubric eval run greedy (do_sample=False, reasoning_effort=low)"
   points:
+    - {label: "4-task overall solve_rate (%)", baseline: 93.8, value: 89.6}
     - {label: "wood_age solve_rate (%)", baseline: 100.0, value: 100.0}
     - {label: "wood_age mean_turns", baseline: 18.6, value: 13.3}
     - {label: "stone_age solve_rate (%)", baseline: 100.0, value: 100.0}
@@ -83,10 +84,9 @@ result:
     - {label: "smelting solve_rate (%)", baseline: 91.7, value: 66.7}
     - {label: "iron_age solve_rate (%)", baseline: 83.3, value: 91.7}
     - {label: "iron_age mean_objective", baseline: 0.929, value: 0.968}
-    - {label: "4-task overall solve_rate (%)", baseline: 93.8, value: 89.6}
     - {label: "40 mutual solves total_turns", baseline: 1295, value: 1140}
     - {label: "invalid tool calls (48 eps)", baseline: 99, value: 19}
-    - {label: "frozen held-out 50-QA (%)", baseline: 62.0, value: 68.0}
+    - {label: "frozen held-out 50-QA rubric score (%)", baseline: 62.0, value: 68.0}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -111,12 +111,12 @@ optimization:
 finetune:
   checkpoint: ""        # TBD once public HF model repo is published with participant approval
   recipe: "competition/minecraft/halo_env/configs/gptoss-20b-minecraft-lora.yaml"
-  command: "bash competition/minecraft/deploy/hf_smoke.sh train"
+  command: "BASE_MODEL=/scratch/base_model GAME_BACKEND=mineflayer MAX_TRAIN_ROW_TOKENS=6144 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True RAY_NUM_CPUS=16 SIDECARS=8 WORLD_COUNT=16 VLLM_MEM_FRACTION=0.68 TRAIN_ROWS=2000 TRAIN_WEIGHTS=\"smelting=0.3 iron_age=0.5 into_the_nether=0.2\" TRAIN_MAX_STEPS=8 TRAIN_OVERRIDES=\"--log_phase_times=true --gradient_accumulation_steps=16 --max_turns=70 --save_steps=2 --learning_rate=1e-5 --warmup_steps=0 --report_to=none\" bash competition/minecraft/deploy/hf_smoke.sh train"
   dataset: ""           # TBD once public HF dataset repo is published with participant approval
   dataset_code: "competition/minecraft/halo_env/build_knowledge_sft.py"
   generated_with: []
-  eval_command: "modal run competition/minecraft/deploy/modal_eval.py --run eval --serve <checkpoint> --tasks wood_age,stone_age,smelting,iron_age --seeds 6 --repeats 2 --shards 12 --history-turns 0 --keep-last-observations 3 --out /tmp/mc-eval"
-  eval_data: "competition/minecraft/runs/mc-qa-heldout-50/mc-qa-heldout-50.json"
+  eval_command: "modal run competition/minecraft/deploy/modal_eval.py --run eval-base --serve \"unsloth/gpt-oss-20b-BF16\" --tasks wood_age,stone_age,smelting,iron_age --seeds 6 --repeats 2 --shards 12 --history-turns 0 --keep-last-observations 3 --out /tmp/mc-eval"
+  eval_data: "competition/minecraft/mcgame/tasks.py"
   post: ""              # TBD once X post is published with participant approval
 
 # ------------------------------------------------------------------------------------------------------------
@@ -177,7 +177,7 @@ agents:             # coding agents used: - {name: "Claude Code", model: "..."}
   - {name: "Claude Code", model: "claude-opus-5-5"}
   - {name: "Antigravity", model: "gemini"}
   - {name: "Codex", model: "openai-codex"}
-notes: "Private draft; final_review remains false until public HF checkpoint/dataset, writeup, and X post are approved and published. Paper level seed is fixed at halo (held-out spawn locations)."
+notes: "Private draft (final_review=false). Remaining submission blockers: (1) public HF checkpoint/dataset, public writeup, and X post not yet published; (2) result.seed left null because HF GRPO v4 did not pass an explicit --seed override (inherited TrainingArguments default); (3) controlled gameplay eval used repeats=2 (~55 min/model on Modal) rather than 3 repeats or a single-node no-token runner; (4) Paper level seed is fixed at halo (held-out spawn locations 1000000..1000005)."
 limitations: "Overall 4-task solve rate dipped 93.8% -> 89.6% due to smelting (8/12 vs 11/12) even as iron_age improved 83.3% -> 91.7% and invalid tool calls fell 5x. into_the_nether from scratch and portal_frame_drill dev gating remain 0% solved without verified live-Paper portal demonstrations. SFT v4 included 390 templated synthetic rows not replayed in live Paper."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.

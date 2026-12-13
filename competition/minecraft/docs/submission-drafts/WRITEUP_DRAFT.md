@@ -61,16 +61,25 @@ Because `wood_age`–`iron_age` was already `93.8%` saturated on Base BF16, we e
 ## 3. Reproducible Evaluation
 
 ```bash
-# 1. Held-out 50-question Minecraft Survival QA (1x B200, ~3 min)
+# 1. Held-out 50-question Minecraft Survival QA rubric eval (1x B200, ~3 min)
 modal run competition/minecraft/deploy/modal_eval_qa_100.py \
   --benchmark competition/minecraft/runs/mc-qa-heldout-50/mc-qa-heldout-50.json \
   --out /tmp/mc-qa-heldout-50-results.json \
-  --checkpoints "unsloth/gpt-oss-20b-BF16,<YOUR_CHECKPOINT_PATH_OR_HUB_ID>"
+  --checkpoints "unsloth/gpt-oss-20b-BF16,/vol/checkpoints/grpo-v4-step6"
 
-# 2. Controlled 4-task real Minecraft eval (1x B200 + 12 Paper shards, ~55 min per model)
+# 2. Controlled 4-task real Minecraft eval — Base BF16 (1x B200 + 12 Paper shards, ~55 min)
 modal run competition/minecraft/deploy/modal_eval.py \
-  --run eval-model \
-  --serve "<YOUR_CHECKPOINT_PATH_OR_HUB_ID>" \
+  --run eval-base-bf16 \
+  --serve "unsloth/gpt-oss-20b-BF16" \
+  --tasks wood_age,stone_age,smelting,iron_age \
+  --seeds 6 --repeats 2 --shards 12 \
+  --history-turns 0 --keep-last-observations 3 \
+  --out /tmp/mc-eval-out
+
+# 3. Controlled 4-task real Minecraft eval — Trained GRPO checkpoint (1x B200 + 12 Paper shards, ~55 min)
+modal run competition/minecraft/deploy/modal_eval.py \
+  --run eval-grpo-v4-step6 \
+  --serve "/models/checkpoints/grpo-v4-step6" \
   --tasks wood_age,stone_age,smelting,iron_age \
   --seeds 6 --repeats 2 --shards 12 \
   --history-turns 0 --keep-last-observations 3 \
