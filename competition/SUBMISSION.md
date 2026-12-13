@@ -19,10 +19,13 @@ Measured on Modal (1× H100 vLLM in `modal_eval.py` + Paper 1.21.4 CPU shards, `
 - **Frozen final `portal_frame_drill` (`3000000..3000005` × 2, provided kit `{obsidian: 12, cobblestone: 16, flint_and_steel: 1}`, no from-scratch claim):**
   - **Matched `n=11` first-completed pairs** (`Base` `3000003:r1` failed `[Errno 104]`): solve rate `0.0%` → `18.2%`, mean objective `0.0284` → `0.2557`, mean game turns `58.45` → `49.91`, invalid actions `84` → `35`.
   - **All `n=12` `sft-verified-v5-4x` attempts (reported separately):** solve rate `16.7%`, mean objective `0.2396`.
+- **Greedy confirmation `portal_frame_drill` (`4000000..4000005`, `temp=0.0`, separate from `3000000..3000005`):**
+  - **Matched `n=4`** (`4000001` & `4000003` interrupted on Base at budget limit and excluded from both sides): `0.0%` (`0/4`) → `50.0%` (`2/4`).
+  - **All `n=6` `sft-verified-v5-4x` attempts:** `50.0%` (`3/6`, all 3 misses hit Turn-12 overhanging leaves).
 - **Controlled 4-task suite (`wood_age`, `stone_age`, `smelting`, `iron_age`, spawns `1000000..1000005` × 2, `n=48`):**
-  - Overall solve rate: `93.8%` → `93.8%` (zero overall regression).
-  - 43 common wins total game turns: `1,474` → `1,261`.
-  - Invalid tool calls (`n=48`): `99` → `27`.
+  - Overall solve rate: `93.8%` → `93.8%` (both returned `episodes.json` and strict first-completed traces).
+  - 43 common wins total game turns: **strict first-completed** `1,470` → `1,260` (matching project page); **returned `episodes.json` (incl. auto-retries)** `1,474` → `1,261`.
+  - Invalid tool calls (`n=48`): **strict first-completed** `97` → `27` (matching project page); **returned `episodes.json`** `99` → `27`.
   - Deaths (`n=48`): `1` → `4`.
 - **Frozen held-out 50-QA rubric score:** `62.0%` → `60.0%`.
 

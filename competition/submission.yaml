@@ -83,9 +83,11 @@ result:
     - {label: "final portal_frame_drill all-12 v5-4x solve_rate (%)", baseline: 0.0, value: 16.7}
     - {label: "final portal_frame_drill all-12 v5-4x mean_objective", baseline: 0.0284, value: 0.2396}
     - {label: "4-task overall solve_rate (%, n=48)", baseline: 93.8, value: 93.8}
-    - {label: "4-task 43 common wins total_game_turns", baseline: 1474, value: 1261}
-    - {label: "4-task invalid_actions (n=48)", baseline: 99, value: 27}
+    - {label: "4-task 43 common wins game_turns (returned / first-completed: 1470 vs 1260)", baseline: 1474, value: 1261}
+    - {label: "4-task invalid_actions (returned / first-completed: 97 vs 27)", baseline: 99, value: 27}
     - {label: "4-task deaths (n=48)", baseline: 1, value: 4}
+    - {label: "greedy portal confirmation matched solve_rate (%, n=4, temp=0.0, 2 Base interrupted excluded)", baseline: 0.0, value: 50.0}
+    - {label: "greedy portal confirmation all-6 v5-4x solve_rate (%, temp=0.0)", baseline: 0.0, value: 50.0}
     - {label: "frozen held-out 50-QA rubric score (%)", baseline: 62.0, value: 60.0}
 
 # ------------------------------------------------------------------------------------------------------------
@@ -169,6 +171,10 @@ artifacts:
   - "competition/minecraft/runs/final-portal-test-2026-12-13/paired_report.json"
   - "competition/minecraft/runs/final-portal-test-2026-12-13/final-portal-sft-verified-v5-4x/summary.json"
   - "competition/minecraft/runs/final-portal-test-2026-12-13/final-portal-sft-verified-v5-4x/episodes.json"
+  - "competition/minecraft/runs/greedy-portal-confirm-2026-12-13/FROZEN_PROTOCOL.json"
+  - "competition/minecraft/runs/greedy-portal-confirm-2026-12-13/paired_report.json"
+  - "competition/minecraft/runs/greedy-portal-confirm-2026-12-13/greedy-portal-sft-verified-v5-4x/summary.json"
+  - "competition/minecraft/runs/greedy-portal-confirm-2026-12-13/greedy-portal-sft-verified-v5-4x/episodes.json"
   - "competition/minecraft/runs/controlled-eval-2026-12-13/base-bf16/summary.json"
   - "competition/minecraft/runs/controlled-eval-2026-12-13/base-bf16/episodes.json"
   - "competition/minecraft/runs/controlled-eval-2026-12-13/sft-verified-v5-4x/summary.json"

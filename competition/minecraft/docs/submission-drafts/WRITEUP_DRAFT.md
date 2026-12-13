@@ -33,10 +33,10 @@ Scrubbed 17-turn tool/action + observation traces for both final Nether entries 
 
 | Model | 4-Task Overall (48) | `wood` | `stone` | `smelting` | `iron` | 43 Common Wins Game Turns (vs Base) | Invalid Calls (48) | Deaths | Frozen 50-QA |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `Base BF16` | 45/48 (93.8%) | 12/12 | 12/12 | 11/12 | 10/12 | 1,474 | 99/1789 | 1 | 31/50 (62.0%) |
+| `Base BF16` | 45/48 (93.8%) | 12/12 | 12/12 | 11/12 | 10/12 | 1,470 first-completed / 1,474 returned | 97 first-completed / 99 returned | 1 | 31/50 (62.0%) |
 | `sft-knowledge-v4` | 43/48 (89.6%) | 12/12 | 12/12 | 10/12 | 9/12 | — | 9/1402 | 3 | 33/50 (66.0%) |
 | `grpo-v4-step6` | 43/48 (89.6%) | 12/12 | 12/12 | 8/12 | **11/12** | — | 19/1746 | 5 | **34/50 (68.0%)** |
-| **`sft-verified-v5-4x`** | **45/48 (93.8%)** | 12/12 | 12/12 | **11/12** | 10/12 | **1,261 (-14.5%)** | **27/1647** | 4 | 30/50 (60.0%) |
+| **`sft-verified-v5-4x`** | **45/48 (93.8%)** | 12/12 | 12/12 | **11/12** | 10/12 | **1,260 first-completed (-14.3%) / 1,261 returned (-14.5%)** | **27/1647 (both)** | 4 | 30/50 (60.0%) |
 
 ## 4. Platforms Used
 
