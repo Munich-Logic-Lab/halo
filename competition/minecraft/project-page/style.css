@@ -76,3 +76,16 @@ body:has(#duel[open]){overflow:hidden}
 .scores span{font-size:13px;color:var(--muted)}
 #confirmation video{display:block;width:100%;border-radius:11px}
 #confirmation[hidden]{display:none}
+#survival{padding-bottom:0}
+#survival .intro{max-width:760px}
+.progression{margin:36px 0 16px}
+#checkpoints{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+#checkpoints button{border-top:3px solid #393944;color:#b5b3c2;font-size:14px;padding:13px 3px;text-align:left}
+#checkpoints button[aria-pressed=true],#checkpoints button:hover{border-color:var(--accent);color:var(--accent);background:linear-gradient(#8e58da1f,transparent)}
+#milestone,.gap-study{display:grid;grid-template-columns:1fr 2fr;gap:4%;align-items:center}
+#milestone{background:#14131e;border:1px solid #292734;padding:20px 24px;border-radius:12px;min-height:98px}
+#milestone p{font-size:15px;color:#e3dee9}
+.gap-study{padding:42px 0;border-block:1px solid var(--line);margin-top:54px}
+.gap-study h3{margin-top:10px}
+@media (max-width:850px){#checkpoints{grid-template-columns:repeat(3,1fr)}#milestone,.gap-study{grid-template-columns:1fr;gap:12px}#milestone{min-height:144px}.gap-study{margin-top:32px;padding:28px 0}}
+@media (max-width:660px){.survival-films{grid-template-columns:minmax(0,1fr)}.survival-films video{max-height:none}#checkpoints button{font-size:12px}#milestone{padding:16px;min-height:156px}}
