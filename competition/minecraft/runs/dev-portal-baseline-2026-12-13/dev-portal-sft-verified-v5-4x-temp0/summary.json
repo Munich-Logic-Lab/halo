@@ -1,0 +1,79 @@
+{
+  "model": "policy",
+  "provider": "vLLM on Modal serving /models/checkpoints/sft-verified-v5-4x/checkpoint-246",
+  "tasks": {
+    "portal_frame_drill": {
+      "episodes": 12,
+      "solved": 10,
+      "success_rate": 0.8333333333333334,
+      "mean_objective": 0.8541666666666666,
+      "mean_turns": 24.166666666666668,
+      "mean_deaths": 0.0
+    }
+  },
+  "seeds": [
+    2000001,
+    2000002,
+    2000003,
+    2000004,
+    2000005,
+    2000006
+  ],
+  "repeats": 2,
+  "only": "portal_frame_drill:2000001:0,portal_frame_drill:2000002:0,portal_frame_drill:2000003:0,portal_frame_drill:2000004:0,portal_frame_drill:2000005:0,portal_frame_drill:2000006:0,portal_frame_drill:2000001:1,portal_frame_drill:2000002:1,portal_frame_drill:2000003:1,portal_frame_drill:2000004:1,portal_frame_drill:2000005:1,portal_frame_drill:2000006:1",
+  "history_turns": 0,
+  "keep_last_observations": 3,
+  "fresh_world": true,
+  "temperature": 0.0,
+  "failed": [],
+  "overall": {
+    "episodes": 12,
+    "solved": 10,
+    "success_rate": 0.8333333333333334,
+    "mean_objective": 0.8541666666666666,
+    "mean_turns": 24.166666666666668,
+    "mean_deaths": 0.0
+  },
+  "per_repeat": {
+    "r0": {
+      "overall": {
+        "episodes": 6,
+        "solved": 6,
+        "success_rate": 1.0,
+        "mean_objective": 1.0,
+        "mean_turns": 17.0,
+        "mean_deaths": 0.0
+      },
+      "tasks": {
+        "portal_frame_drill": {
+          "episodes": 6,
+          "solved": 6,
+          "success_rate": 1.0,
+          "mean_objective": 1.0,
+          "mean_turns": 17.0,
+          "mean_deaths": 0.0
+        }
+      }
+    },
+    "r1": {
+      "overall": {
+        "episodes": 6,
+        "solved": 4,
+        "success_rate": 0.6666666666666666,
+        "mean_objective": 0.7083333333333334,
+        "mean_turns": 31.333333333333332,
+        "mean_deaths": 0.0
+      },
+      "tasks": {
+        "portal_frame_drill": {
+          "episodes": 6,
+          "solved": 4,
+          "success_rate": 0.6666666666666666,
+          "mean_objective": 0.7083333333333334,
+          "mean_turns": 31.333333333333332,
+          "mean_deaths": 0.0
+        }
+      }
+    }
+  }
+}
