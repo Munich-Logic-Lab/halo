@@ -40,6 +40,14 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+case "$SUITE" in
+  verify-local|gameplay|qa50|all) ;;
+  *)
+    echo "Unknown --suite value: $SUITE (expected: verify-local, gameplay, qa50, or all)" >&2
+    exit 2
+    ;;
+esac
+
 mkdir -p "$OUT_DIR"
 
 if [[ "$SUITE" == "verify-local" ]]; then
