@@ -89,3 +89,6 @@ body:has(#duel[open]){overflow:hidden}
 .gap-study h3{margin-top:10px}
 @media (max-width:850px){#checkpoints{grid-template-columns:repeat(3,1fr)}#milestone,.gap-study{grid-template-columns:1fr;gap:12px}#milestone{min-height:144px}.gap-study{margin-top:32px;padding:28px 0}}
 @media (max-width:660px){.survival-films{grid-template-columns:minmax(0,1fr)}.survival-films video{max-height:none}#checkpoints button{font-size:12px}#milestone{padding:16px;min-height:156px}}
+.resources{display:flex;flex-wrap:wrap;gap:12px 25px;margin:0 0 34px;font-size:15px}
+.resources a{color:var(--accent)}
+.resources a:hover{text-decoration:underline}

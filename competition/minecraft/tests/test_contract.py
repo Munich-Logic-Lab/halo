@@ -164,7 +164,13 @@ class TaskTests(unittest.TestCase):
         for task_id in EVAL_TASKS:
             self.assertEqual(TASKS[task_id].kit, {}, task_id)
         drills = [task for task in TASKS.values() if task.kit]
-        self.assertEqual(sorted(task.id for task in drills), ["iron_drill", "smelting_drill"])
+        self.assertEqual(
+            sorted(task.id for task in drills),
+            ["iron_drill", "obsidian_cast_drill", "portal_frame_drill", "smelting_drill"],
+        )
+        self.assertEqual(TASKS["portal_frame_drill"].kit, {"obsidian": 12, "cobblestone": 16, "flint_and_steel": 1})
+        self.assertNotIn("obsidian", TASKS["obsidian_cast_drill"].kit)
+        self.assertEqual(TASKS["into_the_nether"].kit, {})
         for drill in drills:
             counted = {stat for milestone in drill.milestones for stat in milestone.check["stat"]}
             self.assertFalse(counted & {f"obtained:{item}" for item in drill.kit}, drill.id)

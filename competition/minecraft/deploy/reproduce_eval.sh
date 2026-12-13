@@ -100,7 +100,9 @@ run_cmd() {
   fi
 }
 
-mkdir -p "$OUT_DIR"
+if [[ "$DRY_RUN" -eq 0 ]]; then
+  mkdir -p "$OUT_DIR"
+fi
 
 if [[ "$SUITE" == "verify-local" ]]; then
   run_cmd "$PYTHON_BIN" competition/minecraft/halo_env/verify_controlled_results.py
@@ -111,7 +113,7 @@ LOCAL_READY=0
 LOCAL_VLLM=""
 
 stop_local_vllm() {
-  if [[ -n "$LOCAL_VLLM" ]]; then docker rm -f "$LOCAL_VLLM" >/dev/null 2>&1 || true; fi
+  if [[ "$DRY_RUN" -eq 0 && -n "$LOCAL_VLLM" ]]; then docker rm -f "$LOCAL_VLLM" >/dev/null 2>&1 || true; fi
 }
 
 start_local() {  # build the game image and, unless --llm-url names a hosted model, serve --model with vLLM on GPU 0
@@ -120,15 +122,18 @@ start_local() {  # build the game image and, unless --llm-url names a hosted mod
   run_cmd docker build -q -f competition/minecraft/deploy/eval.Dockerfile -t halo-mc-eval competition/minecraft
   [[ -n "$LLM_URL" ]] && return
   export HALO_SCRATCH="${HALO_SCRATCH:-$OUT_DIR}"
-  local free_gb
-  free_gb=$(df -BG --output=avail "$HALO_SCRATCH" | tail -1 | tr -dc 0-9)
-  if [[ "$free_gb" -lt 60 ]]; then
-    echo "HALO_SCRATCH=$HALO_SCRATCH has ${free_gb}G free; the model download needs 60G" >&2
-    exit 1
+  local vllm_name=halo-mc-vllm
+  if [[ "$DRY_RUN" -eq 0 ]]; then
+    local free_gb
+    free_gb=$(df -Pk "$HALO_SCRATCH" | awk 'NR==2 {print int($4 / 1048576)}')
+    if [[ "$free_gb" -lt 60 ]]; then
+      echo "HALO_SCRATCH=$HALO_SCRATCH has ${free_gb}G free; the model download needs 60G" >&2
+      exit 1
+    fi
+    LOCAL_VLLM="$vllm_name"
+    trap stop_local_vllm EXIT
   fi
-  LOCAL_VLLM=halo-mc-vllm
-  trap stop_local_vllm EXIT
-  run_cmd env VLLM_MODEL="$MODEL" VLLM_SERVED_NAME=policy VLLM_CONTAINER_NAME="$LOCAL_VLLM" \
+  run_cmd env VLLM_MODEL="$MODEL" VLLM_SERVED_NAME=policy VLLM_CONTAINER_NAME="$vllm_name" \
     bash competition/minecraft/deploy/serve_single_gpu.sh
 }
 

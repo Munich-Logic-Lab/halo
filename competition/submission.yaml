@@ -31,10 +31,10 @@ track: "ft-gpt-oss"
 partner_tracks: ["modal"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: "Post-training GPT-OSS-20B for real interactive Minecraft 1.21.4 via live-Paper verified SFT"
+title: "Into the Nether · Post-training GPT-OSS-20B for Minecraft survival"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Built a live Paper 1.21.4 + Mineflayer 15-tool Minecraft environment for Halo and post-trained openai/gpt-oss-20b (unsloth/gpt-oss-20b-BF16 -> sft-v2-merged -> sft-verified-v5-4x/checkpoint-246) on 4,007 clean SFT rows (2,204 real gameplay + 715 audited QA + 4x-weighted 272 live-Paper verified portal_frame_drill rows, 0 templated synthetic rows). On frozen final portal_frame_drill spawns (3000000..3000005 x 2, provided kit {obsidian:12, cobblestone:16, flint_and_steel:1}, no from-scratch claim), matched n=11 first-completed Nether entry improved from 0/11 (0.0%, obj 0.0284) to 2/11 (18.2%, obj 0.2557; all 12 attempts: 2/12 = 16.7%, obj 0.2396). On the 4-task 48-episode suite, sft-verified-v5-4x matched Base BF16 solve rate at 45/48 (93.8%) with 14.5% fewer game turns on 43 common wins (1,474 -> 1,261) and 3.7x fewer invalid tool calls (99 -> 27), with a -1 item trade-off on frozen 50-QA (31/50 -> 30/50)."
+description: "Halo LoRA SFT on verified gameplay, survival QA and 16 verified portal demonstrations. On 11 matched attempts with materials supplied, GPT-OSS-20B BF16 entered the Nether 0 times and V5 entered twice. Across 48 survival episodes both solved 45. On 43 shared wins V5 used 14.3% fewer turns. The model has no verified continuous empty-inventory Nether entry."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -54,7 +54,7 @@ base_commit: "f08583f65e4bb927f0f3d61d6d16daaa01ef7824"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: "bash competition/minecraft/deploy/reproduce_eval.sh --backend local --suite portal --model \"unsloth/gpt-oss-20b-BF16\" --run-name eval-base --out-dir /tmp/halo-mc-reproduce"
+  command: "bash competition/minecraft/deploy/reproduce_eval.sh --backend local --suite portal --model \"${MODEL:-munichlogiclab/halo-minecraft-gpt-oss-20b-sft-v5}\" --run-name \"${RUN:-halo-portal}\" --out-dir /tmp/halo-mc-reproduce"
   config: "competition/minecraft/halo_env/configs/gptoss-20b-minecraft-sft-warmstart.yaml"
   gpus: 1
   hardware: "H100"
@@ -68,26 +68,25 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: "frozen final portal_frame_drill matched solve rate (n=11) and 4-task controlled solve rate (n=48)"
+  metric: "Nether entries with materials supplied, matched first-completed attempts (2/11 V5 vs 0/11 base)"
   unit: "percent"
   baseline: 0.0
-  value: 18.2
+  value: 18.18181818181818
   repeats: 2
   seed: 42
-  conditions: "Modal 1x H100 vLLM (modal_eval.py) + Paper 1.21.4 shards, --history-turns 0 --keep-last-observations 3, fixed level-seed=halo. Final portal_frame_drill (kit {obsidian:12, cobblestone:16, flint_and_steel:1}, spawns 3000000..3000005 x 2, 6 shards): n=11 matched first-completed pairs (Base 3000003:r1 failed [Errno 104], Base 3000003:r0 first-completed used); all 12 v5-4x attempts reported separately. 4-task suite (spawns 1000000..1000005 x 2, 12 shards): n=48 with disclosed automatic shard retries. SFT training (modal_sft.py) and frozen 50-QA rubric (modal_eval_qa_100.py, greedy do_sample=False, reasoning_effort=low) ran on Modal 1x B200."
+  conditions: "Paper 1.21.4 on fresh worlds with level seed halo, 15 tools, six spawn locations 3000000–3000005, repeat indices 0 and 1, temperature 1, last three observations, up to 60 turns. H100 vLLM and six CPU shards per model. The same runner served both sides. One baseline connection failed at 3000003 repeat 1. All 12 V5 attempts yielded 2 entries and mean objective 0.2396. Training seed 42. A separate greedy follow-up yielded 3/6 V5 entries overall, 2/4 vs 0/4 matched after two interrupted base attempts."
   points:
-    - {label: "final portal_frame_drill matched solve_rate (%, n=11)", baseline: 0.0, value: 18.2}
+    - {label: "final portal_frame_drill matched solve_rate (%, n=11)", baseline: 0.0, value: 18.18181818181818}
     - {label: "final portal_frame_drill matched mean_objective (n=11)", baseline: 0.0284, value: 0.2557}
     - {label: "final portal_frame_drill matched mean_game_turns (n=11)", baseline: 58.45, value: 49.91}
     - {label: "final portal_frame_drill matched invalid_actions (n=11)", baseline: 84, value: 35}
-    - {label: "final portal_frame_drill all-12 v5-4x solve_rate (%)", baseline: 0.0, value: 16.7}
-    - {label: "final portal_frame_drill all-12 v5-4x mean_objective", baseline: 0.0284, value: 0.2396}
-    - {label: "4-task overall solve_rate (%, n=48)", baseline: 93.8, value: 93.8}
-    - {label: "4-task 43 common wins game_turns (returned / first-completed: 1470 vs 1260)", baseline: 1474, value: 1261}
-    - {label: "4-task invalid_actions (returned / first-completed: 97 vs 27)", baseline: 99, value: 27}
+    - {label: "43 shared wins, first-completed game turns", baseline: 1470, value: 1260}
+    - {label: "48 survival episodes, first-completed invalid actions", baseline: 97, value: 27}
+    - {label: "4-task overall solve_rate (%, n=48)", baseline: 93.75, value: 93.75}
+    - {label: "4-task 43 common wins game_turns (returned after retries)", baseline: 1474, value: 1261}
+    - {label: "4-task invalid_actions (returned after retries)", baseline: 99, value: 27}
     - {label: "4-task deaths (n=48)", baseline: 1, value: 4}
     - {label: "greedy portal confirmation matched solve_rate (%, n=4, temp=0.0, 2 Base interrupted excluded)", baseline: 0.0, value: 50.0}
-    - {label: "greedy portal confirmation all-6 v5-4x solve_rate (%, temp=0.0)", baseline: 0.0, value: 50.0}
     - {label: "frozen held-out 50-QA rubric score (%)", baseline: 62.0, value: 60.0}
 
 # ------------------------------------------------------------------------------------------------------------
@@ -111,15 +110,15 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # TBD once public HF model repo for sft-verified-v5-4x/checkpoint-246 is published with participant approval
+  checkpoint: "munichlogiclab/halo-minecraft-gpt-oss-20b-sft-v5"
   recipe: "competition/minecraft/halo_env/configs/gptoss-20b-minecraft-sft-warmstart.yaml"
   command: "MODAL_IMAGE_BUILDER_VERSION=2025.06 modal run competition/minecraft/deploy/modal_sft.py --dataset /tmp/mc-sft-verified-mix-v5-4x --run sft-verified-v5-4x --gpus 1 --base /vol/checkpoints/sft-v2-merged --overrides \"--learning_rate=2e-5 --seed=42 --num_train_epochs=1 --report_to=none\""
-  dataset: ""           # TBD once public HF dataset repo for mc-sft-verified-mix-v5-4x is published with participant approval
+  dataset: "munichlogiclab/halo-minecraft-sft-v5"
   dataset_code: "competition/minecraft/halo_env/build_verified_mix_v5.py"
-  generated_with: []
-  eval_command: "bash competition/minecraft/deploy/reproduce_eval.sh --backend local --suite portal --model \"unsloth/gpt-oss-20b-BF16\" --run-name eval-base --out-dir /tmp/halo-mc-reproduce"
+  generated_with: ["OpenRouter: openai/gpt-oss-20b", "vLLM: unsloth/gpt-oss-20b-BF16 (team survival SFT rollouts)"]
+  eval_command: "bash competition/minecraft/deploy/reproduce_eval.sh --backend local --suite portal --model \"${MODEL:-munichlogiclab/halo-minecraft-gpt-oss-20b-sft-v5}\" --run-name \"${RUN:-halo-portal}\" --out-dir /tmp/halo-mc-reproduce"
   eval_data: "competition/minecraft/mcgame/tasks.py"
-  post: ""              # TBD once X post is published with participant approval
+  post: ""
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
@@ -128,8 +127,8 @@ finetune:
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
   used: "Modal: BF16 LoRA SFT (1x B200, sft-v2-merged -> sft-verified-v5-4x/checkpoint-246), parallel Paper 1.21.4 + Mineflayer controlled 4-task and frozen portal_frame_drill evals (1x H100 vLLM + 6/12 CPU shards), frozen 50-QA rubric eval (1x B200), and checkpoint volume storage (halo-mc-sft). HuggingFace Jobs: cpu-upgrade live Paper 1.21.4 verified portal demo collection (18 episodes) and earlier online GRPO exploration (rtx-pro-6000x2)."
-  url: ""
-  video: ""
+  url: "https://huggingface.co/spaces/munichlogiclab/into-the-nether"
+  video: "https://munichlogiclab-into-the-nether.static.hf.space/assets/ice.mp4"
 
 # ------------------------------------------------------------------------------------------------------------
 # 7. Which submission is judged, and the rest                                                   (every track)
@@ -145,7 +144,7 @@ partner:
 #   - Before the cutoff, for the judged submission: publish your writeup (below), post on X for a
 #     post-training track (finetune.post), push your final code to your public fork, and make your HuggingFace
 #     model and datasets public. Push nothing after the cutoff, to GitHub or to HuggingFace.
-final_review: false
+final_review: true
 # TRAJECTORIES. Some tracks judge how you worked with coding agents and models. If you used agents and don't
 # submit your trajectories, you're not in those tracks. A submission without trajectories is still judged.
 # Trajectories are the session logs your agents saved while you worked, from your own harness too. Send only
@@ -157,6 +156,7 @@ final_review: false
 #      for example trajectories.tar.gz.
 trajectories: []
 builds_on:          # anyone else's published work you reused. You only get credit for what you add on top.
+  - "OpenAI GPT-OSS-20B and unsloth/gpt-oss-20b-BF16, https://huggingface.co/unsloth/gpt-oss-20b-BF16"
   - "Mineflayer, MIT, https://github.com/PrismarineJS/mineflayer (bots on real Minecraft servers)"
   - "mineflayer-pathfinder, MIT, https://github.com/PrismarineJS/mineflayer-pathfinder"
   - "mineflayer-collectblock, MIT, https://github.com/PrismarineJS/mineflayer-collectblock"
@@ -165,8 +165,10 @@ builds_on:          # anyone else's published work you reused. You only get cred
   - "Paper 1.21.4, https://papermc.io (Minecraft server), run with the itzg/minecraft-server image"
   - "Delta-Vector/Hydrus-Minecraft-QA, https://huggingface.co/datasets/Delta-Vector/Hydrus-Minecraft-QA"
   - "Aiwensile2/Minecraft_QA-pairs_Instruction_Dataset, https://huggingface.co/datasets/Aiwensile2/Minecraft_QA-pairs_Instruction_Dataset"
-writeup: ""         # TBD once public writeup is published with participant approval
+writeup: "https://huggingface.co/spaces/munichlogiclab/into-the-nether"
 artifacts:
+  - "competition/minecraft/project-page/results.json"
+  - "competition/minecraft/docs/EXPERIMENTS.md"
   - "competition/minecraft/runs/final-portal-test-2026-12-13/FROZEN_PROTOCOL.json"
   - "competition/minecraft/runs/final-portal-test-2026-12-13/paired_report.json"
   - "competition/minecraft/runs/final-portal-test-2026-12-13/final-portal-sft-verified-v5-4x/summary.json"
@@ -190,10 +192,10 @@ artifacts:
   - "competition/minecraft/runs/verified-portal-demos-2026-12-13/mix_v5_4x_stats.json"
 agents:             # coding agents used: - {name: "Claude Code", model: "..."}
   - {name: "Claude Code", model: "claude-opus-5-5"}
-  - {name: "Antigravity", model: "gemini"}
-  - {name: "Codex", model: "openai-codex"}
-notes: "Private draft (final_review=false) for frozen candidate sft-verified-v5-4x/checkpoint-246 (lineage: unsloth/gpt-oss-20b-BF16 -> sft-v2-merged -> sft-verified-v5-4x/checkpoint-246, seed=42, lr=2e-5, 1 epoch, 4,007 rows, 0 templated synthetic rows). Remaining blockers: (1) public HF checkpoint/dataset, public writeup, and X post not yet published; (2) the portal and 4-task suites rerun on one node with no account or token (reproduce_eval.sh --backend local: Halo's public vLLM image on one GPU plus local Paper 1.21.4 shards; the reported numbers come from the Modal runs of the same agent code), but a portal run takes about 20 min per model and the 4-task suite about 55, past a 30-min rerun budget, and the frozen 50-QA suite still runs on Modal only; (3) earlier 4-task base-bf16 and newer sft-verified-v5-4x ran in separate Modal jobs with disclosed automatic shard retries (see BASELINE_PARITY_AUDIT.md)."
-limitations: "portal_frame_drill starts with provided kit {obsidian:12, cobblestone:16, flint_and_steel:1} and is NOT a from-scratch Nether completion (sft-verified-v5-4x is untested on from-scratch into_the_nether; the earlier 0/8 result was on older sft-knowledge-v3). The n=11 matched portal subset applies only to the recorded comparison (Base 3000003:r1 failed [Errno 104]); reproduce_eval.sh --suite portal runs all 12 keys. All 18 verified portal demos align along the Z axis. Paper level-seed is fixed at halo. On 4-task invalid actions, returned episodes.json is 99 vs 27 and strict first-completed traces are 97 vs 27. Frozen 50-QA dipped -1 vs Base (31/50 -> 30/50) and 4-task deaths were 4 vs 1 on Base."
+  - {name: "Antigravity", model: "Gemini 4 Neon"}
+  - {name: "Codex", model: "GPT-6"}
+notes: "The reported games used Modal. The local Docker reproduction backend serves the public model on one GPU without a Modal token. It has only been checked offline. Offline verification and replays are public. Two original repeats were run per spawn. One independent greedy follow-up used new locations. The full protocols, interruptions and retry counts are in the artifacts. The model repo includes the warm-start adapter in warmstart/."
+limitations: "Materials are supplied in the portal drill. No V5 run from empty inventory through Nether entry has been verified. All training frames share one orientation. All worlds use the same level seed. Baseline and V5 survival runs ran separately. QA fell from 31/50 to 30/50 and deaths rose from 1 to 4. The original comparison has two repeats per location. The manifest asks for at least three."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
