@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Into the Nether · Munich Logic Lab</title>
+<meta name="description" content="A Minecraft experiment in teaching GPT-OSS-20B to build and enter a portal. Watch the agent’s actions, compare the baseline and inspect the evidence.">
+<meta name="theme-color" content="#090a0f">
+<link rel="icon" href="assets/mark.svg">
+<link rel="preload" href="assets/dusk.png" as="image">
+<link rel="stylesheet" href="style.css">
+<script src="evidence.js" defer></script><script src="page.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#replay">Skip to gameplay</a>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 4 Q6 2 8 3 L21 11 Q22.5 12 21 13 L8 21 Q6 22 6 20Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="forward" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M9 20H4v-5m16 0v5h-5"/></symbol>
+</svg>
+<header id="top">
+<div class="landscape" aria-hidden="true"><div class="glow"></div><div id="sparks"></div></div>
+<nav class="wrap"><a class="brand" href="#top"><img src="assets/mark.svg" alt="" width="34" height="36">Munich Logic Lab</a>
+<div class="links"><a href="#replay">Replay</a><a href="#method">Method</a><a href="#results">Results</a></div>
+<a class="data" href="results.json" download="into-the-nether.json">Run data <svg><use href="#download"/></svg></a></nav>
+<div class="hero wrap">
+<div class="eyebrow"><span class="star" aria-hidden="true"></span>White Circle Halo <b>/</b> Research project</div>
+<h1>Into the <em>Nether</em></h1>
+<p>Teaching GPT-OSS-20B to build a portal and enter the Nether in Minecraft, one tool call at a time.</p>
+<div class="buttons"><a class="primary" id="watch" href="#replay"><svg><use href="#play"/></svg>Watch the run</a><a href="#results">See results <svg><use href="#down"/></svg></a></div>
+</div>
+<div class="herofooter wrap"><span>Francisco Kusch <b>·</b> Leonard Konrad <b>·</b> Christoph Waffler</span><span class="mono">December 2026</span></div>
+</header>
+<main>
+<section id="replay" class="wrap">
+<div class="kicker"><i>01</i> Episode replay</div>
+<div class="section-top"><h2>Seventeen moves to <em>cross over.</em></h2>
+<div class="switch" aria-label="Choose a recorded run"><button data-run="ice" aria-pressed="true">Frozen ocean</button><button data-run="jungle" aria-pressed="false">Jungle</button></div></div>
+<p class="intro">The agent reads a text description of the world and picks one tool per turn. The video shows what a spectator saw. Follow the build or step through the decisions yourself.</p>
+<div class="player">
+<div class="film">
+<div class="screen" id="screen">
+<video id="film" playsinline muted preload="metadata" poster="assets/ice.jpg" src="assets/ice.mp4" aria-label="Recorded Minecraft run by GPT-OSS-20B"></video>
+<div class="badge mono"><span></span> SFT V5 <b>/</b> 4×</div>
+<button id="centerPlay" aria-label="Play run"><svg><use href="#play"/></svg></button>
+</div>
+<div class="controls"><button id="toggle" aria-label="Play"><svg><use href="#play"/></svg></button><span id="time">0:00</span><input id="seek" type="range" min="0" max="27" value="0" step="0.05" aria-label="Seek video"><span id="length">0:27</span><button id="speed" aria-label="Change playback speed">1×</button><button id="wide" aria-label="Full screen"><svg><use href="#expand"/></svg></button></div>
+</div>
+<div class="trace">
+<div class="trace-head"><span class="mono">Action trace</span><div class="arrows"><button aria-label="Previous action" id="prev"><svg class="flip"><use href="#forward"/></svg></button><button id="next" aria-label="Next action"><svg><use href="#forward"/></svg></button></div></div>
+<div class="diagram" aria-hidden="true"><svg id="frame" viewBox="0 0 260 202"></svg></div>
+<div class="trace-caption"><div class="mono" id="step"></div><h3 id="action"></h3><p id="why"></p><code id="call"></code></div>
+<div class="ticks" id="ticks" aria-label="Jump to a game action"></div>
+</div></div>
+<div class="caption"><span id="clipMeta"></span><span>2 fps recording · Approximate cue points</span></div>
+<details class="transcript"><summary>Read the 17-step action trace</summary><p>We wrote these explanations from the recorded tool calls and server responses. They describe the purpose of each step, without quoting the model’s internal reasoning.</p><ol id="steps"></ol></details>
+<div class="compare">
+<div><div class="mono smalltitle">Baseline footage</div><h3>Same spawn, different decisions.</h3><p id="baseNote"></p><p class="fine">Both agents received 12 obsidian, 16 cobblestone and flint and steel. This drill isolates construction and entry. Gathering materials from scratch remains untested for V5.</p><button class="pair-btn" id="compareBoth" aria-haspopup="dialog">Watch side by side ↗</button></div>
+<figure><video id="baseFilm" controls muted playsinline preload="none" poster="assets/base-ice.jpg" src="assets/base-ice.mp4" aria-label="Base model replay at ten times recorded speed"></video><figcaption class="caption"><span>Base BF16 · 10× speed</span><span id="baseCaption"></span></figcaption></figure>
+</div>
+</section>
+<dialog id="duel" aria-labelledby="duelTitle">
+<div class="trace-head"><h3 id="duelTitle"></h3><button id="closeDuel" aria-label="Close comparison" autofocus>×</button></div>
+<div class="duo">
+<figure><video id="leftFilm" controls playsinline muted aria-label="Base model replay"></video><figcaption class="caption"><span>Base BF16 · 10×</span><span id="leftEnd"></span></figcaption></figure>
+<figure><video id="rightFilm" controls playsinline muted aria-label="Trained model replay"></video><figcaption class="caption"><span>V5 · Recorded speed</span><span>17 turns · Entered</span></figcaption></figure>
+</div>
+<button id="replayBoth" class="pair-btn">Restart both</button>
+<p class="fine">The baseline is sped up 10×. Use each player to inspect individual moments.</p>
+</dialog>
+<section class="band" id="method"><div class="wrap">
+<div class="kicker"><i>02</i> Method</div>
+<h2>How the agent <em>learned.</em></h2>
+<p class="intro">A script built portals on live Paper servers. We kept demonstrations only when the server confirmed entry into the Nether. At evaluation time, the model chose every action itself.</p>
+<div class="pipeline">
+<article><div id="samples" class="picture" aria-hidden="true"></div><div class="mono">01 / Collect</div><h3>18 verified runs</h3><p>We recorded placements across 14 biomes. We reserved two runs for validation and trained on 16. All frames faced the same way.</p></article>
+<article><div id="mix" class="picture" aria-hidden="true"></div><div class="mono">02 / Fine-tune</div><h3>272 examples, four times</h3><p>We repeated each portal action four times alongside 2,204 gameplay and 715 question-answer examples. Halo trained the resulting 4,007 rows for one epoch.</p></article>
+<article><div id="loop" class="picture" aria-hidden="true"><svg viewBox="0 0 270 112"><rect x="4" y="34" width="79" height="44" rx="6"/><rect x="184" y="34" width="82" height="44" rx="6"/><path d="M83 44H184m-7-6 7 6-7 6M184 68H83m7-6-7 6 7 6"/><text x="44" y="60">Agent</text><text x="225" y="60">Paper</text><text x="134" y="29">tool call</text><text x="134" y="92">observation</text><circle r="3" cy="44" cx="85"/><circle r="3" cy="68" cx="184"/></svg></div><div class="mono">03 / Evaluate</div><h3>One action per turn</h3><p>Mineflayer executes the model’s tool calls. The game reports blocks, inventory and action outcomes. Only a real dimension change counts as success.</p></article>
+</div>
+</div></section>
+<section class="wrap" id="results">
+<div class="kicker"><i>03</i> Results</div>
+<h2>Did the skill <em>transfer?</em></h2>
+<p class="intro">At temperature 1, the trained model crossed twice and the base model never crossed. We tested six new spawn locations twice each on the same underlying world seed.</p>
+<div class="results-grid">
+<div><h3>Held-out portal attempts</h3><p>Each square is one attempt. Select a square to see how far the agent got.</p><div id="outcomes"></div>
+<div class="legend"><span>Entered</span><span>Incomplete</span><span>Server error</span></div>
+<div id="detail" role="status"></div></div>
+<figure class="stat"><strong>2<em>/11</em></strong><h3>Matched wins for V5</h3><p>Base scored 0/11. One base connection failed, leaving 11 comparable pairs. Counting all 12 V5 attempts gives 2/12. Both wins took 17 turns.</p></figure>
+</div>
+<div class="experiment">
+<div><div class="mono smalltitle">Development experiment</div><h3>What changed reliability?</h3><p>On six development locations, giving the examples more weight helped. With the resulting model frozen, switching to greedy decoding improved performance again. Greedy decoding takes the most likely next token.</p></div>
+<figure id="bars"><figcaption>Nether entries out of 12 attempts</figcaption></figure>
+</div>
+<div id="confirmation" class="experiment" hidden>
+<div><div class="mono smalltitle">Fresh locations · Temperature 0</div>
+<h3>Which block stopped the build?</h3>
+<div class="scores"><div><strong id="baseScore"></strong><span>Base · Matched</span></div><div><strong id="v5Score"></strong><span>V5 · Matched</span></div></div>
+<p id="checkText"></p>
+<p>On turn 12, leaves blocked the top of the second pillar in all three failed V5 runs. In the other three, the block went in and the agent crossed five turns later.</p>
+<p class="fine">This small follow-up used different locations from the original test. We can’t isolate the effect of temperature across the two tests.</p></div>
+<figure><video id="crimson" controls muted playsinline preload="none" poster="assets/crimson.jpg" src="assets/crimson.mp4" aria-label="V5 crossing from sparse jungle into the Crimson Forest"></video><figcaption class="caption"><span>V5 · Sparse jungle → Crimson Forest</span><span>4000001 · Unpaired</span></figcaption></figure>
+</div>
+<div class="other"><h3>What happened to the other skills?</h3><p>Across 48 paired gameplay episodes both models solved 45. On the 43 they both solved, V5 needed 14.3% fewer turns. The model lost one point on a separate 50-question Minecraft rubric.</p>
+<table><thead><tr><th>Measure</th><th>Base BF16</th><th>V5 · 4×</th></tr></thead><tbody>
+<tr><td>Wood / stone tools</td><td>24 / 24</td><td>24 / 24</td></tr>
+<tr><td>Smelting</td><td>11 / 12</td><td>11 / 12</td></tr>
+<tr><td>Iron pickaxe</td><td>10 / 12</td><td>10 / 12</td></tr>
+<tr><td>Turns on shared wins</td><td>1,470</td><td>1,260</td></tr>
+<tr><td>Invalid actions</td><td>97</td><td>27</td></tr>
+<tr><td>Deaths</td><td>1</td><td>4</td></tr>
+<tr><td>Knowledge rubric</td><td>31 / 50</td><td>30 / 50</td></tr></tbody></table>
+<p class="fine">First completed runs count. Two connection failures triggered automatic retries. Using the runner’s returned rows instead gives 1,474 vs 1,261 turns and 99 vs 27 invalid actions. Solve counts are unchanged.</p></div>
+</section>
+<section id="notes" class="band"><div class="wrap">
+<div class="kicker"><i>04</i> Field notes</div><h2>Where it <em>breaks.</em></h2>
+<div class="stills">
+<figure><img src="assets/blocked.jpg" loading="lazy" alt="View from a failed construction attempt near trees"><figcaption>01 / Obstructed terrain</figcaption><p>At one spawn, oak leaves blocked a pillar on both tries. The model struggled to recover after placing the first row.</p></figure>
+<figure><img src="assets/ice-wide.jpg" loading="lazy" alt="Obsidian viewed against a frozen ocean"><figcaption>02 / Frame geometry</figcaption><p>Four of twelve attempts reached the six-block milestone. Only two completed a hollow frame. Both then reached the Nether.</p></figure>
+<figure><img src="assets/nether.jpg" loading="lazy" alt="The view inside the Nether immediately after crossing"><figcaption>03 / Beyond the portal</figcaption><p>The server confirmed the Nether Wastes and Soul Sand Valley. The small sample and fixed world limit how far we can generalize.</p></figure>
+</div>
+</div></section>
+<section class="wrap" id="research">
+<div class="kicker"><i>05</i> Research record</div><h2>Behind the <em>runs.</em></h2>
+<details><summary>Model and training recipe</summary><p>We started from <a href="https://huggingface.co/unsloth/gpt-oss-20b-BF16">GPT-OSS-20B BF16</a>, then used our team’s SFT v2 gameplay checkpoint as the starting point for V5. Halo trained LoRA adapters at rank 64 and alpha 128, with seed 42, learning rate 0.00002 and one epoch. We evaluated the merged checkpoint at step 246. Earlier GRPO experiments are separate from this candidate.</p></details>
+<details><summary>Evaluation protocol and limitations</summary><p>On Paper 1.21.4, each fresh world used the level seed “halo”. Both models had the same 15 tools, task description, starting inventory and spawn coordinates. Entity positions and elapsed time could vary. We retained the last three full observations. Each portal attempt had up to 60 turns and 10 minutes of game time.</p><p>The original held-out protocol used temperature 1.0 at locations 3000000–3000005. The failed baseline episode was 3000003, repeat 1. We kept the first finished run when a shard repeated. Development locations 2000001–2000006 and demonstration locations 500001–500045 were separate. Scores on development locations informed the decoding experiment.</p></details>
+<details><summary>Training data and reproduction</summary>
+<p>Our <code>mc-sft-verified-mix-v5-4x</code> dataset combines live gameplay and verified portal actions with questions filtered from <a href="https://huggingface.co/datasets/Delta-Vector/Hydrus-Minecraft-QA">Hydrus Minecraft QA</a> and <a href="https://huggingface.co/datasets/Aiwensile2/Minecraft_QA-pairs_Instruction_Dataset">Minecraft QA Pairs</a>. We screened questions for overlap with both evaluation sets.</p>
+<p>Download the <a href="results.json" download>episode records</a> to inspect individual runs. To check the original portal, gameplay and knowledge scores from the project checkout, run</p>
+<pre>bash competition/minecraft/deploy/reproduce_eval.sh --verify-local</pre>
+<p>For a live comparison, run the portal suite once per model in the same Modal workspace. Set <code>MODEL</code> to the base model ID or merged V5 checkpoint and choose a unique <code>RUN</code> name.</p>
+<pre>bash competition/minecraft/deploy/reproduce_eval.sh --suite portal --model "$MODEL" --run-name "$RUN" --out-dir /tmp/halo-mc-reproduce</pre>
+<p>For the separate greedy follow-up, use a fresh run name and append these options.</p>
+<pre>--temperature 0 --portal-seeds 4000000,4000001,4000002,4000003,4000004,4000005 --portal-repeats 0</pre></details>
+<details><summary>Platforms used</summary><p>We used Modal for supervised fine-tuning, storage and evaluation. V5 trained on one B200 for 246 steps. For each portal comparison we requested one H100 per model to serve vLLM and six CPU shards per model to run Paper. The four-task check used twelve shards per model. Hugging Face Jobs provided CPU instances for live demonstration collection and two RTX PRO 6000 GPUs for earlier GRPO experiments.</p></details>
+<details><summary>Data, credits and media</summary><p>Munich Logic Lab built this study for the <a href="https://github.com/whitecircle/halo/tree/competition">White Circle Halo Competition</a>. Team lead: @PanchoK50. The team used Halo, Paper, Mineflayer and vLLM. The visual cover is an AI illustration. The videos and stills come from the team’s recorded game sessions. All footage is silent. The animated build is a reconstruction from logged coordinates.</p><p><a href="results.json" download>Download the episode records and action traces</a></p></details>
+</section>
+</main>
+<footer><div class="wrap"><a class="brand" href="#top"><img src="assets/mark.svg" alt="" width="29">Munich Logic Lab</a><span>White Circle Halo Competition · 2026</span><a href="#top">Back to top ↑</a></div></footer>
+</body></html>

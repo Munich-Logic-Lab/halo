@@ -4,12 +4,13 @@
   "never_use_for_tuning": true,
   "temperature": 0.0,
   "hardware_eval": "Modal 1x H100 vLLM (modal_eval.py) + 6 CPU Paper 1.21.4 shards",
-  "disclosed_early_stop": "greedy-portal-base-bf16 (ap-iEg1WWt53cj0bFW9GXvlUb) was proactively stopped at $2.845 combined (settled $2.966 <= $3.20 hard ceiling) after 4/6 Base episodes completed (4000000, 4000002, 4000004, 4000005). Partial traces for 4000001 and 4000003 are preserved below.",
+  "disclosed_early_stop": "greedy-portal-base-bf16 (ap-iEg1WWt53cj0bFW9GXvlUb) was proactively stopped at $2.845 combined (latest reported billing as of 2026-12-13 18:49 CET: $3.004 <= $3.20 hard ceiling; Modal billing may still lag briefly) after 4/6 Base episodes completed (4000000, 4000002, 4000004, 4000005). Partial traces for 4000001 and 4000003 are preserved below.",
   "modal_costs_usd": {
     "greedy_portal_sft_verified_v5_4x": 0.992,
-    "greedy_portal_base_bf16": 1.974,
-    "pair_total": 2.966,
-    "hard_ceiling": 3.2
+    "greedy_portal_base_bf16": 2.012,
+    "pair_total": 3.004,
+    "hard_ceiling": 3.2,
+    "billing_note": "Latest reported Modal billing via `modal billing report --for today --json` at 2026-12-13 18:49 CET (unfinalized)."
   },
   "matched_completed_seeds": [
     4000000,
