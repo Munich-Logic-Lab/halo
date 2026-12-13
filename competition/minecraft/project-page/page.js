@@ -141,13 +141,42 @@ notes.forEach(([title],i)=>{
   const b=document.createElement('button');b.title=(i+1)+' · '+title;b.setAttribute('aria-label',b.title);b.onclick=()=>jump(i);$('ticks').append(b);
 });
 $('prev').onclick=()=>jump(index-1);$('next').onclick=()=>jump(index+1);
+const survivalFilms=[$('survivalFilm'),$('survivalBase')];
 $('watch').addEventListener('click',event=>{
-  if(innerWidth<700){
-    event.preventDefault();
-    document.querySelector('.player').scrollIntoView({block:'start'});
-  }
-  seekTo(0);play()
+  event.preventDefault();
+  $('survivalFilm').scrollIntoView({block:'center'});
+  $('survivalFilm').currentTime=0;
+  $('survivalFilm').play().catch(()=>$('survivalFilm').focus());
 });
+for(const player of [...survivalFilms,film,base,$('crimson')]){
+  player.addEventListener('play',()=>{
+    for(const other of [...survivalFilms,film,base,$('crimson')])if(other!==player)other.pause();
+  });
+}
+const checkpoints=[
+  ['Oak logs','mined','oak_log','The first attempt to mine iron fails. V5 heads north and harvests oak for planks and sticks.'],
+  ['Wooden pickaxe','crafted','wooden_pickaxe','V5 tries to craft without a table, then builds one and collects more planks. The wooden pickaxe lets it mine stone.'],
+  ['Stone pickaxe','crafted','stone_pickaxe','The wooden pickaxe cannot mine iron. V5 digs up three cobblestone and crafts a stone pickaxe.'],
+  ['Raw iron','mined','iron_ore','V5 mines its first iron ore. It still needs more stone for a furnace and fuel to smelt the ore.'],
+  ['First ingot','smelted','iron_ingot','V5 fuels the furnace with oak planks. The baseline uses coal and smelts two ingots in its first batch.'],
+  ['Iron pickaxe','crafted','iron_pickaxe','V5 tries to craft with only two ingots. It returns to the furnace for a third and finishes the pickaxe on the next turn.']
+];
+for(const [title,verb,item,note] of checkpoints){
+  const button=document.createElement('button');
+  const times=['survival','base-survival'].map(key=>{
+    const row=study.survival_replays[key].events.find(x=>x.outcome.includes('ok: '+verb+' ') && x.outcome.split(' ')[5]?.replace(/,$/,'')===item);
+    if(!row)throw new Error('Missing survival event '+item);
+    return row.turn;
+  });
+  button.textContent=title;
+  button.onclick=()=>{
+    for(const el of $('checkpoints').children)el.setAttribute('aria-pressed',String(button===el));
+    $('milestoneTurns').textContent='V5 turn '+times[0]+'  /  Base turn '+times[1];
+    $('milestoneNote').textContent=note;
+  };
+  $('checkpoints').append(button);
+}
+$('checkpoints').firstChild.click();
 const pair=[$('leftFilm'),$('rightFilm')];
 function restartPair(){
   for(const video of pair){
@@ -156,7 +185,7 @@ function restartPair(){
   }
 }
 $('compareBoth').onclick=()=>{
-  film.pause();base.pause();$('crimson').pause();
+  film.pause();base.pause();$('crimson').pause();survivalFilms.forEach(el=>el.pause());
   $('duelTitle').textContent=specs[mode].name;
   $('leftEnd').textContent=$('baseCaption').textContent;
   [base,film].forEach((el,i)=>{pair[i].poster=el.poster;pair[i].src=el.src});
@@ -178,9 +207,6 @@ $('wide').onclick=async()=>{
 };
 document.addEventListener('fullscreenchange',()=>{film.controls=Boolean(document.fullscreenElement)});
 film.onplay=controls;film.onpause=controls;film.onended=controls;
-base.onplay=()=>{film.pause();$('crimson').pause()};
-$('crimson').onplay=()=>{film.pause();base.pause()};
-film.addEventListener('play',()=>$('crimson').pause());
 film.ontimeupdate=film.onseeked=()=>tick(pending??film.currentTime);
 film.onloadedmetadata=()=>{
   film.playbackRate=speed;seek.max=film.duration;$('length').textContent=clock(film.duration);

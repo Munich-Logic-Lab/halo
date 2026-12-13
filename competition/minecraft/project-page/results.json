@@ -2583,5 +2583,647 @@
       ],
       "base": []
     }
+  },
+  "survival_replays": {
+    "survival": {
+      "seed": 1000002,
+      "repeat": 1,
+      "task": "iron_age",
+      "episode_id": "bfa9e6e642e7479b8326773c8dc5590c",
+      "turns": 35,
+      "initial_inventory": [],
+      "video_speed": 8,
+      "events": [
+        {
+          "turn": 2,
+          "tool": "mine",
+          "outcome": "last action: failed: iron_ore needs one of stone_pickaxe, iron_pickaxe, diamond_pickaxe, netherite_pickaxe; mined 0 so far"
+        },
+        {
+          "turn": 4,
+          "tool": "explore",
+          "outcome": "last action: ok: walked 28 blocks north"
+        },
+        {
+          "turn": 6,
+          "tool": "mine",
+          "outcome": "last action: ok: mined 1 oak_log, got oak_log 1"
+        },
+        {
+          "turn": 7,
+          "tool": "craft",
+          "outcome": "last action: ok: crafted 4 oak_planks"
+        },
+        {
+          "turn": 8,
+          "tool": "craft",
+          "outcome": "last action: ok: crafted 4 stick"
+        },
+        {
+          "turn": 9,
+          "tool": "craft",
+          "outcome": "last action: failed: missing oak_planks 1 to craft 1 wooden_pickaxe"
+        },
+        {
+          "turn": 10,
+          "tool": "mine",
+          "outcome": "last action: ok: mined 1 oak_log, got oak_log 1"
+        },
+        {
+          "turn": 11,
+          "tool": "craft",
+          "outcome": "last action: ok: crafted 4 oak_planks"
+        },
+        {
+          "turn": 12,
+          "tool": "craft",
+          "outcome": "last action: failed: no crafting_table within 32 blocks or in the inventory; craft one first"
+        },
+        {
+          "turn": 13,
+          "tool": "craft",
+          "outcome": "last action: ok: crafted 1 crafting_table"
+        },
+        {
+          "turn": 14,
+          "tool": "craft",
+          "outcome": "last action: failed: missing oak_planks 1 to craft 1 wooden_pickaxe"
+        },
+        {
+          "turn": 15,
+          "tool": "mine",
+          "outcome": "last action: ok: mined 1 oak_log, got oak_log 1"
+        },
+        {
+          "turn": 16,
+          "tool": "craft",
+          "outcome": "last action: ok: crafted 4 oak_planks"
+        },
+        {
+          "turn": 17,
+          "tool": "mine",
+          "outcome": "last action: failed: iron_ore needs one of stone_pickaxe, iron_pickaxe, diamond_pickaxe, netherite_pickaxe; mined 0 so far"
+        },
+        {
+          "turn": 18,
+          "tool": "craft",
+          "outcome": "last action: ok: crafted 1 wooden_pickaxe at the crafting table at -1703940 67 -1097780"
+        },
+        {
+          "turn": 19,
+          "tool": "mine",
+          "outcome": "last action: failed: iron_ore needs one of stone_pickaxe, iron_pickaxe, diamond_pickaxe, netherite_pickaxe; mined 0 so far"
+        },
+        {
+          "turn": 20,
+          "tool": "equip",
+          "outcome": "last action: ok: equipped wooden_pickaxe in hand"
+        },
+        {
+          "turn": 21,
+          "tool": "mine",
+          "outcome": "last action: ok: mined 3 stone, got dirt 3, cobblestone 3"
+        },
+        {
+          "turn": 22,
+          "tool": "craft",
+          "outcome": "last action: ok: crafted 1 stone_pickaxe at the crafting table at -1703940 67 -1097780"
+        },
+        {
+          "turn": 23,
+          "tool": "mine",
+          "outcome": "last action: ok: mined 1 iron_ore, got dirt 1, cobblestone 2, raw_iron 1"
+        },
+        {
+          "turn": 24,
+          "tool": "mine",
+          "outcome": "last action: ok: mined 6 stone, got cobblestone 11"
+        },
+        {
+          "turn": 25,
+          "tool": "craft",
+          "outcome": "last action: ok: crafted 1 furnace at the crafting table at -1703940 67 -1097780"
+        },
+        {
+          "turn": 26,
+          "tool": "smelt",
+          "outcome": "last action: ok: smelted 1 iron_ingot from raw_iron with oak_planks at the furnace at -1703938 68 -1097781"
+        },
+        {
+          "turn": 27,
+          "tool": "mine",
+          "outcome": "last action: ok: mined 2 iron_ore, got dirt 2, cobblestone 23, raw_iron 2"
+        },
+        {
+          "turn": 28,
+          "tool": "smelt",
+          "outcome": "last action: ok: smelted 1 iron_ingot from raw_iron with oak_planks at the furnace at -1703938 68 -1097781"
+        },
+        {
+          "turn": 29,
+          "tool": "craft",
+          "outcome": "last action: failed: missing oak_planks 1 to craft 4 stick"
+        },
+        {
+          "turn": 30,
+          "tool": "mine",
+          "outcome": "last action: ok: mined 1 oak_log, got oak_log 1"
+        },
+        {
+          "turn": 31,
+          "tool": "craft",
+          "outcome": "last action: ok: crafted 4 oak_planks"
+        },
+        {
+          "turn": 32,
+          "tool": "craft",
+          "outcome": "last action: ok: crafted 4 stick"
+        },
+        {
+          "turn": 33,
+          "tool": "craft",
+          "outcome": "last action: failed: missing iron_ingot 1 to craft 1 iron_pickaxe"
+        },
+        {
+          "turn": 34,
+          "tool": "smelt",
+          "outcome": "last action: ok: smelted 1 iron_ingot from raw_iron with oak_planks at the furnace at -1703938 68 -1097781"
+        },
+        {
+          "turn": 35,
+          "tool": "craft",
+          "outcome": "last action: ok: crafted 1 iron_pickaxe at the crafting table at -1703940 67 -1097780"
+        }
+      ]
+    },
+    "base-survival": {
+      "seed": 1000002,
+      "repeat": 1,
+      "task": "iron_age",
+      "episode_id": "f96eafdb332f4141bbd855e19cb8fa4e",
+      "turns": 94,
+      "initial_inventory": [],
+      "video_speed": 24,
+      "events": [
+        {
+          "turn": 2,
+          "tool": "mine",
+          "outcome": "last action: failed: iron_ore needs one of stone_pickaxe, iron_pickaxe, diamond_pickaxe, netherite_pickaxe; mined 0 so far"
+        },
+        {
+          "turn": 3,
+          "tool": "craft",
+          "outcome": "last action: failed: missing stick 2, 3 of cobbled_deepslate, blackstone or cobblestone to craft 1 stone_pickaxe"
+        },
+        {
+          "turn": 5,
+          "tool": "scan",
+          "outcome": "last action: failed: scan: 'radius' must be at most 6, got 10"
+        },
+        {
+          "turn": 7,
+          "tool": "mine",
+          "outcome": "last action: failed: iron_ore needs one of stone_pickaxe, iron_pickaxe, diamond_pickaxe, netherite_pickaxe; mined 0 so far"
+        },
+        {
+          "turn": 8,
+          "tool": "explore",
+          "outcome": "last action: ok: walked 16 blocks north"
+        },
+        {
+          "turn": 9,
+          "tool": "explore",
+          "outcome": "last action: ok: walked 26 blocks west"
+        },
+        {
+          "turn": 10,
+          "tool": "explore",
+          "outcome": "last action: ok: walked 26 blocks south"
+        },
+        {
+          "turn": 11,
+          "tool": "explore",
+          "outcome": "last action: ok: walked 46 blocks east"
+        },
+        {
+          "turn": 12,
+          "tool": "mine",
+          "outcome": "last action: failed: stone needs one of wooden_pickaxe, stone_pickaxe, golden_pickaxe, iron_pickaxe, diamond_pickaxe, netherite_pickaxe; mined 0 so far"
+        },
+        {
+          "turn": 13,
+          "tool": "explore",
+          "outcome": "last action: ok: walked 48 blocks south"
+        },
+        {
+          "turn": 14,
+          "tool": "explore",
+          "outcome": "last action: failed: explore timed out after 120s"
+        },
+        {
+          "turn": 15,
+          "tool": "scan",
+          "outcome": "last action: ok: looking at: none; blocks(r=6): tall_seagrass(-1703914 61 -1097664), tall_seagrass(-1703914 60 -1097664), water(-1703915 61 -1097664), w"
+        },
+        {
+          "turn": 16,
+          "tool": "scan",
+          "outcome": "last action: ok: looking at: none; blocks(r=3): tall_seagrass(-1703914 61 -1097664), tall_seagrass(-1703914 60 -1097664), water(-1703915 61 -1097664), w"
+        },
+        {
+          "turn": 17,
+          "tool": "explore",
+          "outcome": "last action: ok: walked 58 blocks north"
+        },
+        {
+          "turn": 18,
+          "tool": "explore",
+          "outcome": "last action: ok: walked 56 blocks west"
+        },
+        {
+          "turn": 19,
+          "tool": "craft",
+          "outcome": "last action: failed: missing 2 of pale_oak_planks, cherry_planks, bamboo_planks, mangrove_planks, warped_planks, crimson_planks, dark_oak_planks, acacia"
+        },
+        {
+          "turn": 20,
+          "tool": "mine",
+          "outcome": "last action: failed: mined 0 of 1 spruce_log; no more spruce_log within 48 blocks"
+        },
+        {
+          "turn": 21,
+          "tool": "mine",
+          "outcome": "last action: failed: mined 0 of 1 oak_log; no more oak_log within 48 blocks"
+        },
+        {
+          "turn": 22,
+          "tool": "explore",
+          "outcome": "last action: ok: walked 97 blocks north"
+        },
+        {
+          "turn": 23,
+          "tool": "mine",
+          "outcome": "last action: ok: mined 2 oak_log, got oak_log 2"
+        },
+        {
+          "turn": 24,
+          "tool": "craft",
+          "outcome": "last action: ok: crafted 4 oak_planks"
+        },
+        {
+          "turn": 25,
+          "tool": "craft",
+          "outcome": "last action: ok: crafted 4 stick"
+        },
+        {
+          "turn": 26,
+          "tool": "mine",
+          "outcome": "last action: failed: iron_ore needs one of stone_pickaxe, iron_pickaxe, diamond_pickaxe, netherite_pickaxe; mined 0 so far"
+        },
+        {
+          "turn": 29,
+          "tool": "craft",
+          "outcome": "last action: failed: missing oak_planks 1 to craft 1 wooden_pickaxe"
+        },
+        {
+          "turn": 30,
+          "tool": "craft",
+          "outcome": "last action: failed: missing oak_planks 1 to craft 1 wooden_pickaxe"
+        },
+        {
+          "turn": 31,
+          "tool": "craft",
+          "outcome": "last action: ok: crafted 4 oak_planks"
+        },
+        {
+          "turn": 32,
+          "tool": "craft",
+          "outcome": "last action: failed: no crafting_table within 32 blocks or in the inventory; craft one first"
+        },
+        {
+          "turn": 33,
+          "tool": "mine",
+          "outcome": "last action: failed: mine: unknown arguments ['item']; allowed: ['block', 'count']"
+        },
+        {
+          "turn": 34,
+          "tool": "craft",
+          "outcome": "last action: ok: crafted 1 crafting_table"
+        },
+        {
+          "turn": 35,
+          "tool": "craft",
+          "outcome": "last action: failed: missing oak_planks 1 to craft 1 wooden_pickaxe"
+        },
+        {
+          "turn": 36,
+          "tool": "mine",
+          "outcome": "last action: ok: mined 1 oak_log, got oak_log 1"
+        },
+        {
+          "turn": 37,
+          "tool": "craft",
+          "outcome": "last action: failed: missing oak_planks 1 to craft 1 wooden_pickaxe"
+        },
+        {
+          "turn": 38,
+          "tool": "craft",
+          "outcome": "last action: ok: crafted 4 oak_planks"
+        },
+        {
+          "turn": 39,
+          "tool": "mine",
+          "outcome": "last action: failed: iron_ore needs one of stone_pickaxe, iron_pickaxe, diamond_pickaxe, netherite_pickaxe; mined 0 so far"
+        },
+        {
+          "turn": 40,
+          "tool": "craft",
+          "outcome": "last action: failed: missing 3 of cobbled_deepslate, blackstone or cobblestone to craft 1 stone_pickaxe"
+        },
+        {
+          "turn": 41,
+          "tool": "craft",
+          "outcome": "last action: ok: crafted 1 wooden_pickaxe at the crafting table at -1703954 65 -1097819"
+        },
+        {
+          "turn": 42,
+          "tool": "mine",
+          "outcome": "last action: failed: interrupted: running out of air, air 9/20"
+        },
+        {
+          "turn": 43,
+          "tool": "mine",
+          "outcome": "last action: failed: iron_ore needs one of stone_pickaxe, iron_pickaxe, diamond_pickaxe, netherite_pickaxe; mined 0 so far"
+        },
+        {
+          "turn": 44,
+          "tool": "craft",
+          "outcome": "last action: ok: crafted 1 furnace at the crafting table at -1703954 65 -1097819"
+        },
+        {
+          "turn": 45,
+          "tool": "mine",
+          "outcome": "last action: failed: iron_ore needs one of stone_pickaxe, iron_pickaxe, diamond_pickaxe, netherite_pickaxe; mined 0 so far"
+        },
+        {
+          "turn": 46,
+          "tool": "craft",
+          "outcome": "last action: ok: crafted 1 stone_pickaxe at the crafting table at -1703954 65 -1097819"
+        },
+        {
+          "turn": 47,
+          "tool": "mine",
+          "outcome": "last action: ok: mined 2 iron_ore, got andesite 1, dirt 4, raw_iron 2"
+        },
+        {
+          "turn": 48,
+          "tool": "smelt",
+          "outcome": "last action: failed: no coal in the inventory"
+        },
+        {
+          "turn": 49,
+          "tool": "mine",
+          "outcome": "last action: ok: mined 1 coal_ore, got dirt 1, coal 1, cobblestone 3"
+        },
+        {
+          "turn": 50,
+          "tool": "smelt",
+          "outcome": "last action: failed: no free spot beside you to place a furnace"
+        },
+        {
+          "turn": 51,
+          "tool": "place",
+          "outcome": "last action: failed: no free spot beside you; give a position"
+        },
+        {
+          "turn": 52,
+          "tool": "place",
+          "outcome": "last action: failed: -1703948 60 -1097812 holds stone; pick a free spot"
+        },
+        {
+          "turn": 53,
+          "tool": "place",
+          "outcome": "last action: failed: -1703947 60 -1097810 holds coal_ore; pick a free spot"
+        },
+        {
+          "turn": 54,
+          "tool": "place",
+          "outcome": "last action: failed: -1703948 60 -1097812 holds stone; pick a free spot"
+        },
+        {
+          "turn": 55,
+          "tool": "place",
+          "outcome": "last action: failed: -1703945 60 -1097813 holds coal_ore; pick a free spot"
+        },
+        {
+          "turn": 56,
+          "tool": "place",
+          "outcome": "last action: failed: no free spot beside you; give a position"
+        },
+        {
+          "turn": 57,
+          "tool": "place",
+          "outcome": "last action: failed: -1703952 60 -1097811 holds andesite; pick a free spot"
+        },
+        {
+          "turn": 58,
+          "tool": "place",
+          "outcome": "last action: failed: -1703946 60 -1097811 holds coal_ore; pick a free spot"
+        },
+        {
+          "turn": 59,
+          "tool": "place",
+          "outcome": "last action: failed: -1703953 60 -1097818 holds stone; pick a free spot"
+        },
+        {
+          "turn": 60,
+          "tool": "place",
+          "outcome": "last action: failed: -1703946 60 -1097810 holds coal_ore; pick a free spot"
+        },
+        {
+          "turn": 61,
+          "tool": "craft",
+          "outcome": "last action: ok: crafted 4 stick"
+        },
+        {
+          "turn": 62,
+          "tool": "place",
+          "outcome": "last action: failed: failed: Server refused to place furnace at (-1703947, 61, -1097811): the block is still air"
+        },
+        {
+          "turn": 63,
+          "tool": "place",
+          "outcome": "last action: failed: -1703948 61 -1097811 holds stone; pick a free spot"
+        },
+        {
+          "turn": 64,
+          "tool": "place",
+          "outcome": "last action: failed: -1703949 60 -1097811 holds stone; pick a free spot"
+        },
+        {
+          "turn": 65,
+          "tool": "craft",
+          "outcome": "last action: failed: missing iron_ingot 3 to craft 1 iron_pickaxe"
+        },
+        {
+          "turn": 66,
+          "tool": "scan",
+          "outcome": "last action: ok: looking at: stone at -1703946 61 -1097811; blocks(r=1): coal_ore(-1703947 59 -1097811), stone(-1703948 60 -1097811), stone(-1703947 60 "
+        },
+        {
+          "turn": 67,
+          "tool": "smelt",
+          "outcome": "last action: failed: no free spot beside you to place a furnace"
+        },
+        {
+          "turn": 68,
+          "tool": "place",
+          "outcome": "last action: failed: failed: Server refused to place furnace at (-1703947, 61, -1097811): the block is still air"
+        },
+        {
+          "turn": 69,
+          "tool": "craft",
+          "outcome": "last action: failed: missing iron_ingot 3 to craft 1 iron_pickaxe"
+        },
+        {
+          "turn": 70,
+          "tool": "scan",
+          "outcome": "last action: ok: looking at: stone at -1703946 61 -1097811; blocks(r=2): coal_ore(-1703947 59 -1097811), stone(-1703948 60 -1097811), stone(-1703947 60 "
+        },
+        {
+          "turn": 71,
+          "tool": "mine",
+          "outcome": "last action: ok: mined 1 iron_ore, got raw_iron 2"
+        },
+        {
+          "turn": 72,
+          "tool": "place",
+          "outcome": "last action: failed: -1703945 60 -1097809 holds coal_ore; pick a free spot"
+        },
+        {
+          "turn": 73,
+          "tool": "place",
+          "outcome": "last action: failed: -1703944 60 -1097808 holds coal_ore; pick a free spot"
+        },
+        {
+          "turn": 74,
+          "tool": "place",
+          "outcome": "last action: failed: -1703943 61 -1097805 holds stone; pick a free spot"
+        },
+        {
+          "turn": 75,
+          "tool": "place",
+          "outcome": "last action: failed: -1703945 60 -1097807 holds coal_ore; pick a free spot"
+        },
+        {
+          "turn": 76,
+          "tool": "place",
+          "outcome": "last action: failed: -1703942 60 -1097804 holds stone; pick a free spot"
+        },
+        {
+          "turn": 77,
+          "tool": "goto",
+          "outcome": "last action: ok: arrived at -1703942 62 -1097804"
+        },
+        {
+          "turn": 78,
+          "tool": "place",
+          "outcome": "last action: failed: -1703941 60 -1097804 holds stone; pick a free spot"
+        },
+        {
+          "turn": 79,
+          "tool": "goto",
+          "outcome": "last action: ok: arrived at -1703944 67 -1097819"
+        },
+        {
+          "turn": 80,
+          "tool": "mine",
+          "outcome": "last action: ok: mined 1 coal_ore, got dirt 3, coal 1"
+        },
+        {
+          "turn": 81,
+          "tool": "smelt",
+          "outcome": "last action: failed: no free spot beside you to place a furnace"
+        },
+        {
+          "turn": 82,
+          "tool": "mine",
+          "outcome": "last action: ok: mined 2 iron_ore, got cobblestone 49, raw_iron 2"
+        },
+        {
+          "turn": 83,
+          "tool": "place",
+          "outcome": "last action: failed: -1703930 60 -1097813 holds stone; pick a free spot"
+        },
+        {
+          "turn": 84,
+          "tool": "craft",
+          "outcome": "last action: failed: missing iron_ingot 3 to craft 1 iron_pickaxe"
+        },
+        {
+          "turn": 85,
+          "tool": "place",
+          "outcome": "last action: failed: -1703930 60 -1097814 holds stone; pick a free spot"
+        },
+        {
+          "turn": 86,
+          "tool": "place",
+          "outcome": "last action: ok: placed furnace at -1703928 58 -1097814"
+        },
+        {
+          "turn": 87,
+          "tool": "smelt",
+          "outcome": "last action: ok: smelted 2 iron_ingot from raw_iron with coal at the furnace at -1703928 58 -1097814"
+        },
+        {
+          "turn": 88,
+          "tool": "craft",
+          "outcome": "last action: failed: missing iron_ingot 1 to craft 1 iron_pickaxe"
+        },
+        {
+          "turn": 89,
+          "tool": "mine",
+          "outcome": "last action: ok: mined 1 coal_ore, got cobblestone 11, coal 1"
+        },
+        {
+          "turn": 90,
+          "tool": "craft",
+          "outcome": "last action: failed: missing iron_ingot 1 to craft 1 iron_pickaxe"
+        },
+        {
+          "turn": 91,
+          "tool": "goto",
+          "outcome": "last action: ok: arrived at -1703928 60 -1097813"
+        },
+        {
+          "turn": 92,
+          "tool": "smelt",
+          "outcome": "last action: ok: smelted 1 iron_ingot from raw_iron with coal at the furnace at -1703928 58 -1097814"
+        },
+        {
+          "turn": 93,
+          "tool": "mine",
+          "outcome": "last action: ok: mined 1 oak_log, got cobblestone 1, oak_log 1"
+        },
+        {
+          "turn": 94,
+          "tool": "craft",
+          "outcome": "last action: ok: crafted 1 iron_pickaxe at the crafting table at -1703954 65 -1097819"
+        }
+      ]
+    }
+  },
+  "full_task": {
+    "name": "into_the_nether",
+    "model": "sft-knowledge-v3/checkpoint-180",
+    "summary": {
+      "episodes": 8,
+      "solved": 0,
+      "success_rate": 0.0,
+      "mean_objective": 0.4425675675675676,
+      "mean_turns": 293.5,
+      "mean_deaths": 2.75
+    },
+    "V5": "untested"
   }
 }

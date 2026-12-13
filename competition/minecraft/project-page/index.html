@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Into the Nether · Munich Logic Lab</title>
-<meta name="description" content="A Minecraft experiment in teaching GPT-OSS-20B to build and enter a portal. Watch the agent’s actions, compare the baseline and inspect the evidence.">
+<meta name="description" content="Can GPT-OSS-20B survive in Minecraft and reach the Nether from an empty inventory? Follow the agent from its first log to an iron pickaxe, then see a separate portal test.">
 <meta name="theme-color" content="#090a0f">
 <link rel="icon" href="assets/mark.svg">
 <link rel="preload" href="assets/dusk.png" as="image">
@@ -12,7 +12,7 @@
 <script src="evidence.js" defer></script><script src="page.js" defer></script>
 </head>
 <body>
-<a class="skip" href="#replay">Skip to gameplay</a>
+<a class="skip" href="#survival">Skip to gameplay</a>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
 <symbol id="play" viewBox="0 0 24 24"><path d="M6 4 Q6 2 8 3 L21 11 Q22.5 12 21 13 L8 21 Q6 22 6 20Z" fill="currentColor" stroke="none"/></symbol>
 <symbol id="pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor" stroke="none"/></symbol>
@@ -24,22 +24,37 @@
 <header id="top">
 <div class="landscape" aria-hidden="true"><div class="glow"></div><div id="sparks"></div></div>
 <nav class="wrap"><a class="brand" href="#top"><img src="assets/mark.svg" alt="" width="34" height="36">Munich Logic Lab</a>
-<div class="links"><a href="#replay">Replay</a><a href="#method">Method</a><a href="#results">Results</a></div>
+<div class="links"><a href="#survival">Survival</a><a href="#replay">Portal</a><a href="#method">Method</a><a href="#results">Results</a></div>
 <a class="data" href="results.json" download="into-the-nether.json">Run data <svg><use href="#download"/></svg></a></nav>
 <div class="hero wrap">
 <div class="eyebrow"><span class="star" aria-hidden="true"></span>White Circle Halo <b>/</b> Research project</div>
 <h1>Into the <em>Nether</em></h1>
-<p>Teaching GPT-OSS-20B to build a portal and enter the Nether in Minecraft, one tool call at a time.</p>
-<div class="buttons"><a class="primary" id="watch" href="#replay"><svg><use href="#play"/></svg>Watch the run</a><a href="#results">See results <svg><use href="#down"/></svg></a></div>
+<p>Can GPT-OSS-20B start with empty hands in Minecraft and play all the way to the Nether?</p>
+<div class="buttons"><a class="primary" id="watch" href="#survival"><svg><use href="#play"/></svg>Watch survival</a><a href="#replay">Portal test <svg><use href="#down"/></svg></a></div>
 </div>
 <div class="herofooter wrap"><span>Munich Logic Lab <b>·</b> Post-training <b>·</b> GPT-OSS-20B</span><span class="mono">December 2026</span></div>
 </header>
 <main>
+<section id="survival" class="wrap">
+<div class="kicker"><i>01</i> Survival · Empty inventory</div>
+<h2>From the first log to <em>iron.</em></h2>
+<p class="intro">The goal is one uninterrupted run from spawn to the Nether. We haven’t seen the agent finish that journey yet. Here, both models start empty-handed in the same plains biome. Their task ends when they craft an iron pickaxe.</p>
+<div class="duo survival-films">
+<figure><video id="survivalFilm" controls muted playsinline preload="metadata" poster="assets/survival.jpg" src="assets/survival.mp4" aria-label="V5 gathering wood, crafting tools, mining and smelting iron"></video><figcaption class="caption"><span>V5 · 35 turns</span><span>8× recording speed</span></figcaption></figure>
+<figure><video id="survivalBase" controls muted playsinline preload="none" poster="assets/base-survival.jpg" src="assets/base-survival.mp4" aria-label="Base model survival run at the same location"></video><figcaption class="caption"><span>Base BF16 · 94 turns</span><span>24× recording speed</span></figcaption></figure>
+</div>
+<div class="progression">
+<div id="checkpoints" aria-label="Inspect a milestone"></div>
+<div id="milestone" aria-live="polite"><div class="mono smalltitle" id="milestoneTurns"></div><p id="milestoneNote"></p></div>
+</div>
+<p class="fine">One pair of complete recordings at different speeds · Location 1000002, repeat 1. Across all 12 iron pickaxe attempts, each model finished 10. The player shows a spectator’s view. The agent receives text observations.</p>
+<div class="gap-study"><div><div class="mono smalltitle">The missing step</div><h3>Getting the portal materials</h3></div><p>An iron pickaxe gets the agent partway there. It still needs to find resources, obtain or cast obsidian, and light a portal while staying alive. In the full survival task, our earlier V3 model reached the Nether in 0 of 8 attempts. We haven’t tested V5 on that full task yet.</p></div>
+</section>
 <section id="replay" class="wrap">
-<div class="kicker"><i>01</i> Episode replay</div>
+<div class="kicker"><i>02</i> Separate test · Materials supplied</div>
 <div class="section-top"><h2>Seventeen moves to <em>cross over.</em></h2>
 <div class="switch" aria-label="Choose a recorded run"><button data-run="ice" aria-pressed="true">Frozen ocean</button><button data-run="jungle" aria-pressed="false">Jungle</button></div></div>
-<p class="intro">The agent reads a text description of the world and picks one tool per turn. The video shows what a spectator saw. Follow the build or step through the decisions yourself.</p>
+<p class="intro">We reset the world and give the agent obsidian, cobblestone and flint and steel. Can it work out the geometry and get through the portal? Follow each placement in two successful V5 runs.</p>
 <div class="player">
 <div class="film">
 <div class="screen" id="screen">
@@ -72,9 +87,9 @@
 <p class="fine">The baseline is sped up 10×. Use each player to inspect individual moments.</p>
 </dialog>
 <section class="band" id="method"><div class="wrap">
-<div class="kicker"><i>02</i> Method</div>
+<div class="kicker"><i>03</i> Method</div>
 <h2>How the agent <em>learned.</em></h2>
-<p class="intro">A script built portals on live Paper servers. We kept demonstrations only when the server confirmed entry into the Nether. At evaluation time, the model chose every action itself.</p>
+<p class="intro">We first fine-tuned the model on survival gameplay. To teach the final construction sequence, we scripted demonstrations on live Paper servers. We kept demonstrations only when the server confirmed entry into the Nether. At evaluation time, the model chose every action itself.</p>
 <div class="pipeline">
 <article><div id="samples" class="picture" aria-hidden="true"></div><div class="mono">01 / Collect</div><h3>18 verified runs</h3><p>We recorded placements across 14 biomes. We reserved two runs for validation and trained on 16. All frames faced the same way.</p></article>
 <article><div id="mix" class="picture" aria-hidden="true"></div><div class="mono">02 / Fine-tune</div><h3>272 examples, four times</h3><p>We repeated each portal action four times alongside 2,204 gameplay and 715 question-answer examples. Halo trained the resulting 4,007 rows for one epoch.</p></article>
@@ -82,9 +97,9 @@
 </div>
 </div></section>
 <section class="wrap" id="results">
-<div class="kicker"><i>03</i> Results</div>
-<h2>Did the skill <em>transfer?</em></h2>
-<p class="intro">At temperature 1, the trained model crossed twice and the base model never crossed. We tested six new spawn locations twice each on the same underlying world seed.</p>
+<div class="kicker"><i>04</i> Results</div>
+<h2>How often did it <em>cross?</em></h2>
+<p class="intro">In the supplied-materials test at temperature 1, the trained model crossed twice and the base model never crossed. We tested six new spawn locations twice each on the same underlying world seed.</p>
 <div class="results-grid">
 <div><h3>Held-out portal attempts</h3><p>Each square is one attempt. Select a square to see how far the agent got.</p><div id="outcomes"></div>
 <div class="legend"><span>Entered</span><span>Incomplete</span><span>Server error</span></div>
@@ -104,7 +119,7 @@
 <p class="fine">This small follow-up used different locations from the original test. We can’t isolate the effect of temperature across the two tests.</p></div>
 <figure><video id="crimson" controls muted playsinline preload="none" poster="assets/crimson.jpg" src="assets/crimson.mp4" aria-label="V5 crossing from sparse jungle into the Crimson Forest"></video><figcaption class="caption"><span>V5 · Sparse jungle → Crimson Forest</span><span>4000001 · Unpaired</span></figcaption></figure>
 </div>
-<div class="other"><h3>What happened to the other skills?</h3><p>Across 48 paired gameplay episodes both models solved 45. On the 43 they both solved, V5 needed 14.3% fewer turns. The model lost one point on a separate 50-question Minecraft rubric.</p>
+<div class="other"><h3>How well did it play from scratch?</h3><p>Across 48 paired gameplay episodes both models solved 45. On the 43 they both solved, V5 needed 14.3% fewer turns. The model lost one point on a separate 50-question Minecraft rubric.</p>
 <table><thead><tr><th>Measure</th><th>Base BF16</th><th>V5 · 4×</th></tr></thead><tbody>
 <tr><td>Wood / stone tools</td><td>24 / 24</td><td>24 / 24</td></tr>
 <tr><td>Smelting</td><td>11 / 12</td><td>11 / 12</td></tr>
@@ -116,7 +131,7 @@
 <p class="fine">First completed runs count. Two connection failures triggered automatic retries. Using the runner’s returned rows instead gives 1,474 vs 1,261 turns and 99 vs 27 invalid actions. Solve counts are unchanged.</p></div>
 </section>
 <section id="notes" class="band"><div class="wrap">
-<div class="kicker"><i>04</i> Field notes</div><h2>Where it <em>breaks.</em></h2>
+<div class="kicker"><i>05</i> Field notes</div><h2>Where it <em>breaks.</em></h2>
 <div class="stills">
 <figure><img src="assets/blocked.jpg" loading="lazy" alt="View from a failed construction attempt near trees"><figcaption>01 / Obstructed terrain</figcaption><p>At one spawn, oak leaves blocked a pillar on both tries. The model struggled to recover after placing the first row.</p></figure>
 <figure><img src="assets/ice-wide.jpg" loading="lazy" alt="Obsidian viewed against a frozen ocean"><figcaption>02 / Frame geometry</figcaption><p>Four of twelve attempts reached the six-block milestone. Only two completed a hollow frame. Both then reached the Nether.</p></figure>
@@ -124,7 +139,7 @@
 </div>
 </div></section>
 <section class="wrap" id="research">
-<div class="kicker"><i>05</i> Research record</div><h2>Behind the <em>runs.</em></h2>
+<div class="kicker"><i>06</i> Research record</div><h2>Behind the <em>runs.</em></h2>
 <details><summary>Model and training recipe</summary><p>We started from <a href="https://huggingface.co/unsloth/gpt-oss-20b-BF16">GPT-OSS-20B BF16</a>, then used our team’s SFT v2 gameplay checkpoint as the starting point for V5. Halo trained LoRA adapters at rank 64 and alpha 128, with seed 42, learning rate 0.00002 and one epoch. We evaluated the merged checkpoint at step 246. Earlier GRPO experiments are separate from this candidate.</p></details>
 <details><summary>Evaluation protocol and limitations</summary><p>On Paper 1.21.4, each fresh world used the level seed “halo”. Both models had the same 15 tools, task description, starting inventory and spawn coordinates. Entity positions and elapsed time could vary. We retained the last three full observations. Each portal attempt had up to 60 turns and 10 minutes of game time.</p><p>The original held-out protocol used temperature 1.0 at locations 3000000–3000005. The failed baseline episode was 3000003, repeat 1. We kept the first finished run when a shard repeated. Development locations 2000001–2000006 and demonstration locations 500001–500045 were separate. Scores on development locations informed the decoding experiment.</p></details>
 <details><summary>Training data and reproduction</summary>
@@ -136,7 +151,7 @@
 <p>For the separate greedy follow-up, use a fresh run name and append these options.</p>
 <pre>--temperature 0 --portal-seeds 4000000,4000001,4000002,4000003,4000004,4000005 --portal-repeats 0</pre></details>
 <details><summary>Platforms used</summary><p>We used Modal for supervised fine-tuning, storage and evaluation. V5 trained on one B200 for 246 steps. For each portal comparison we requested one H100 per model to serve vLLM and six CPU shards per model to run Paper. The four-task check used twelve shards per model. Hugging Face Jobs provided CPU instances for live demonstration collection and two RTX PRO 6000 GPUs for earlier GRPO experiments.</p></details>
-<details><summary>Data, credits and media</summary><p>Munich Logic Lab built this study for the <a href="https://github.com/whitecircle/halo/tree/competition">White Circle Halo Competition</a>. Team lead: @PanchoK50. The team used Halo, Paper, Mineflayer and vLLM. The visual cover is an AI illustration. The videos and stills come from the team’s recorded game sessions. All footage is silent. The animated build is a reconstruction from logged coordinates.</p><p><a href="results.json" download>Download the episode records and action traces</a></p></details>
+<details><summary>Data, credits and media</summary><p>Munich Logic Lab built this study for the <a href="https://github.com/whitecircle/halo/tree/competition">White Circle Halo Competition</a>. Team lead: @PanchoK50. The team used Halo, Paper, Mineflayer and vLLM. The visual cover is an AI illustration. The videos and stills come from the team’s recorded game sessions. The spectator renderer sometimes shows missing textures in pink. All footage is silent. The animated build is a reconstruction from logged coordinates.</p><p><a href="results.json" download>Download the episode records and action traces</a></p></details>
 </section>
 </main>
 <footer><div class="wrap"><a class="brand" href="#top"><img src="assets/mark.svg" alt="" width="29">Munich Logic Lab</a><span>White Circle Halo Competition · 2026</span><a href="#top">Back to top ↑</a></div></footer>
