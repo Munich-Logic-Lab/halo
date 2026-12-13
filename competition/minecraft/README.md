@@ -1,5 +1,15 @@
 # Minecraft game side
 
+## White Circle submission · December 13
+
+[Live research page](https://huggingface.co/spaces/munichlogiclab/into-the-nether) · [V5 checkpoint and warm-start adapter](https://huggingface.co/munichlogiclab/halo-minecraft-gpt-oss-20b-sft-v5) · [Dataset and rebuild inputs](https://huggingface.co/datasets/munichlogiclab/halo-minecraft-sft-v5) · [Experiment history and replay guide](docs/EXPERIMENTS.md)
+
+The public Hugging Face artifacts are accessible without signing in. We checked access to all nine merged weight shards and the initialization adapter, verified the dataset downloads by SHA-256, and checked all seven recordings against the deployed Space. The final training and validation files rebuild byte for byte. The public Space is served from a copy of [project-page](project-page), so changes to GitHub need a corresponding Space update.
+
+The single-node evaluator from `leo/local-reproduce` is on `main`. The recorded results came from Modal. We have not run a fresh GPU replay of the new Docker backend. The [manifest](../submission.yaml) tracks the X post in `finetune.post`. An empty field means the URL is still outstanding.
+
+**For the writeup** use 45/48 survival solves on both models and 14.3% fewer turns across the 43 shared wins, with 97 versus 27 invalid actions over all 48. The portal result is 0/11 versus 2/11 with supplied materials. The greedy follow-up is separate, 0/4 versus 2/4 matched and 3/6 V5 overall. V5 has no verified continuous empty-inventory run to the Nether. See [the audit](docs/submission-drafts/BASELINE_PARITY_AUDIT.md) for retry counts and [the two successful traces](docs/submission-drafts/FINAL_PORTAL_EVIDENCE_SCRUBBED.md) for exact placements.
+
 This folder holds the game side of our Halo Competition entry: a game service that runs Minecraft episodes
 for a model that picks high-level actions toward the Ender Dragon, behind one contract and several game
 backends. Read this page, then [CONTRACT.md](CONTRACT.md), before changing anything here.
