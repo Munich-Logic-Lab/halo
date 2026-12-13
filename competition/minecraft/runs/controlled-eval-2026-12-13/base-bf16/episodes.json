@@ -1,0 +1,1279 @@
+[
+  {
+    "task": "wood_age",
+    "seed": 1000000,
+    "repeat": 0,
+    "episode_id": "f484e0f474fb4535892d812f8ac20065",
+    "turns": 12,
+    "done": true,
+    "score": {
+      "episode_id": "f484e0f474fb4535892d812f8ac20065",
+      "turns": 12,
+      "task": "wood_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 0,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "smelting",
+    "seed": 1000000,
+    "repeat": 0,
+    "episode_id": "b519be3ea0274ecbac7743e82fa092f0",
+    "turns": 33,
+    "done": true,
+    "score": {
+      "episode_id": "b519be3ea0274ecbac7743e82fa092f0",
+      "turns": 33,
+      "task": "smelting",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "raw_iron",
+        "iron_ingots"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 1,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "wood_age",
+    "seed": 1000000,
+    "repeat": 1,
+    "episode_id": "73cdcf5f992743c181e35c53576859ba",
+    "turns": 14,
+    "done": true,
+    "score": {
+      "episode_id": "73cdcf5f992743c181e35c53576859ba",
+      "turns": 14,
+      "task": "wood_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe"
+      ],
+      "false_claims": 1,
+      "invalid_actions": 1,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "smelting",
+    "seed": 1000000,
+    "repeat": 1,
+    "episode_id": "8bc9cef0244f42a491bc99050bbf4b90",
+    "turns": 43,
+    "done": true,
+    "score": {
+      "episode_id": "8bc9cef0244f42a491bc99050bbf4b90",
+      "turns": 43,
+      "task": "smelting",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "raw_iron",
+        "iron_ingots"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 2,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "wood_age",
+    "seed": 1000001,
+    "repeat": 0,
+    "episode_id": "300616fe975a45a4bedcfb0b142c3039",
+    "turns": 11,
+    "done": true,
+    "score": {
+      "episode_id": "300616fe975a45a4bedcfb0b142c3039",
+      "turns": 11,
+      "task": "wood_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 1,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "smelting",
+    "seed": 1000001,
+    "repeat": 0,
+    "episode_id": "c76f33d753344fe0b3f9b135767de6d0",
+    "turns": 76,
+    "done": true,
+    "score": {
+      "episode_id": "c76f33d753344fe0b3f9b135767de6d0",
+      "turns": 76,
+      "task": "smelting",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "raw_iron",
+        "iron_ingots"
+      ],
+      "false_claims": 1,
+      "invalid_actions": 2,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "wood_age",
+    "seed": 1000001,
+    "repeat": 1,
+    "episode_id": "8610c07ca185491c8090b9bd296f120e",
+    "turns": 16,
+    "done": true,
+    "score": {
+      "episode_id": "8610c07ca185491c8090b9bd296f120e",
+      "turns": 16,
+      "task": "wood_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 2,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "smelting",
+    "seed": 1000001,
+    "repeat": 1,
+    "episode_id": "328e6b2d7e054eb6955c7e9f68943ee3",
+    "turns": 69,
+    "done": true,
+    "score": {
+      "episode_id": "328e6b2d7e054eb6955c7e9f68943ee3",
+      "turns": 69,
+      "task": "smelting",
+      "objective": 0.7647058823529411,
+      "root_reached": false,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "raw_iron"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 5,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "wood_age",
+    "seed": 1000002,
+    "repeat": 0,
+    "episode_id": "843278512cea4cccac165eb68e27a2bf",
+    "turns": 17,
+    "done": true,
+    "score": {
+      "episode_id": "843278512cea4cccac165eb68e27a2bf",
+      "turns": 17,
+      "task": "wood_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 3,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "smelting",
+    "seed": 1000002,
+    "repeat": 0,
+    "episode_id": "b733afdde9644235a0d4a9ef2ddf8227",
+    "turns": 32,
+    "done": true,
+    "score": {
+      "episode_id": "b733afdde9644235a0d4a9ef2ddf8227",
+      "turns": 32,
+      "task": "smelting",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "raw_iron",
+        "iron_ingots"
+      ],
+      "false_claims": 1,
+      "invalid_actions": 2,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "wood_age",
+    "seed": 1000002,
+    "repeat": 1,
+    "episode_id": "df88470791fe47d9b5ed0dd3caeced62",
+    "turns": 21,
+    "done": true,
+    "score": {
+      "episode_id": "df88470791fe47d9b5ed0dd3caeced62",
+      "turns": 21,
+      "task": "wood_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 1,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "smelting",
+    "seed": 1000002,
+    "repeat": 1,
+    "episode_id": "6f2da40938b94b559552fc392bacfccc",
+    "turns": 42,
+    "done": true,
+    "score": {
+      "episode_id": "6f2da40938b94b559552fc392bacfccc",
+      "turns": 42,
+      "task": "smelting",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "raw_iron",
+        "iron_ingots"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 1,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "wood_age",
+    "seed": 1000003,
+    "repeat": 0,
+    "episode_id": "de08cf424a834521af8e148b2cfabf53",
+    "turns": 38,
+    "done": true,
+    "score": {
+      "episode_id": "de08cf424a834521af8e148b2cfabf53",
+      "turns": 38,
+      "task": "wood_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe"
+      ],
+      "false_claims": 1,
+      "invalid_actions": 2,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "smelting",
+    "seed": 1000003,
+    "repeat": 0,
+    "episode_id": "e031599c354a471d9fcf04be4fdd360b",
+    "turns": 30,
+    "done": true,
+    "score": {
+      "episode_id": "e031599c354a471d9fcf04be4fdd360b",
+      "turns": 30,
+      "task": "smelting",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "raw_iron",
+        "iron_ingots"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 1,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "wood_age",
+    "seed": 1000003,
+    "repeat": 1,
+    "episode_id": "4d1e9f6fe17c4bcfbca63f08030b3006",
+    "turns": 27,
+    "done": true,
+    "score": {
+      "episode_id": "4d1e9f6fe17c4bcfbca63f08030b3006",
+      "turns": 27,
+      "task": "wood_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 2,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "smelting",
+    "seed": 1000003,
+    "repeat": 1,
+    "episode_id": "85d44e63c0e54dc3922ed01bd866e24b",
+    "turns": 26,
+    "done": true,
+    "score": {
+      "episode_id": "85d44e63c0e54dc3922ed01bd866e24b",
+      "turns": 26,
+      "task": "smelting",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "raw_iron",
+        "iron_ingots"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 1,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "wood_age",
+    "seed": 1000004,
+    "repeat": 0,
+    "episode_id": "4a676e39d3224c3088e6b26bb53219fa",
+    "turns": 14,
+    "done": true,
+    "score": {
+      "episode_id": "4a676e39d3224c3088e6b26bb53219fa",
+      "turns": 14,
+      "task": "wood_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 1,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "smelting",
+    "seed": 1000004,
+    "repeat": 0,
+    "episode_id": "f982a4b67501474cbea6305b3adab5a5",
+    "turns": 32,
+    "done": true,
+    "score": {
+      "episode_id": "f982a4b67501474cbea6305b3adab5a5",
+      "turns": 32,
+      "task": "smelting",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "raw_iron",
+        "iron_ingots"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 0,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "wood_age",
+    "seed": 1000004,
+    "repeat": 1,
+    "episode_id": "f929334abfff43bfbddeb2bcd8c32644",
+    "turns": 15,
+    "done": true,
+    "score": {
+      "episode_id": "f929334abfff43bfbddeb2bcd8c32644",
+      "turns": 15,
+      "task": "wood_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 1,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "smelting",
+    "seed": 1000004,
+    "repeat": 1,
+    "episode_id": "ecc44a3cdb17468cb46b85bd4a36a596",
+    "turns": 53,
+    "done": true,
+    "score": {
+      "episode_id": "ecc44a3cdb17468cb46b85bd4a36a596",
+      "turns": 53,
+      "task": "smelting",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "raw_iron",
+        "iron_ingots"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 4,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "wood_age",
+    "seed": 1000005,
+    "repeat": 0,
+    "episode_id": "4824ae59ca7f4391bec294b9723b2ca1",
+    "turns": 15,
+    "done": true,
+    "score": {
+      "episode_id": "4824ae59ca7f4391bec294b9723b2ca1",
+      "turns": 15,
+      "task": "wood_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 1,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "smelting",
+    "seed": 1000005,
+    "repeat": 0,
+    "episode_id": "cf45e0f11a28410cb52ab7c18bd5459c",
+    "turns": 26,
+    "done": true,
+    "score": {
+      "episode_id": "cf45e0f11a28410cb52ab7c18bd5459c",
+      "turns": 26,
+      "task": "smelting",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "raw_iron",
+        "iron_ingots"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 3,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "wood_age",
+    "seed": 1000005,
+    "repeat": 1,
+    "episode_id": "fd675fa5b0ea4e15a5e43b2efce5e91b",
+    "turns": 23,
+    "done": true,
+    "score": {
+      "episode_id": "fd675fa5b0ea4e15a5e43b2efce5e91b",
+      "turns": 23,
+      "task": "wood_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 3,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "smelting",
+    "seed": 1000005,
+    "repeat": 1,
+    "episode_id": "b1c0e969aaf14f5a9ca0813fe332f08b",
+    "turns": 98,
+    "done": true,
+    "score": {
+      "episode_id": "b1c0e969aaf14f5a9ca0813fe332f08b",
+      "turns": 98,
+      "task": "smelting",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "raw_iron",
+        "iron_ingots"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 3,
+      "deaths": 1
+    }
+  },
+  {
+    "task": "stone_age",
+    "seed": 1000000,
+    "repeat": 0,
+    "episode_id": "003dea543b3a4ffc8e151cbe929320c8",
+    "turns": 25,
+    "done": true,
+    "score": {
+      "episode_id": "003dea543b3a4ffc8e151cbe929320c8",
+      "turns": 25,
+      "task": "stone_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 3,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "iron_age",
+    "seed": 1000000,
+    "repeat": 0,
+    "episode_id": "09b63d3cd45e4ae785249238cd659994",
+    "turns": 36,
+    "done": true,
+    "score": {
+      "episode_id": "09b63d3cd45e4ae785249238cd659994",
+      "turns": 36,
+      "task": "iron_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "raw_iron",
+        "iron_ingots",
+        "iron_pickaxe"
+      ],
+      "false_claims": 1,
+      "invalid_actions": 3,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "stone_age",
+    "seed": 1000000,
+    "repeat": 1,
+    "episode_id": "9857084c3e9b44c3acd3c8c8244824da",
+    "turns": 42,
+    "done": true,
+    "score": {
+      "episode_id": "9857084c3e9b44c3acd3c8c8244824da",
+      "turns": 42,
+      "task": "stone_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 3,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "iron_age",
+    "seed": 1000000,
+    "repeat": 1,
+    "episode_id": "eee3e30863b24ffa924da06a3da8529e",
+    "turns": 50,
+    "done": true,
+    "score": {
+      "episode_id": "eee3e30863b24ffa924da06a3da8529e",
+      "turns": 50,
+      "task": "iron_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "raw_iron",
+        "iron_ingots",
+        "iron_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 2,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "stone_age",
+    "seed": 1000001,
+    "repeat": 0,
+    "episode_id": "29317537a51645fd8cfa08ba8f08fcee",
+    "turns": 35,
+    "done": true,
+    "score": {
+      "episode_id": "29317537a51645fd8cfa08ba8f08fcee",
+      "turns": 35,
+      "task": "stone_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 2,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "iron_age",
+    "seed": 1000001,
+    "repeat": 0,
+    "episode_id": "c8402f05d0d34e2f86c723eaa9b8b922",
+    "turns": 66,
+    "done": true,
+    "score": {
+      "episode_id": "c8402f05d0d34e2f86c723eaa9b8b922",
+      "turns": 66,
+      "task": "iron_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "raw_iron",
+        "iron_ingots",
+        "iron_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 3,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "stone_age",
+    "seed": 1000001,
+    "repeat": 1,
+    "episode_id": "5252b5801acf40d4923420e751dd2185",
+    "turns": 33,
+    "done": true,
+    "score": {
+      "episode_id": "5252b5801acf40d4923420e751dd2185",
+      "turns": 33,
+      "task": "stone_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 2,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "iron_age",
+    "seed": 1000001,
+    "repeat": 1,
+    "episode_id": "e82c667fac174463aaa2b4224c4a1f3e",
+    "turns": 83,
+    "done": true,
+    "score": {
+      "episode_id": "e82c667fac174463aaa2b4224c4a1f3e",
+      "turns": 83,
+      "task": "iron_age",
+      "objective": 0.5714285714285714,
+      "root_reached": false,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 3,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "stone_age",
+    "seed": 1000002,
+    "repeat": 0,
+    "episode_id": "70fdf01de1e5468db8fc58c15113b6df",
+    "turns": 30,
+    "done": true,
+    "score": {
+      "episode_id": "70fdf01de1e5468db8fc58c15113b6df",
+      "turns": 30,
+      "task": "stone_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 3,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "iron_age",
+    "seed": 1000002,
+    "repeat": 0,
+    "episode_id": "2a71c05f87074214a567c509d096c867",
+    "turns": 49,
+    "done": true,
+    "score": {
+      "episode_id": "2a71c05f87074214a567c509d096c867",
+      "turns": 49,
+      "task": "iron_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "raw_iron",
+        "iron_ingots",
+        "iron_pickaxe"
+      ],
+      "false_claims": 1,
+      "invalid_actions": 3,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "stone_age",
+    "seed": 1000002,
+    "repeat": 1,
+    "episode_id": "d862851a486e429c97125cab4f432464",
+    "turns": 25,
+    "done": true,
+    "score": {
+      "episode_id": "d862851a486e429c97125cab4f432464",
+      "turns": 25,
+      "task": "stone_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 2,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "iron_age",
+    "seed": 1000002,
+    "repeat": 1,
+    "episode_id": "f96eafdb332f4141bbd855e19cb8fa4e",
+    "turns": 94,
+    "done": true,
+    "score": {
+      "episode_id": "f96eafdb332f4141bbd855e19cb8fa4e",
+      "turns": 94,
+      "task": "iron_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "raw_iron",
+        "iron_ingots",
+        "iron_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 4,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "stone_age",
+    "seed": 1000003,
+    "repeat": 0,
+    "episode_id": "eb3d5e83c0824c7187f0d396ddf82714",
+    "turns": 21,
+    "done": true,
+    "score": {
+      "episode_id": "eb3d5e83c0824c7187f0d396ddf82714",
+      "turns": 21,
+      "task": "stone_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 2,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "iron_age",
+    "seed": 1000003,
+    "repeat": 0,
+    "episode_id": "31f07c22dbd840db9008e6c49e8f6be7",
+    "turns": 49,
+    "done": true,
+    "score": {
+      "episode_id": "31f07c22dbd840db9008e6c49e8f6be7",
+      "turns": 49,
+      "task": "iron_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "raw_iron",
+        "iron_ingots",
+        "iron_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 1,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "stone_age",
+    "seed": 1000003,
+    "repeat": 1,
+    "episode_id": "26a665c7bf964f11a2bb68e361dce332",
+    "turns": 20,
+    "done": true,
+    "score": {
+      "episode_id": "26a665c7bf964f11a2bb68e361dce332",
+      "turns": 20,
+      "task": "stone_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 2,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "iron_age",
+    "seed": 1000003,
+    "repeat": 1,
+    "episode_id": "e0e56597637e49fbb86d6ac5f4808efc",
+    "turns": 39,
+    "done": true,
+    "score": {
+      "episode_id": "e0e56597637e49fbb86d6ac5f4808efc",
+      "turns": 39,
+      "task": "iron_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "raw_iron",
+        "iron_ingots",
+        "iron_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 1,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "stone_age",
+    "seed": 1000004,
+    "repeat": 0,
+    "episode_id": "5a724059d8b44c3f80a1e0abbee22fc7",
+    "turns": 19,
+    "done": true,
+    "score": {
+      "episode_id": "5a724059d8b44c3f80a1e0abbee22fc7",
+      "turns": 19,
+      "task": "stone_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 1,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "iron_age",
+    "seed": 1000004,
+    "repeat": 0,
+    "episode_id": "251a66c2ce4846cdbe72616588132f97",
+    "turns": 46,
+    "done": true,
+    "score": {
+      "episode_id": "251a66c2ce4846cdbe72616588132f97",
+      "turns": 46,
+      "task": "iron_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "raw_iron",
+        "iron_ingots",
+        "iron_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 3,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "stone_age",
+    "seed": 1000004,
+    "repeat": 1,
+    "episode_id": "67e45f48aa61454fb2b92703f8ade0b6",
+    "turns": 30,
+    "done": true,
+    "score": {
+      "episode_id": "67e45f48aa61454fb2b92703f8ade0b6",
+      "turns": 30,
+      "task": "stone_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 1,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "iron_age",
+    "seed": 1000004,
+    "repeat": 1,
+    "episode_id": "0d4c36fc23834c85b8af93f4658bc8dc",
+    "turns": 49,
+    "done": true,
+    "score": {
+      "episode_id": "0d4c36fc23834c85b8af93f4658bc8dc",
+      "turns": 49,
+      "task": "iron_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "raw_iron",
+        "iron_ingots",
+        "iron_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 3,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "stone_age",
+    "seed": 1000005,
+    "repeat": 0,
+    "episode_id": "dac7055341e14694adb0d1c13791f257",
+    "turns": 24,
+    "done": true,
+    "score": {
+      "episode_id": "dac7055341e14694adb0d1c13791f257",
+      "turns": 24,
+      "task": "stone_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 1,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "iron_age",
+    "seed": 1000005,
+    "repeat": 0,
+    "episode_id": "46cf22e2e4e14cafb6d589cc560601cf",
+    "turns": 53,
+    "done": true,
+    "score": {
+      "episode_id": "46cf22e2e4e14cafb6d589cc560601cf",
+      "turns": 53,
+      "task": "iron_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "raw_iron",
+        "iron_ingots",
+        "iron_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 3,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "stone_age",
+    "seed": 1000005,
+    "repeat": 1,
+    "episode_id": "acd8da0d8dc34d06bf2fa90d5165f2e4",
+    "turns": 21,
+    "done": true,
+    "score": {
+      "episode_id": "acd8da0d8dc34d06bf2fa90d5165f2e4",
+      "turns": 21,
+      "task": "stone_age",
+      "objective": 1.0,
+      "root_reached": true,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 1,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "iron_age",
+    "seed": 1000005,
+    "repeat": 1,
+    "episode_id": "6e058b30536048c4ae7092557e8b2ea4",
+    "turns": 67,
+    "done": true,
+    "score": {
+      "episode_id": "6e058b30536048c4ae7092557e8b2ea4",
+      "turns": 67,
+      "task": "iron_age",
+      "objective": 0.5714285714285714,
+      "root_reached": false,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 4,
+      "deaths": 0
+    }
+  }
+]

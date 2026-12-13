@@ -283,6 +283,20 @@ class Episode {
       if (gained > 0) this.stats[`obtained:${item}`] = (this.stats[`obtained:${item}`] || 0) + gained
     }
     this.totals = totals
+    // Server-verified single-plane 4x5 Nether portal frame progress for portal drills
+    // (anti-farming & geometry-checked: flat floors, scattered blocks, or solid piles cannot score 10).
+    const obsBlock = this.bot?.registry?.blocksByName?.obsidian
+    if (obsBlock) {
+      const obsPositions = this.bot.findBlocks({ matching: obsBlock.id, maxDistance: 16, count: 64 })
+      const frameCount = bestPortalFrameMatch(obsPositions)
+      if (frameCount > (this.stats['world:obsidian_blocks'] || 0)) {
+        this.stats['world:obsidian_blocks'] = frameCount
+      }
+    }
+    const portalBlock = this.bot?.registry?.blocksByName?.nether_portal
+    if (portalBlock && this.bot.findBlock({ matching: portalBlock.id, maxDistance: 16 })) {
+      this.stats['world:nether_portal'] = 1
+    }
   }
 
   async refreshKills (entities) {
@@ -519,4 +533,46 @@ function scarceBlockIds (registry) {
   return scarceIds
 }
 
-module.exports = { Episode, startColumn }
+// Mandatory 10 obsidian offsets (u, dy) of a 4x5 Nether portal frame in a single vertical plane,
+// plus the 6 interior 2x3 cells that must NOT be obsidian.
+const PORTAL_FRAME_SLOTS = [
+  [0, 0], [1, 0],
+  [-1, 1], [-1, 2], [-1, 3],
+  [2, 1], [2, 2], [2, 3],
+  [0, 4], [1, 4]
+]
+const PORTAL_INTERIOR_SLOTS = [
+  [0, 1], [1, 1], [0, 2], [1, 2], [0, 3], [1, 3]
+]
+
+function bestPortalFrameMatch (positions) {
+  if (!positions || !positions.length) return 0
+  const set = new Set(positions.map(p => `${p.x},${p.y},${p.z}`))
+  let best = 0
+  for (const p of positions) {
+    for (const axis of ['x', 'z']) {
+      for (const [au, ady] of PORTAL_FRAME_SLOTS) {
+        const bx = axis === 'x' ? p.x - au : p.x
+        const by = p.y - ady
+        const bz = axis === 'z' ? p.z - au : p.z
+        let blocked = false
+        for (const [iu, idy] of PORTAL_INTERIOR_SLOTS) {
+          const ix = axis === 'x' ? bx + iu : bx
+          const iz = axis === 'z' ? bz + iu : bz
+          if (set.has(`${ix},${by + idy},${iz}`)) { blocked = true; break }
+        }
+        if (blocked) continue
+        let matched = 0
+        for (const [su, sdy] of PORTAL_FRAME_SLOTS) {
+          const sx = axis === 'x' ? bx + su : bx
+          const sz = axis === 'z' ? bz + su : bz
+          if (set.has(`${sx},${by + sdy},${sz}`)) matched += 1
+        }
+        if (matched > best) best = matched
+      }
+    }
+  }
+  return best
+}
+
+module.exports = { Episode, startColumn, bestPortalFrameMatch }

@@ -1,0 +1,149 @@
+{
+  "model": "policy",
+  "provider": "vLLM on Modal serving /models/checkpoints/grpo-v4-step6",
+  "tasks": {
+    "wood_age": {
+      "episodes": 12,
+      "solved": 12,
+      "success_rate": 1.0,
+      "mean_objective": 1.0,
+      "mean_turns": 13.333333333333334,
+      "mean_deaths": 0.0
+    },
+    "stone_age": {
+      "episodes": 12,
+      "solved": 12,
+      "success_rate": 1.0,
+      "mean_objective": 1.0,
+      "mean_turns": 20.75,
+      "mean_deaths": 0.0
+    },
+    "smelting": {
+      "episodes": 12,
+      "solved": 8,
+      "success_rate": 0.6666666666666666,
+      "mean_objective": 0.9019607843137255,
+      "mean_turns": 54.5,
+      "mean_deaths": 0.3333333333333333
+    },
+    "iron_age": {
+      "episodes": 12,
+      "solved": 11,
+      "success_rate": 0.9166666666666666,
+      "mean_objective": 0.9682539682539683,
+      "mean_turns": 56.916666666666664,
+      "mean_deaths": 0.08333333333333333
+    }
+  },
+  "seeds": [
+    1000000,
+    1000001,
+    1000002,
+    1000003,
+    1000004,
+    1000005
+  ],
+  "repeats": 2,
+  "history_turns": 0,
+  "keep_last_observations": 3,
+  "fresh_world": true,
+  "failed": [],
+  "overall": {
+    "episodes": 48,
+    "solved": 43,
+    "success_rate": 0.8958333333333334,
+    "mean_objective": 0.9675536881419234,
+    "mean_turns": 36.375,
+    "mean_deaths": 0.10416666666666667
+  },
+  "per_repeat": {
+    "r0": {
+      "overall": {
+        "episodes": 24,
+        "solved": 21,
+        "success_rate": 0.875,
+        "mean_objective": 0.9596171802054155,
+        "mean_turns": 41.541666666666664,
+        "mean_deaths": 0.16666666666666666
+      },
+      "tasks": {
+        "wood_age": {
+          "episodes": 6,
+          "solved": 6,
+          "success_rate": 1.0,
+          "mean_objective": 1.0,
+          "mean_turns": 14.166666666666666,
+          "mean_deaths": 0.0
+        },
+        "stone_age": {
+          "episodes": 6,
+          "solved": 6,
+          "success_rate": 1.0,
+          "mean_objective": 1.0,
+          "mean_turns": 20.333333333333332,
+          "mean_deaths": 0.0
+        },
+        "smelting": {
+          "episodes": 6,
+          "solved": 4,
+          "success_rate": 0.6666666666666666,
+          "mean_objective": 0.9019607843137255,
+          "mean_turns": 59.333333333333336,
+          "mean_deaths": 0.5
+        },
+        "iron_age": {
+          "episodes": 6,
+          "solved": 5,
+          "success_rate": 0.8333333333333334,
+          "mean_objective": 0.9365079365079364,
+          "mean_turns": 72.33333333333333,
+          "mean_deaths": 0.16666666666666666
+        }
+      }
+    },
+    "r1": {
+      "overall": {
+        "episodes": 24,
+        "solved": 22,
+        "success_rate": 0.9166666666666666,
+        "mean_objective": 0.9754901960784313,
+        "mean_turns": 31.208333333333332,
+        "mean_deaths": 0.041666666666666664
+      },
+      "tasks": {
+        "wood_age": {
+          "episodes": 6,
+          "solved": 6,
+          "success_rate": 1.0,
+          "mean_objective": 1.0,
+          "mean_turns": 12.5,
+          "mean_deaths": 0.0
+        },
+        "stone_age": {
+          "episodes": 6,
+          "solved": 6,
+          "success_rate": 1.0,
+          "mean_objective": 1.0,
+          "mean_turns": 21.166666666666668,
+          "mean_deaths": 0.0
+        },
+        "smelting": {
+          "episodes": 6,
+          "solved": 4,
+          "success_rate": 0.6666666666666666,
+          "mean_objective": 0.9019607843137255,
+          "mean_turns": 49.666666666666664,
+          "mean_deaths": 0.16666666666666666
+        },
+        "iron_age": {
+          "episodes": 6,
+          "solved": 6,
+          "success_rate": 1.0,
+          "mean_objective": 1.0,
+          "mean_turns": 41.5,
+          "mean_deaths": 0.0
+        }
+      }
+    }
+  }
+}

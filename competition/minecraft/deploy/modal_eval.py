@@ -420,6 +420,7 @@ def main(
     target = Path(out) / run
     target.mkdir(parents=True, exist_ok=True)
     (target / "summary.json").write_text(json.dumps(summary, indent=2))
+    (target / "episodes.json").write_text(json.dumps(rows, indent=2))
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     for task, numbers in summary["tasks"].items():
         logger.info("%-10s solved %d/%d, mean objective %.2f", task, numbers["solved"], numbers["episodes"],

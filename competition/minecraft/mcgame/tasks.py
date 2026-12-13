@@ -157,6 +157,36 @@ TASKS = {
             100,
             kit={"stone_pickaxe": 1, "furnace": 1, "crafting_table": 1, "coal": 4, "stick": 2},
         ),
+        Task(
+            "portal_frame_drill",
+            "Build a 4x5 nether portal frame out of obsidian, light it with flint and steel, and enter the Nether.",
+            _entered("nether"),
+            (
+                Milestone("portal_obsidian_2", {"stat": {"world:obsidian_blocks": 2}}, 0.5),
+                Milestone("portal_obsidian_6", {"stat": {"world:obsidian_blocks": 6}}, 1.0),
+                Milestone("portal_obsidian_10", {"stat": {"world:obsidian_blocks": 10}}, 1.5),
+                Milestone("portal_lit", {"stat": {"world:nether_portal": 1}}, 2.0),
+                Milestone("nether", _entered("nether"), 3.0),
+            ),
+            _minutes(10),
+            60,
+            kit={"obsidian": 12, "cobblestone": 16, "flint_and_steel": 1},
+        ),
+        Task(
+            "obsidian_cast_drill",
+            "Find lava, cast obsidian with your water bucket to build a nether portal frame, light it, and enter the Nether.",
+            _entered("nether"),
+            (
+                Milestone("portal_obsidian_2", {"stat": {"world:obsidian_blocks": 2}}, 0.5),
+                Milestone("portal_obsidian_6", {"stat": {"world:obsidian_blocks": 6}}, 1.0),
+                Milestone("portal_obsidian_10", {"stat": {"world:obsidian_blocks": 10}}, 1.5),
+                Milestone("portal_lit", {"stat": {"world:nether_portal": 1}}, 2.0),
+                Milestone("nether", _entered("nether"), 3.0),
+            ),
+            _minutes(15),
+            80,
+            kit={"iron_pickaxe": 1, "water_bucket": 1, "bucket": 1, "cobblestone": 32, "flint_and_steel": 1},
+        ),
     )
 }
 

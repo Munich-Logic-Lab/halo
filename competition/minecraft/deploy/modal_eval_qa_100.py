@@ -57,12 +57,18 @@ def _token_f1(pred: str, ref: str) -> float:
 def _score_rubric(answer: str, item: dict) -> tuple[bool, list[str]]:
     low = answer.lower()
     reasons = []
-    for group in item["must_contain_any"]:
+    for group in item.get("must_contain_any", []):
         if not any(term.lower() in low for term in group):
             reasons.append(f"missing one of {group}")
-    for bad in item["must_not_contain"]:
+    for bad in item.get("must_not_contain", []):
         if bad.lower() in low:
             reasons.append(f"contained forbidden {bad!r}")
+    for pat in item.get("must_match_all", []):
+        if not re.search(pat, low):
+            reasons.append(f"did not match /{pat}/")
+    for bad_pat in item.get("must_not_match", []):
+        if re.search(bad_pat, low):
+            reasons.append(f"matched forbidden /{bad_pat}/")
     return len(reasons) == 0, reasons
 
 
@@ -158,13 +164,13 @@ def main(
                 misses.append({"id": item["id"], "reasons": reasons, "answer": pred[:200]})
 
         f1s = [_token_f1(pred, item["reference"]) for item, pred in zip(held_out, held_preds, strict=True)]
-        mean_f1 = sum(f1s) / len(f1s)
-        avg_words = sum(len(p.split()) for p in preds) / len(preds)
+        mean_f1 = (sum(f1s) / len(f1s)) if f1s else 0.0
+        avg_words = (sum(len(p.split()) for p in preds) / len(preds)) if preds else 0.0
         report[ckpt] = {
             "rubric_passed": passed,
             "rubric_total": len(rubric),
-            "rubric_pct": round(100.0 * passed / len(rubric), 1),
-            "held_out_70_f1": round(mean_f1, 4),
+            "rubric_pct": round(100.0 * passed / len(rubric), 1) if rubric else 0.0,
+            "held_out_70_f1": round(mean_f1, 4) if f1s else None,
             "avg_words": round(avg_words, 1),
             "misses": misses,
         }

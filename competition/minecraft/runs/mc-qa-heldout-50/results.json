@@ -1,0 +1,753 @@
+{
+  "summary": {
+    "unsloth/gpt-oss-20b-BF16": {
+      "rubric_passed": 31,
+      "rubric_total": 50,
+      "rubric_pct": 62.0,
+      "held_out_70_f1": null,
+      "avg_words": 49.6,
+      "misses": [
+        {
+          "id": "ho_03_furnace_plus_stone_pick",
+          "reasons": [
+            "did not match /\\b11\\b|\\beleven\\b/"
+          ],
+          "answer": "You need **7 cobblestone blocks** in total:\n\n- 4 for the furnace  \n- 3 for the stone pickaxe  \n\nSo mine 7 cobblestone blocks."
+        },
+        {
+          "id": "ho_04_anvil_iron_cost",
+          "reasons": [
+            "did not match /\\b31\\b|thirty[- ]one/"
+          ],
+          "answer": "An anvil is made with **3 iron ingots** and **4 iron blocks**.  \nSince each iron block is crafted from **9"
+        },
+        {
+          "id": "ho_06_milk_clears_effects",
+          "reasons": [
+            "did not match /milk/"
+          ],
+          "answer": "A plain bucket of water.  Drinking a water bucket instantly removes the Poison effect."
+        },
+        {
+          "id": "ho_08_deepslate_iron_smelt",
+          "reasons": [
+            "did not match /raw iron/"
+          ],
+          "answer": "When you mine **deepslate iron ore** with a stone pickaxe (and you\u2019re not using Silk Touch), the block drops an **iron ingot** directly.  \nNo smelting or crafting is required\u2014just pick it up and it\u2019s "
+        },
+        {
+          "id": "ho_10_shield_recipe",
+          "reasons": [
+            "did not match /plank/",
+            "did not match /iron/"
+          ],
+          "answer": "A shield is crafted with **6 leather** and **1 stick**."
+        },
+        {
+          "id": "ho_11_portal_inner_opening",
+          "reasons": [
+            "did not match /\\b2\\b.*wide|2\\s*[x\u00d7by]+\\s*3/",
+            "did not match /\\b3\\b/"
+          ],
+          "answer": "The interior of a Nether portal must be **4 blocks wide by 5 blocks tall** (i.e., a 4\u202f\u00d7\u202f5 rectangle). This is the smallest size that will activate the portal."
+        },
+        {
+          "id": "ho_12_portal_corners_optional",
+          "reasons": [
+            "did not match /\\b10\\b|\\bten\\b/"
+          ],
+          "answer": "analysisWe need to know portal frame: 4x5 means height 4, width 5? Actually Nether portal frame is rectangular with height 4 and width 5? In vanilla, portal frame is 4 blocks tall and 5 blocks wide? W"
+        },
+        {
+          "id": "ho_14_respawn_anchor_charge",
+          "reasons": [
+            "did not match /glowstone/"
+          ],
+          "answer": "The block you need is a **Nether Star**.  \nA Respawn Anchor is charged with Nether Stars (one per charge slot), after which it can be used to set a spawn point in the Nether."
+        },
+        {
+          "id": "ho_19_blaze_powder_yield",
+          "reasons": [
+            "did not match /\\b2\\b|\\btwo\\b/"
+          ],
+          "answer": "- **Blaze powder from a blaze rod:** 1 blaze rod \u2192 **1 blaze powder**.  \n- **Eye of Ender recipe:** 1 blaze powder + 1 ender pearl \u2192 1 eye of ender."
+        },
+        {
+          "id": "ho_21_smoker_food_speed",
+          "reasons": [
+            "did not match /smoker/"
+          ],
+          "answer": "analysisWe need to answer: which dedicated workstation cooks raw meat and potatoes twice as fast as a regular furnace? In Minecraft, the \"Cooking\" speed: The \"Cooking\" speed is increased by \"Cooking\" "
+        },
+        {
+          "id": "ho_23_lava_bucket_fuel",
+          "reasons": [
+            "did not match /empty|remain|kept|stays|left/"
+          ],
+          "answer": "analysisNeed answer: lava bucket smelts 100 items? Actually lava bucket as fuel gives 1000? Wait: In 1.21.4, lava bucket gives 1000? Let's recall: lava bucket as fuel gives 1000? Actually furnace uses"
+        },
+        {
+          "id": "ho_26_composter_bonemeal",
+          "reasons": [
+            "did not match /bone ?meal/"
+          ],
+          "answer": "When a composter is filled to the top with seeds or plant items, it outputs a **Compost** item (the green block you can place as a decorative block)."
+        },
+        {
+          "id": "ho_29_boat_recipe_java",
+          "reasons": [
+            "did not match /\\b5\\b|\\bfive\\b/"
+          ],
+          "answer": "You need **6 wooden planks** (any type) to craft a wooden boat.  \nNo shovel or any other tool is required."
+        },
+        {
+          "id": "ho_35_diamond_y_level",
+          "reasons": [
+            "did not match /-5[0-9]|deepslate|deeper/"
+          ],
+          "answer": "In 1.21, **diamond ore is far more common around Y\u202f=\u202f12**.  \n- In stone, diamond ore spawns in veins of 1\u20134 blocks"
+        },
+        {
+          "id": "ho_39_soul_sand_bubble_column",
+          "reasons": [
+            "did not match /soul sand/"
+          ],
+          "answer": "analysisNeed block that pushes entities upward underwater: \"Water source blocks\" column, block beneath pushes up: \"Water source blocks\" with \"Water\" above? Actually block that pushes entities upward i"
+        },
+        {
+          "id": "ho_42_cobblestone_vs_stone_drop",
+          "reasons": [
+            "did not match /cobblestone/"
+          ],
+          "answer": "A natural smooth stone block drops **smooth stone** when mined with a standard unenchanted pickaxe."
+        },
+        {
+          "id": "ho_43_bucket_water_source_infinite",
+          "reasons": [
+            "did not match /diagonal|opposite/"
+          ],
+          "answer": "Place the two water buckets in a 2\u202f\u00d7\u202f2 square (any two adjacent corners).  \nThe water will fill all four blocks, creating a permanent water source that can be harvested with a bucket repeatedly. No ot"
+        },
+        {
+          "id": "ho_44_fortune_on_raw_iron",
+          "reasons": [
+            "did not match /\\byes\\b/"
+          ],
+          "answer": "No. In Minecraft\u202f1.21.4 the Fortune enchantment only increases the drop count for certain ore blocks (coal, lapis, redstone, emerald, diamond, nether quartz, etc.) and for some other blocks like stone"
+        },
+        {
+          "id": "ho_47_ender_chest_storage",
+          "reasons": [
+            "did not match /8\\s*obsidian|eight\\s*obsidian|safe|shared|personal|accessible/"
+          ],
+          "answer": "An Ender Chest is a special block that stores its own inventory, separate from any other chest. If you break it with a normal pickaxe (no Silk\u202fTouch), it drops a regular wooden chest item, **not** an "
+        }
+      ]
+    },
+    "/vol/checkpoints/sft-v2-merged": {
+      "rubric_passed": 31,
+      "rubric_total": 50,
+      "rubric_pct": 62.0,
+      "held_out_70_f1": null,
+      "avg_words": 47.6,
+      "misses": [
+        {
+          "id": "ho_02_logs_for_table_and_pick",
+          "reasons": [
+            "did not match /\\b3\\b|\\bthree\\b/"
+          ],
+          "answer": "You need **7 logs** in total.\n\n- **4 logs** \u2192 4 planks \u2192 crafting table.  \n- **2 logs** \u2192 4 sticks (2 sticks per log).  \n- **1 log** \u2192 2 planks \u2192 2 sticks + 2 planks for the pickaxe.\n\nSo 4\u202f+\u202f2\u202f+\u202f1\u202f=\u202f7"
+        },
+        {
+          "id": "ho_03_furnace_plus_stone_pick",
+          "reasons": [
+            "did not match /\\b11\\b|\\beleven\\b/"
+          ],
+          "answer": "You need **7 cobblestone blocks** in total.  \n- 4 for the furnace  \n- 3 for the stone pickaxe."
+        },
+        {
+          "id": "ho_04_anvil_iron_cost",
+          "reasons": [
+            "did not match /\\b31\\b|thirty[- ]one/"
+          ],
+          "answer": "You\u2019ll spend **13 iron ingots in total**:\n\n- 3 iron ingots \u00d7 3 iron blocks = **9 ingots**  \n- 4 iron ingots for the anvil itself = **4 ingots**  \n\n9\u202f+\u202f4\u202f=\u202f**13 ingots**."
+        },
+        {
+          "id": "ho_08_deepslate_iron_smelt",
+          "reasons": [
+            "did not match /raw iron/"
+          ],
+          "answer": "- **Drop:** A stone pickaxe (no Silk\u202fTouch) will drop a **deepslate iron ore** block.  \n- **Turn into ingot:** Place the ore in a furnace, blast furnace, or smoker and heat it with any fuel (coal, cha"
+        },
+        {
+          "id": "ho_11_portal_inner_opening",
+          "reasons": [
+            "did not match /\\b2\\b.*wide|2\\s*[x\u00d7by]+\\s*3/",
+            "did not match /\\b3\\b/"
+          ],
+          "answer": "The smallest valid Nether portal opening has an interior of **4 blocks wide by 5 blocks tall**.  \n(You can also build a 5\u00d75 or 5\u00d76 portal, but 4\u00d75 is the minimum that will activate.)"
+        },
+        {
+          "id": "ho_12_portal_corners_optional",
+          "reasons": [
+            "did not match /\\b10\\b|\\bten\\b/"
+          ],
+          "answer": "analysisWe need to know portal frame: 4x5 means height 4, width 5? Actually Nether portal frame is 4 tall, 5 wide? Standard portal is 4 tall, 5 wide? Actually portal frame is 4 tall, 5 wide? Wait: In "
+        },
+        {
+          "id": "ho_14_respawn_anchor_charge",
+          "reasons": [
+            "did not match /glowstone/"
+          ],
+          "answer": "The block you need is a **Nether Star**.  \nDrop a Nether Star into a Respawn Anchor to charge it, allowing you to set your Nether spawn point."
+        },
+        {
+          "id": "ho_15_water_in_nether",
+          "reasons": [
+            "did not match /evaporat|disappear|steam|vanish|cannot place|can't place/"
+          ],
+          "answer": "In the Nether, a water bucket behaves the same as in the Overworld, but the Nether\u2019s hostile environment changes what happens to the water:\n\n1. **If the water source is next to lava**  \n   - The water"
+        },
+        {
+          "id": "ho_19_blaze_powder_yield",
+          "reasons": [
+            "did not match /\\b2\\b|\\btwo\\b/"
+          ],
+          "answer": "- **Blaze powder from a blaze rod:** 1 blaze rod \u2192 **1 blaze powder**.  \n- **Eye of Ender recipe:** 1 blaze powder + 1 ender pearl \u2192 1 Eye of Ender."
+        },
+        {
+          "id": "ho_23_lava_bucket_fuel",
+          "reasons": [
+            "did not match /\\b100\\b/",
+            "did not match /empty|remain|kept|stays|left/"
+          ],
+          "answer": "A lava bucket can be used as furnace fuel.  \n- **Fuel value"
+        },
+        {
+          "id": "ho_26_composter_bonemeal",
+          "reasons": [
+            "did not match /bone ?meal/"
+          ],
+          "answer": "analysisNeed answer: composter output when full with seeds/plant items: gives \"Compost\" item? Actually composter gives \"Compost\" item? In 1.21.4, composter gives \"Compost\" item? Wait: composter gives "
+        },
+        {
+          "id": "ho_32_fall_damage_threshold",
+          "reasons": [
+            "did not match /\\b4\\b|\\bfour\\b/"
+          ],
+          "answer": "In vanilla Java"
+        },
+        {
+          "id": "ho_33_water_fall_negation",
+          "reasons": [
+            "did not match /\\b0\\b|zero|none|no fall damage/"
+          ],
+          "answer": "analysisNeed to compute fall damage: In Minecraft, fall damage is (distance-3) * 2 hearts? Actually each block over 3 gives 1 heart? Wait: In 1.21.4, fall damage: 1 heart per 2 blocks? Let's recall: I"
+        },
+        {
+          "id": "ho_37_hostile_spawn_light",
+          "reasons": [
+            "did not match /\\b0\\b|\\bzero\\b|\\b1\\b|\\bone\\b/"
+          ],
+          "answer": "In vanilla survival, hostile mobs (zombies, skeletons, etc.) will **not spawn** if the block light level is **8 or higher**. The threshold is 7 or lower for spawning, so setting a block to light level"
+        },
+        {
+          "id": "ho_39_soul_sand_bubble_column",
+          "reasons": [
+            "did not match /soul sand/"
+          ],
+          "answer": "analysisNeed block that pushes entities up underwater: \"Water source blocks\" push down? Actually in Minecraft, water source blocks push entities downwards? Wait: In water, entities are pushed downward"
+        },
+        {
+          "id": "ho_42_cobblestone_vs_stone_drop",
+          "reasons": [
+            "did not match /cobblestone/"
+          ],
+          "answer": "Mining natural smooth stone with a standard unenchanted pickaxe drops a **stone** block."
+        },
+        {
+          "id": "ho_43_bucket_water_source_infinite",
+          "reasons": [
+            "did not match /diagonal|opposite/"
+          ],
+          "answer": "1. Dig a 2\u202f\u00d7\u202f2 square pit (four blocks deep).  \n2. Fill all four corners with water (use a bucket on each corner).  \n3. The water will spread to the center, creating a 2\u202f\u00d7\u202f2 water source.  \n4. Now you"
+        },
+        {
+          "id": "ho_45_obsidian_blast_resistance",
+          "reasons": [
+            "did not match /\\bno\\b|neither|cannot|can't/"
+          ],
+          "answer": "Yes. A Ghast\u2019s fireball can break most blocks in the Nether, including cobblestone and obsidian. It behaves like a \u201cfire\u201d projectile: it deals damage to entities and will destroy any block it hits (ex"
+        },
+        {
+          "id": "ho_47_ender_chest_storage",
+          "reasons": [
+            "did not match /8\\s*obsidian|eight\\s*obsidian|safe|shared|personal|accessible/"
+          ],
+          "answer": "An Ender Chest is a special block that shares a single inventory across all Ender Chests in the world.  \nIf you break it with a normal pickaxe (no Silk\u202fTouch), it drops a **regular wooden chest** item"
+        }
+      ]
+    },
+    "/vol/checkpoints/sft-knowledge-v4/checkpoint-204": {
+      "rubric_passed": 33,
+      "rubric_total": 50,
+      "rubric_pct": 66.0,
+      "held_out_70_f1": null,
+      "avg_words": 22.3,
+      "misses": [
+        {
+          "id": "ho_03_furnace_plus_stone_pick",
+          "reasons": [
+            "did not match /\\b11\\b|\\beleven\\b/"
+          ],
+          "answer": "You must mine 10 cobblestone blocks in total."
+        },
+        {
+          "id": "ho_04_anvil_iron_cost",
+          "reasons": [
+            "did not match /\\b31\\b|thirty[- ]one/"
+          ],
+          "answer": "You spend a total of 10 iron ingots: 9 ingots are used to craft 3 iron blocks (3 ingots per block), and 1 ingot is used to craft the anvil from the 3 iron blocks."
+        },
+        {
+          "id": "ho_12_portal_corners_optional",
+          "reasons": [
+            "did not match /\\b10\\b|\\bten\\b/"
+          ],
+          "answer": "If you omit all four corner blocks of a 4x5 Nether portal frame, you would need 12 obsidian blocks to form a complete 4x5 Nether portal frame without corners."
+        },
+        {
+          "id": "ho_17_nether_coord_ratio",
+          "reasons": [
+            "did not match /\\b800\\b/"
+          ],
+          "answer": "In the Overworld, the new Nether portal will link approximately 1,600 blocks away from the original portal."
+        },
+        {
+          "id": "ho_21_smoker_food_speed",
+          "reasons": [
+            "did not match /smoker/"
+          ],
+          "answer": "The dedicated workstation that cooks raw meat and potatoes twice as fast as a regular furnace is the campfire."
+        },
+        {
+          "id": "ho_22_blast_furnace_speed",
+          "reasons": [
+            "did not match /2x|twice|double/",
+            "did not match /\\bno\\b|cannot|can't/"
+          ],
+          "answer": "A blast furnace smelts ores 2.5 times faster than a regular furnace and can cook raw beef."
+        },
+        {
+          "id": "ho_23_lava_bucket_fuel",
+          "reasons": [
+            "did not match /empty|remain|kept|stays|left/"
+          ],
+          "answer": "Using a lava bucket as furnace fuel smelts 100 items, and the iron bucket is destroyed in the process."
+        },
+        {
+          "id": "ho_26_composter_bonemeal",
+          "reasons": [
+            "did not match /bone ?meal/"
+          ],
+          "answer": "A fully filled composter outputs 1 bucket of water."
+        },
+        {
+          "id": "ho_32_fall_damage_threshold",
+          "reasons": [
+            "did not match /\\b4\\b|\\bfour\\b/"
+          ],
+          "answer": "A player starts taking fall damage onto a normal solid block after falling 3 blocks."
+        },
+        {
+          "id": "ho_33_water_fall_negation",
+          "reasons": [
+            "did not match /\\b0\\b|zero|none|no fall damage/"
+          ],
+          "answer": "You take 20 points of fall damage (10 hearts)."
+        },
+        {
+          "id": "ho_34_sprint_hunger_threshold",
+          "reasons": [
+            "did not match /\\b6\\b|\\bsix\\b|\\b3\\b.*drumstick|three.*drumstick/"
+          ],
+          "answer": "Below a hunger level of 4 drumsticks (8 food points) a player can no longer sprint."
+        },
+        {
+          "id": "ho_40_creeper_shield_block",
+          "reasons": [
+            "did not match /block|absorb|zero|no damage|negat|prevent/"
+          ],
+          "answer": "The explosion damage is reduced by 50% if you are actively holding up a shield facing the Creeper."
+        },
+        {
+          "id": "ho_42_cobblestone_vs_stone_drop",
+          "reasons": [
+            "did not match /cobblestone/"
+          ],
+          "answer": "When you mine natural smooth stone with a standard unenchanted pickaxe, it drops 1 smooth stone."
+        },
+        {
+          "id": "ho_43_bucket_water_source_infinite",
+          "reasons": [
+            "did not match /diagonal|opposite/"
+          ],
+          "answer": "Place one bucket of water in a corner of the 2x2 pit and fill the other three corners with water from the second bucket. This creates an infinite water source."
+        },
+        {
+          "id": "ho_44_fortune_on_raw_iron",
+          "reasons": [
+            "did not match /\\byes\\b/"
+          ],
+          "answer": "No, the Fortune enchantment does not increase the amount of raw iron dropped from iron ore in Minecraft 1.21."
+        },
+        {
+          "id": "ho_47_ender_chest_storage",
+          "reasons": [
+            "did not match /8\\s*obsidian|eight\\s*obsidian|safe|shared|personal|accessible/"
+          ],
+          "answer": "An Ender Chest differs from a regular wooden chest in that it is a special block that can store items and can be accessed from any other Ender Chest in the game. If you break an Ender Chest with a nor"
+        },
+        {
+          "id": "ho_50_netherite_upgrade_table",
+          "reasons": [
+            "did not match /smithing table/"
+          ],
+          "answer": "In Minecraft 1.21, the workbench is used to upgrade diamond gear into netherite gear, and the template item required is a netherite_ingot."
+        }
+      ]
+    },
+    "/vol/checkpoints/grpo-v4-step6": {
+      "rubric_passed": 34,
+      "rubric_total": 50,
+      "rubric_pct": 68.0,
+      "held_out_70_f1": null,
+      "avg_words": 22.0,
+      "misses": [
+        {
+          "id": "ho_03_furnace_plus_stone_pick",
+          "reasons": [
+            "did not match /\\b11\\b|\\beleven\\b/"
+          ],
+          "answer": "You must mine 10 cobblestone blocks in total."
+        },
+        {
+          "id": "ho_04_anvil_iron_cost",
+          "reasons": [
+            "did not match /\\b31\\b|thirty[- ]one/"
+          ],
+          "answer": "You spend a total of 10 iron ingots: 9 ingots are used to craft 3 iron blocks (3 ingots per block), and 1 ingot is used to craft the anvil from the 3 iron blocks."
+        },
+        {
+          "id": "ho_06_milk_clears_effects",
+          "reasons": [
+            "did not match /milk/"
+          ],
+          "answer": "The potion of healing (a splash potion of healing) can be used to immediately clear the Poison status effect."
+        },
+        {
+          "id": "ho_12_portal_corners_optional",
+          "reasons": [
+            "did not match /\\b10\\b|\\bten\\b/"
+          ],
+          "answer": "If you omit all four corner blocks of a 4x5 Nether portal frame, you would need 12 obsidian blocks to form the remaining frame."
+        },
+        {
+          "id": "ho_17_nether_coord_ratio",
+          "reasons": [
+            "did not match /\\b800\\b/"
+          ],
+          "answer": "In the Overworld, the new Nether portal will link approximately 1,600 blocks away from the original portal."
+        },
+        {
+          "id": "ho_21_smoker_food_speed",
+          "reasons": [
+            "did not match /smoker/"
+          ],
+          "answer": "The dedicated workstation that cooks raw meat and potatoes twice as fast as a regular furnace is the campfire."
+        },
+        {
+          "id": "ho_22_blast_furnace_speed",
+          "reasons": [
+            "did not match /2x|twice|double/",
+            "did not match /\\bno\\b|cannot|can't/"
+          ],
+          "answer": "A blast furnace smelts ores 2.5 times faster than a regular furnace and can cook raw beef."
+        },
+        {
+          "id": "ho_23_lava_bucket_fuel",
+          "reasons": [
+            "did not match /empty|remain|kept|stays|left/"
+          ],
+          "answer": "Using a lava bucket as furnace fuel smelts 100 items, and the iron bucket is destroyed in the process."
+        },
+        {
+          "id": "ho_32_fall_damage_threshold",
+          "reasons": [
+            "did not match /\\b4\\b|\\bfour\\b/"
+          ],
+          "answer": "A player starts taking fall damage onto a normal solid block after falling 3 blocks."
+        },
+        {
+          "id": "ho_33_water_fall_negation",
+          "reasons": [
+            "did not match /\\b0\\b|zero|none|no fall damage/"
+          ],
+          "answer": "You take 10 points of fall damage (5 hearts)."
+        },
+        {
+          "id": "ho_34_sprint_hunger_threshold",
+          "reasons": [
+            "did not match /\\b6\\b|\\bsix\\b|\\b3\\b.*drumstick|three.*drumstick/"
+          ],
+          "answer": "Below a hunger level of 4 drumsticks (8 food points) a player can no longer sprint."
+        },
+        {
+          "id": "ho_40_creeper_shield_block",
+          "reasons": [
+            "did not match /block|absorb|zero|no damage|negat|prevent/"
+          ],
+          "answer": "The explosion damage is reduced by 50% if you are actively holding up a shield facing the Creeper."
+        },
+        {
+          "id": "ho_42_cobblestone_vs_stone_drop",
+          "reasons": [
+            "did not match /cobblestone/"
+          ],
+          "answer": "When you mine natural smooth stone with a standard unenchanted pickaxe, it drops 1 smooth stone."
+        },
+        {
+          "id": "ho_43_bucket_water_source_infinite",
+          "reasons": [
+            "did not match /diagonal|opposite/"
+          ],
+          "answer": "Fill a 2x2 pit with water from two buckets, ensuring each corner of the pit has water. This creates an infinite water source."
+        },
+        {
+          "id": "ho_44_fortune_on_raw_iron",
+          "reasons": [
+            "did not match /\\byes\\b/"
+          ],
+          "answer": "No, the Fortune enchantment does not increase the amount of raw iron dropped from iron ore in Minecraft 1.21."
+        },
+        {
+          "id": "ho_50_netherite_upgrade_table",
+          "reasons": [
+            "did not match /smithing table/"
+          ],
+          "answer": "In Minecraft 1.21, the workbench is used to upgrade diamond gear into netherite gear, and the template item required is a netherite_ingot."
+        }
+      ]
+    }
+  },
+  "raw": {
+    "unsloth/gpt-oss-20b-BF16": [
+      "You need **1 more iron ingot** and **1 more stick**.",
+      "You need **3 tree logs**.\n\n**Why?**\n\n| Item | Planks needed | Logs needed |\n|------|---------------|-------------|\n| Crafting table | 4 | 1 |\n| Wooden pickaxe | 3 planks + 2 sticks (2 planks) | 1 |\n| **Total** | **9 planks**",
+      "You need **7 cobblestone blocks** in total:\n\n- 4 for the furnace  \n- 3 for the stone pickaxe  \n\nSo mine 7 cobblestone blocks.",
+      "An anvil is made with **3 iron ingots** and **4 iron blocks**.  \nSince each iron block is crafted from **9",
+      "No. A golden pickaxe is a tier\u20111 tool (the same tier as wood). Iron ore requires a stone\u2011tier or higher pickaxe to drop raw iron. With a golden",
+      "A plain bucket of water.  Drinking a water bucket instantly removes the Poison effect.",
+      "You break **gravel**. When gravel is mined, it has a chance to drop flint, which you can then use to craft a flint and steel.",
+      "When you mine **deepslate iron ore** with a stone pickaxe (and you\u2019re not using Silk Touch), the block drops an **iron ingot** directly.  \nNo smelting or crafting is required\u2014just pick it up and it\u2019s already an iron ingot.  \n\n(If you used Silk Touch, you\u2019d get the deepslate iron ore block instead",
+      "1. **Gather wood** \u2013 Chop down any tree and collect the logs (oak, birch, spruce, jungle, acacia, dark oak, or mangrove).  \n2. **Place logs in a furnace** \u2013 Open the furnace GUI, put the logs in the top slot.  \n3. **Add fuel** \u2013 Put any fuel (e.g., coal, wood, charcoal, etc.) in the bottom slot.  \n4. **Smelt** \u2013 Wait until the furnace finishes; each log turns into one charcoal.  \n\nCharcoal can then be used as a fuel or in recipes (e.g., smelting, crafting torches, etc.).",
+      "A shield is crafted with **6 leather** and **1 stick**.",
+      "The interior of a Nether portal must be **4 blocks wide by 5 blocks tall** (i.e., a 4\u202f\u00d7\u202f5 rectangle). This is the smallest size that will activate the portal.",
+      "analysisWe need to know portal frame: 4x5 means height 4, width 5? Actually Nether portal frame is rectangular with height 4 and width 5? In vanilla, portal frame is 4 blocks tall and 5 blocks wide? Wait typical portal is 4 tall and 5 wide? Actually portal frame is 4 tall and 5 wide? The portal frame is 4 tall and 5 wide? The portal frame is 4 tall and 5 wide? The portal frame is 4 tall and 5 wide? The portal frame is 4 tall and 5 wide? The portal frame is 4 tall and 5 wide? The portal frame is 4 tall and 5 wide? The portal frame is 4 tall and 5 wide? The portal frame is 4 tall and 5 wide? The portal frame is 4",
+      "No. In vanilla Minecraft, only **obsidian** (and the End portal frame block) can be used as the functional frame blocks of a Nether portal. Crying obsidian is a decorative block and cannot be used to build a portal frame.",
+      "The block you need is a **Nether Star**.  \nA Respawn Anchor is charged with Nether Stars (one per charge slot), after which it can be used to set a spawn point in the Nether.",
+      "In the Nether, water can\u2019t stay. When you pour a bucket of water onto the ground, the water instantly evaporates into vapor and disappears, leaving no block or source behind. You can\u2019t create or keep a water source in the Nether.",
+      "In vanilla Minecraft Java Edition 1.21.4, beds cannot be used to sleep in the Nether or the End. When a player right\u2011clicks a bed in either of those dimensions:\n\n1. **The bed breaks** \u2013 the block is destroyed and the bed item is dropped (if the player is in survival).\n2. **An explosion occurs** \u2013 the bed explodes with the same blast radius as a TNT block (about 4 blocks).  \n   - The explosion can damage the player, nearby mobs, and destroy surrounding blocks.\n3. **No respawn point is set** \u2013 the player\u2019s spawn point remains unchanged.\n\nSo, attempting to sleep in the Nether or the End results in a destructive explosion and the bed is lost.",
+      "In vanilla Minecraft the Nether is 1\u202f:\u202f8 to the Overworld.  \nSo 100 blocks in the Nether \u2248\u202f100\u202f\u00d7\u202f8\u202f=\u202f**800 blocks** in the Overworld.  \n(Portal coordinates are rounded to the nearest 8\u2011block grid, but the distance is still about 800 blocks.)",
+      "Adult Piglins will attack you on sight unless you are wearing **golden armor** (any tier).  \n- **Gold armor** (helmet, chestplate, leggings, boots) makes Piglins neutral.  \n- If you\u2019re not wearing gold, you can also **trade** with them or **use a gold ingot** to keep them friendly, but the simplest method is to equip gold armor.",
+      "- **Blaze powder from a blaze rod:** 1 blaze rod \u2192 **1 blaze powder**.  \n- **Eye of Ender recipe:** 1 blaze powder + 1 ender pearl \u2192 1 eye of ender.",
+      "analysisNeed answer: 12 frame blocks surround lava pool? In stronghold, portal frame 12 blocks around 2x2? Actually portal frame 12 blocks around 2x2 portal, but lava pool is 2x2? Wait portal frame 12 blocks around 2x2 portal, but lava pool is 2x2? The lava pool is 2x2? Actually portal frame 12 blocks surround a 2x2 portal, but the lava pool is 2x2? The lava pool is 2x2? The portal frame is 12 blocks around a 2x2 portal, but the lava pool is 2x2? The lava pool is 2x2? The portal frame is 12 blocks around a 2x2 portal, but the lava pool is 2x2? The portal frame is 12",
+      "analysisWe need to answer: which dedicated workstation cooks raw meat and potatoes twice as fast as a regular furnace? In Minecraft, the \"Cooking\" speed: The \"Cooking\" speed is increased by \"Cooking\" enchantment? Actually, the dedicated workstation is the \"Cooking\" table? Wait, there is \"Cooking\" table? In 1.21.4, there is \"Cooking\" table? I recall \"Cooking\" table is \"Cooking\" table? Actually, there is \"Cooking\" table called \"Cooking\" table? Wait, maybe it's \"Cooking\" table called \"Cooking\" table? Let's recall: In 1.21, there is \"Cooking\" table called \"Cooking\" table? I think it's \"Cooking\" table called \"Cooking\" table? Hmm.\n\nIn 1.21, there is \"Cooking\" table called \"Cooking\" table? Actually, the",
+      "A blast furnace smelts items **twice as fast** as a regular furnace (i.e., 50\u202f% faster).  \nIt does **not** cook food\u2014raw beef (or any other food) cannot be cooked in a blast furnace.",
+      "analysisNeed answer: lava bucket smelts 100 items? Actually lava bucket as fuel gives 1000? Wait: In 1.21.4, lava bucket gives 1000? Let's recall: lava bucket as fuel gives 1000? Actually furnace uses 1000? Wait: In 1.20, lava bucket gives 1000? I think lava bucket gives 1000? But furnace uses 1000? Actually furnace uses 1000? Wait: furnace uses 1000? I think lava bucket gives 1000? But furnace uses 1000? I'm not sure. Let's recall: In 1.20, lava bucket gives 1000? Actually furnace uses 1000? Wait: I think lava bucket gives 1000? But furnace uses 1000? I'm confused. Let's answer: Lava bucket smelts 100 items",
+      "Four torches. In vanilla, crafting a torch requires one coal (or charcoal) and one stick, yielding 4 torches.",
+      "Three wheat items are required to craft one loaf of bread.",
+      "When a composter is filled to the top with seeds or plant items, it outputs a **Compost** item (the green block you can place as a decorative block).",
+      "15 bookshelves.  \nIn vanilla Java Edition 1.21.4, you need a total of 15 bookshelves arranged within two blocks of the enchanting table (in a 3\u00d73 grid around it) to unlock the level\u201130 enchantments.",
+      "You get **9 iron ingots** back. A block of iron is made from 9 ingots, and smelting it back (or crafting it back into ingots) yields the same 9 ingots.",
+      "You need **6 wooden planks** (any type) to craft a wooden boat.  \nNo shovel or any other tool is required.",
+      "Use **shears**.  \n- Shears harvest sheep wool without killing the sheep.  \n- Shears also collect leaf blocks (leaves, saplings, etc.) intact, instead of dropping them as items.",
+      "When a player\u2019s air bar reaches zero, they start taking drowning damage (1\u202fHP per second). The damage continues until the player surfaces or gets a water\u2011breathing effect (e.g., water\u2011breathing potion, enchanted helmet, or the *Water Breathing* effect from a *Totem of Undying*). To stop the damage:\n\n1. **Surface** \u2013 breathe air again.  \n2. **Use Water\u2011Breathing** \u2013 drink a water\u2011breathing potion or wear a helmet with the Water\u2011Breathing enchantment.  \n3. **Use a *Totem of Undying*** \u2013 it instantly restores the air bar and prevents further drowning damage.  \n\nOnce the air bar is restored, the player can continue underwater without taking damage.",
+      "In vanilla Java\u202fEdition\u202f1.21.4, fall damage",
+      "analysisNeed to compute fall damage: 1 block deep water reduces damage by 1 block? Actually water reduces fall damage by 1 block per block of water? In vanilla, falling into water reduces damage by 1 block per block of water, but not below 0. So falling 40 blocks into 1 block deep water: damage = 40 - 1 = 39 blocks. Damage formula: 1 damage per 2 blocks? Wait: In vanilla, fall damage: 1 damage per 2 blocks after 3 blocks? Actually: damage = floor((fallDistance - 3)/2). So 40 blocks: damage = floor((40-3)/2)=floor(37/2)=18. But water reduces fall distance by 1 block per block of water? Actually water reduces fall distance by 1 block per block of water, but not",
+      "A player can\u2019t sprint when their hunger bar drops below **6 hunger points** (i.e., less than 3 drumsticks).",
+      "In 1.21, **diamond ore is far more common around Y\u202f=\u202f12**.  \n- In stone, diamond ore spawns in veins of 1\u20134 blocks",
+      "analysisNeed to answer: one of two elevation peaks where iron ore generates most abundantly. In 1.18+ world generation, iron ore peaks at Y=16 and Y=32? Actually iron ore generates in two peaks: Y=16 and Y=32? Wait: In 1.18+ iron ore generates in two peaks: Y=16 and Y=32? I recall iron ore peaks at Y=16 and Y=32? Actually iron ore peaks at Y=16 and Y=32? Let's recall: In 1.18+ iron ore generates in two peaks: Y=16 and Y=32? Wait maybe Y=16 and Y=32? But I think iron ore peaks at Y=16 and Y=32? Let's check memory: In 1.18+ iron ore generates in two peaks: Y=16 and Y=32",
+      "In 1.18\u20131.21, hostile mobs (zombies, skeletons, etc.) will **not** spawn if the block light level is **8 or higher**. They only spawn at block light level 7 or below.",
+      "1. **Use a block to shield yourself** \u2013 Stand behind a solid block (e.g., stone, obsidian, or any non\u2011transparent block). The Enderman will not target you while the block is between you and it, so you can move or attack from a safe distance.\n\n2. **Keep a water bucket handy** \u2013 If the Enderman does get angry, throw a water bucket at it. The water turns the Enderman into a harmless, non\u2011aggressive entity, allowing you to escape or finish it off without taking damage.",
+      "analysisNeed block that pushes entities upward underwater: \"Water source blocks\" column, block beneath pushes up: \"Water source blocks\" with \"Water\" above? Actually block that pushes entities upward is \"Water source block\" with \"Water\" above? Wait: In Minecraft, \"Water source blocks\" push entities upward if block below is \"Water source block\" and above is \"Water source block\"? Actually \"Water source blocks\" push entities upward if block below is \"Water source block\" and block above is \"Water source block\"? Hmm.\n\nThe block that pushes entities upward underwater is \"Water source block\" with \"Water source block\" above? No.\n\nActually the block is \"Water source block\" with \"Water source block\" above? I'm confused.\n\nThe block that pushes entities upward is \"Water source block\" with \"Water source block\" above? Wait.\n\nThe block that pushes",
+      "In vanilla Minecraft, a shield **does not** block explosion damage.  \nIf a Creeper detonates right in front of you while you\u2019re holding a shield, you\u2019ll still take the full blast damage (minus any armor or resistance effects). The shield itself is unaffected by the explosion.",
+      "No. In vanilla Minecraft you can only place a block if at least one of its six faces is touching an existing block (or a fluid source for certain blocks). A block that has no adjacent block on any face cannot be placed.",
+      "A natural smooth stone block drops **smooth stone** when mined with a standard unenchanted pickaxe.",
+      "Place the two water buckets in a 2\u202f\u00d7\u202f2 square (any two adjacent corners).  \nThe water will fill all four blocks, creating a permanent water source that can be harvested with a bucket repeatedly. No other blocks or conditions are required.",
+      "No. In Minecraft\u202f1.21.4 the Fortune enchantment only increases the drop count for certain ore blocks (coal, lapis, redstone, emerald, diamond, nether quartz, etc.) and for some other blocks like stone, wood, and certain crops. Iron ore always drops a single iron ingot, and Fortune does not change that amount.",
+      "No. A Ghast\u2019s fireball can\u2019t break blocks. It only deals damage to entities and ignites the block it lands on, but it won\u2019t destroy cobblestone, obsidian, or any other block in the Nether.",
+      "Use a **fire charge**. Throwing a fire charge at the empty portal frame will ignite it, just like flint\u2011and\u2011steel.",
+      "An Ender Chest is a special block that stores its own inventory, separate from any other chest. If you break it with a normal pickaxe (no Silk\u202fTouch), it drops a regular wooden chest item, **not** an Ender Chest. The dropped chest has no Ender Chest properties, so it behaves like a normal chest when placed. The original Ender Chest\u2019s inventory is lost.",
+      "If you fall off the main End island into the Void (Y\u202f<\u202f\u201164), you will take damage each tick until you die. Once your health reaches 0, you will be sent to the End spawn point (the End portal area) and your inventory will be dropped on the ground. The Void does not instantly kill you; it simply deals damage over time.",
+      "- **Player\u2019s built\u2011in inventory crafting area:** 2\u202f\u00d7\u202f2 grid (four slots).  \n- **Placed crafting table:** 3\u202f\u00d7\u202f3 grid (nine slots).",
+      "analysisNeed answer: Anvil? Actually upgrading diamond to netherite uses a Smithing Table. Template item: Netherite Ingot? Wait template is Netherite Ingot? Actually you need a Netherite Ingot and a diamond item. The template is a Netherite Ingot? No, the template is a Netherite Ingot? Wait the template is a Netherite Ingot? Actually you need a Netherite Ingot and a diamond item. The template is a Netherite Ingot? Wait the template is a Netherite Ingot? The template is a Netherite Ingot? The template is a Netherite Ingot? The template is a Netherite Ingot? The template is a Netherite Ingot? The template is a Netherite Ingot? The template is a Netherite Ingot? The template is a Netherite Ingot? The template is a"
+    ],
+    "/vol/checkpoints/sft-v2-merged": [
+      "You need **1 more iron ingot** and **1 more stick**.  \n(An iron pickaxe requires 3 iron ingots and 2 sticks.)",
+      "You need **7 logs** in total.\n\n- **4 logs** \u2192 4 planks \u2192 crafting table.  \n- **2 logs** \u2192 4 sticks (2 sticks per log).  \n- **1 log** \u2192 2 planks \u2192 2 sticks + 2 planks for the pickaxe.\n\nSo 4\u202f+\u202f2\u202f+\u202f1\u202f=\u202f7 logs.",
+      "You need **7 cobblestone blocks** in total.  \n- 4 for the furnace  \n- 3 for the stone pickaxe.",
+      "You\u2019ll spend **13 iron ingots in total**:\n\n- 3 iron ingots \u00d7 3 iron blocks = **9 ingots**  \n- 4 iron ingots for the anvil itself = **4 ingots**  \n\n9\u202f+\u202f4\u202f=\u202f**13 ingots**.",
+      "No. A golden pickaxe is a **wood\u2011tier** tool, which is below the stone tier required to mine iron ore. When you mine an iron ore block with",
+      "Milk.  A bucket of milk instantly removes",
+      "You break **gravel**. When you mine gravel, it has a chance to drop flint, which you can then use to craft a flint and steel.",
+      "- **Drop:** A stone pickaxe (no Silk\u202fTouch) will drop a **deepslate iron ore** block.  \n- **Turn into ingot:** Place the ore in a furnace, blast furnace, or smoker and heat it with any fuel (coal, charcoal, etc.). The ore smelts into a single **iron ingot**.",
+      "**Charcoal from trees (no coal ore needed)**  \n\n1. **Collect wood logs** \u2013 any type of log (oak, birch, spruce, etc.) works.  \n2. **Place a furnace** \u2013 any furnace will do.  \n3. **Smelt the logs** \u2013 put the logs in the furnace\u2019s input slot.  \n4. **Collect the charcoal** \u2013 after the smelting completes, you\u2019ll get charcoal in the output slot.  \n\nThat\u2019s all you need: logs + furnace \u2192 charcoal. No coal ore required.",
+      "A shield is crafted with:\n\n- **6 wooden planks** (any type \u2013 oak, birch, spruce, jungle, acacia, or dark oak)\n- **1 iron ingot**  \n\nPlace the 6 planks in a \u201cV\u201d shape (three on the bottom row, two on the middle row, one on the top row) and the iron ingot in the center slot. This yields one shield.",
+      "The smallest valid Nether portal opening has an interior of **4 blocks wide by 5 blocks tall**.  \n(You can also build a 5\u00d75 or 5\u00d76 portal, but 4\u00d75 is the minimum that will activate.)",
+      "analysisWe need to know portal frame: 4x5 means height 4, width 5? Actually Nether portal frame is 4 tall, 5 wide? Standard portal is 4 tall, 5 wide? Actually portal frame is 4 tall, 5 wide? Wait: In vanilla, portal frame is 4 tall, 5 wide? The portal frame is 4 tall, 5 wide? Actually the portal frame is 4 tall, 5 wide? The portal frame is 4 tall, 5 wide? The portal frame is 4 tall, 5 wide? The portal frame is 4 tall, 5 wide? The portal frame is 4 tall, 5 wide? The portal frame is 4 tall, 5 wide? The portal frame is 4 tall, 5 wide? The portal frame is 4 tall,",
+      "No. In vanilla Minecraft, a Nether portal frame must be made entirely of **obsidian** blocks. Crying obsidian is a decorative block and cannot be used as part of the functional frame.",
+      "The block you need is a **Nether Star**.  \nDrop a Nether Star into a Respawn Anchor to charge it, allowing you to set your Nether spawn point.",
+      "In the Nether, a water bucket behaves the same as in the Overworld, but the Nether\u2019s hostile environment changes what happens to the water:\n\n1. **If the water source is next to lava**  \n   - The water instantly turns into **obsidian** (the same reaction as in the Overworld).  \n   - The lava is also extinguished, leaving a block of obsidian.",
+      "In the Nether or the End a bed is treated as a \u201cbroken\u201d block.  \nWhen a player right\u2011clicks it to try to sleep:\n\n1. The bed **does not put the player to sleep** \u2013 the attempt fails.  \n2. The bed **explodes** (like a TNT blast).  \n3. The explosion deals damage to the player and any nearby entities, and it can also destroy surrounding blocks.  \n\nSo, attempting to sleep in a bed in those dimensions will simply hurt the player and cause an explosion.",
+      "In the Nether, 1 block equals 8 blocks in the Overworld.  \nSo 100 Nether blocks \u00d7\u202f8\u202f=\u202f**800 Overworld blocks** away from the original portal.",
+      "Adult Piglins will attack you on sight unless you are wearing **golden armor** (any tier).  \n- **Gold armor** (any piece) makes them neutral.  \n- If you\u2019re not wearing gold, they\u2019ll attack unless you\u2019re **sneaking** or **holding a gold item** (e.g., a gold ingot or a golden sword).  \n\nSo, to stay safe: wear at least one piece of gold armor, or hold a gold item while in the Nether.",
+      "- **Blaze powder from a blaze rod:** 1 blaze rod \u2192 **1 blaze powder**.  \n- **Eye of Ender recipe:** 1 blaze powder + 1 ender pearl \u2192 1 Eye of Ender.",
+      "analysisNeed answer: 12 frame blocks surround lava pool? Actually portal frame 12 blocks around pool? In stronghold, portal frame 12 blocks around pool? Wait portal frame is 12 blocks forming 4x4 with 2 empty center? Actually portal frame is 12 blocks forming 4x4 with 2 empty center? Actually portal frame is 12 blocks forming 4x4 with 2 empty center? Wait portal frame is 12 blocks forming 4x4 with 2 empty center? Actually portal frame is 12 blocks forming 4x4 with 2 empty center? Wait portal frame is 12 blocks forming 4x4 with 2 empty center? Actually portal frame is 12 blocks forming 4x4 with 2 empty center? I'm repeating. The portal frame is 12 blocks forming 4x4 with 2 empty",
+      "A **smoker**. It cooks raw meat and potatoes twice as fast as a regular furnace.",
+      "A blast furnace smelts items **twice as fast** as a regular furnace (the same 10\u2011second smelting time is halved to 5\u202fseconds).  \nIt can only smelt ores, cobblestone, and other \u201cfurnace\u2011compatible\u201d items; it **cannot cook food** such as raw beef.",
+      "A lava bucket can be used as furnace fuel.  \n- **Fuel value",
+      "Four torches. In the crafting table, 1 coal (or charcoal) + 1 stick yields 4 torches.",
+      "Three wheat items are required to craft one loaf of bread.",
+      "analysisNeed answer: composter output when full with seeds/plant items: gives \"Compost\" item? Actually composter gives \"Compost\" item? In 1.21.4, composter gives \"Compost\" item? Wait: composter gives \"Compost\" item? Actually composter gives \"Compost\" item? I think it gives \"Compost\" item? Wait: In 1.21.4, composter gives \"Compost\" item? Actually composter gives \"Compost\" item? Wait: I recall composter gives \"Compost\" item? Actually composter gives \"Compost\" item? Wait: The composter gives \"Compost\" item? Wait: I think it gives \"Compost\" item? Wait: Actually composter gives \"Compost\" item? I'm repeating. The correct answer: \"Compost",
+      "You need **15 bookshelves** placed around the enchanting table to unlock the maximum level\u201130 enchantments.",
+      "A single iron block is made from 9 iron ingots, and when you craft it back into ingots you get **9 iron ingots**.",
+      "You need **5 wooden planks** to craft a wooden boat.  \nNo shovel (or any other tool) is required.",
+      "Use **shears**.  \n- Shears let you harvest sheep wool without killing the sheep.  \n- They also allow you to collect leaf blocks (and other items like flowers) intact.",
+      "When a player\u2019s oxygen bar (the \u201cair\u201d bar) reaches zero, the player starts taking **drowning damage**.  \n- **Damage rate:** 1 heart (2 HP) every 2 seconds (every 20 ticks).  \n- **Maximum damage:** The player can take up to 10 hearts (20 HP) of drowning damage before dying.  \n\n**How to stop taking damage**\n\n| Method | How it works | Notes |\n|--------|--------------|-------|\n| **Water Breathing (Potion)** | Gives the \u201cWater Breathing\u201d effect for 3\u20135 minutes (or longer if extended). | Effect ends when the potion expires or the player leaves water. |\n| **Breathing (Potion)** | Gives the \u201cBre",
+      "In vanilla Java",
+      "analysisNeed to compute fall damage: In Minecraft, fall damage is (distance-3) * 2 hearts? Actually each block over 3 gives 1 heart? Wait: In 1.21.4, fall damage: 1 heart per 2 blocks? Let's recall: In 1.20, fall damage: 1 heart per 2 blocks after 3 blocks. So 40 blocks: damage = (40-3)*2 = 74? Wait hearts? Actually hearts: 1 heart = 2 damage. So damage in hearts: (40-3)*2 = 74 hearts? That seems huge. Wait maybe formula: damage = (distance-3)*2 hearts? Actually 1 heart per 2 blocks. So hearts = (distance-3)/2. For 40: (40-3)/2 = 18.5",
+      "A player can no longer sprint when their hunger bar drops below **6 hunger points** (i.e., less than 3 drumsticks).",
+      "In 1.21, **diamond ore is more common near Y\u202f=\u202f12** (in stone).  \nThe deepslate variant only appears in the very deep layers (Y\u202f\u2248\u202f\u201164 to \u201158), so the stone\u2011layer at Y\u202f\u2248\u202f12 is the primary source.",
+      "analysisNeed to answer: In 1.18-1.21, iron ore generates most abundantly at two elevation peaks: around Y=16 and Y=32? Actually iron ore is most abundant at Y=16 (the \"iron ore peak\") and Y=32? Wait: In 1.18+ the ore distribution changed: iron ore peaks at Y=16 and Y=32? Actually iron ore has two peaks: Y=16 and Y=32? Let's recall: In 1.18, iron ore has a peak at Y=16 and Y=32? I think iron ore peaks at Y=16 and Y=32? But I recall iron ore peaks at Y=16 and Y=32? Wait maybe it's Y=16 and Y=32? Let's check memory: In 1.18, iron ore peaks at Y=16 and",
+      "In vanilla survival, hostile mobs (zombies, skeletons, etc.) will **not spawn** if the block light level is **8 or higher**. The threshold is 7 or lower for spawning, so setting a block to light level\u202f8+ stops them.",
+      "1. **Use a Block to Shield Yourself** \u2013 Stand behind a solid block (e.g., stone, obsidian, or any non\u2011transparent block). The Enderman will not target you while you\u2019re behind it, so you can move or attack from a safe distance without taking damage.\n\n2. **Keep a Water Bucket Ready** \u2013 If an Enderman does get angry, throw a water bucket at it. The water turns the Enderman into a harmless, floating entity that can\u2019t attack you, allowing you to escape or finish it off safely.",
+      "analysisNeed block that pushes entities up underwater: \"Water source blocks\" push down? Actually in Minecraft, water source blocks push entities downwards? Wait: In water, entities are pushed downwards by water source blocks? Actually water source blocks push entities downwards? I think \"Water source blocks\" push entities downwards? But question: Underwater, which block placed beneath a vertical column of water source blocks pushes entities rapidly upward instead of pulling them down? That is \"Water source blocks\" push down, but \"Water source blocks\" under column push up? Wait: The block that pushes up is \"Water source blocks\" under column? Actually \"Water source blocks\" push downwards, but \"Water source blocks\" under column push up? I'm confused. The block that pushes up is \"Water source blocks\" under column? Actually the block is \"Water source blocks\" under column",
+      "In vanilla Minecraft, a shield **does not** block explosion damage.  \nIf a Creeper explodes right in front of you while you\u2019re holding a shield, you\u2019ll still take the full blast damage. The shield will also take damage from the explosion (just as it does from any source that deals damage to you). So the shield doesn\u2019t protect you from the Creeper\u2019s explosion.",
+      "No. In vanilla Minecraft you can only place a block if at least one of its six faces is touching an existing block (or a block that is being placed in the same tick). A block like obsidian cannot be placed floating in mid\u2011air without any adjacent block.",
+      "Mining natural smooth stone with a standard unenchanted pickaxe drops a **stone** block.",
+      "1. Dig a 2\u202f\u00d7\u202f2 square pit (four blocks deep).  \n2. Fill all four corners with water (use a bucket on each corner).  \n3. The water will spread to the center, creating a 2\u202f\u00d7\u202f2 water source.  \n4. Now you have an \u201cinfinite\u201d source: you can scoop water with a bucket from any of the four corners and refill the pit without losing any water.  \n\n(You can also use a 2\u202f\u00d7\u202f2 pit in a larger area; the water will still form a source block in the center.)",
+      "Yes. In 1.21.4, the Fortune enchantment on a pickaxe increases the chance of getting extra iron ingots when mining iron ore. Each level of Fortune raises the probability of an additional ingot being dropped, so a Fortune\u2011III pickaxe can yield up to three ingots from a single iron ore block.",
+      "Yes. A Ghast\u2019s fireball can break most blocks in the Nether, including cobblestone and obsidian. It behaves like a \u201cfire\u201d projectile: it deals damage to entities and will destroy any block it hits (except bedrock, the End portal frame, and a",
+      "Use a **fire charge**. Throwing a fire charge into the portal frame will ignite it, just like flint\u2011and\u2011steel.",
+      "An Ender Chest is a special block that shares a single inventory across all Ender Chests in the world.  \nIf you break it with a normal pickaxe (no Silk\u202fTouch), it drops a **regular wooden chest** item, not an Ender Chest.  \nSo you lose the Ender Chest\u2019s special storage ability and can\u2019t re\u2011place it unless you have a Silk\u202fTouch pickaxe to harvest the Ender Chest itself.",
+      "In the End, the void starts at Y\u202f=\u202f\u201164. If you fall below that level:\n\n* **Survival mode** \u2013 you die instantly. The game treats the void as a death zone, so you respawn at the End spawn point (the island\u2019s spawn coordinates). No items drop, and you lose any experience or items you were holding.\n* **Creative mode** \u2013 you simply fall through; you don\u2019t die, but you\u2019ll end up in the void and can\u2019t return unless you teleport or use a command.\n\nSo falling off the main End island into the void below Y\u202f=\u202f\u2011",
+      "- **Player\u2019s built\u2011in inventory crafting area:** 2\u202f\u00d7\u202f2 grid (four slots).  \n- **Placed crafting table:** 3\u202f\u00d7\u202f3 grid (nine slots).",
+      "In Minecraft\u202f1.21, you upgrade diamond gear to netherite gear at a **smithing table**.  \nThe template item you need is a **Netherite Ingot** (used as the \u201ctemplate\u201d in the smithing table)."
+    ],
+    "/vol/checkpoints/sft-knowledge-v4/checkpoint-204": [
+      "You need 1 more iron ingot and 1 more stick to craft one iron pickaxe.",
+      "You need 4 logs. Use 2 logs to craft a crafting table, then use 3 logs to craft a wooden pickaxe (2 for the sticks and 1 for the head).",
+      "You must mine 10 cobblestone blocks in total.",
+      "You spend a total of 10 iron ingots: 9 ingots are used to craft 3 iron blocks (3 ingots per block), and 1 ingot is used to craft the anvil from the 3 iron blocks.",
+      "No. Iron ore drops raw iron only when mined with a pickaxe of stone tier or higher. A golden pickaxe is wood tier, so it drops nothing.",
+      "A cup of milk (dried milk) will immediately clear the Poison status effect.",
+      "The naturally generating block you break repeatedly to obtain flint for a flint and steel is gravel.",
+      "When you mine deepslate iron ore with a stone pickaxe (without Silk Touch), it drops 1 raw iron. To turn it into an iron ingot, you need to smelt it in a furnace or blast furnace.",
+      "If you cannot find coal ore underground, you can produce charcoal by smelting wood logs in a furnace. Place a wood log in the top slot of the furnace and fuel (such as another wood log or coal) in the bottom slot. Once the wood log is fully smelted, it will produce charcoal, which can be used as a fuel source in the furnace.",
+      "To craft a shield, you need 6 planks (any type) and 1 iron_ingot.",
+      "The minimum interior air dimensions of a valid Nether portal opening are 2 blocks wide by 3 blocks tall.",
+      "If you omit all four corner blocks of a 4x5 Nether portal frame, you would need 12 obsidian blocks to form a complete 4x5 Nether portal frame without corners.",
+      "No, crying obsidian cannot be used as part of the functional sides of a Nether portal frame. The functional sides of a Nether portal frame must be made of obsidian.",
+      "The glowing Nether block used to charge a Respawn Anchor is Glowstone.",
+      "In the Nether, pouring a water bucket on the ground causes the water to evaporate instantly, leaving behind a puddle of lava instead.",
+      "In the Nether or the End, right-clicking a bed causes it to explode, dealing damage to the player and destroying the bed.",
+      "In the Overworld, the new Nether portal will link approximately 1,600 blocks away from the original portal.",
+      "In the Nether, adult Piglins will attack you on sight unless you are wearing at least one piece of gold armor. This includes any gold armor, such as a gold helmet, chestplate, leggings, or boots. If you are not wearing any gold armor, Piglins will consider you a threat and will attack you.",
+      "Crafting a blaze rod yields 2 blaze powder items. To craft an Eye of Ender, combine 1 blaze powder with 1 ender pearl.",
+      "In a stronghold, 12 End Portal frame blocks surround the lava pool. If none are pre-filled, a maximum of 12 Eyes of Ender are needed to activate the portal.",
+      "The dedicated workstation that cooks raw meat and potatoes twice as fast as a regular furnace is the campfire.",
+      "A blast furnace smelts ores 2.5 times faster than a regular furnace and can cook raw beef.",
+      "Using a lava bucket as furnace fuel smelts 100 items, and the iron bucket is destroyed in the process.",
+      "Crafting 1 coal (or charcoal) with 1 stick produces 4 torches.",
+      "You need 3 wheat items to craft 1 loaf of bread.",
+      "A fully filled composter outputs 1 bucket of water.",
+      "At least 15 bookshelves must be placed around an enchanting table to unlock the maximum level-30 enchantments.",
+      "You get 9 iron ingots back.",
+      "You need 5 wooden planks to craft a wooden boat, and you do not need a shovel.",
+      "Shears.",
+      "When a player stays submerged underwater and their oxygen meter reaches zero, they start taking damage. To stop taking damage, the player must surface and breathe air.",
+      "A player starts taking fall damage onto a normal solid block after falling 3 blocks.",
+      "You take 20 points of fall damage (10 hearts).",
+      "Below a hunger level of 4 drumsticks (8 food points) a player can no longer sprint.",
+      "In Minecraft 1.21, diamond ore becomes more common near Y=12, while deep in deepslate near Y=-58, it becomes less common.",
+      "In modern Minecraft (1.18\u20131.21), iron ore generates most abundantly at the two elevation peaks of the world: the surface and the underground.",
+      "In Minecraft 1.18\u20131.21, a block light level of 7 or higher is required to stop normal Overworld hostile mobs like zombies and skeletons from spawning.",
+      "1. Stand in water or rain, as Endermen despise water and will flee or take damage when in contact with it. 2. Keep a block of obsidian or a torch in your hand; if an Enderman looks at you, it will break the block or torch and take damage, allowing you to avoid direct confrontation.",
+      "The block is a soul sand.",
+      "The explosion damage is reduced by 50% if you are actively holding up a shield facing the Creeper.",
+      "No. In Minecraft, a solid block such as obsidian must be placed adjacent to at least one other block on one of its six faces. It cannot be placed floating in mid-air without any adjacent block touching any of its faces.",
+      "When you mine natural smooth stone with a standard unenchanted pickaxe, it drops 1 smooth stone.",
+      "Place one bucket of water in a corner of the 2x2 pit and fill the other three corners with water from the second bucket. This creates an infinite water source.",
+      "No, the Fortune enchantment does not increase the amount of raw iron dropped from iron ore in Minecraft 1.21.",
+      "No. A Ghast fireball cannot destroy cobblestone or obsidian in the Nether.",
+      "You can use a fire charge to ignite a completed Nether portal frame.",
+      "An Ender Chest differs from a regular wooden chest in that it is a special block that can store items and can be accessed from any other Ender Chest in the game. If you break an Ender Chest with a normal pickaxe without Silk Touch, it will drop as a regular wooden chest, and you will lose the special properties of the Ender Chest.",
+      "If you fall off the main End island into the Void below Y=-64, you will die and respawn at the End spawn point.",
+      "The player's built-in inventory crafting area is a 2x2 grid, while a placed crafting table provides a 3x3 grid.",
+      "In Minecraft 1.21, the workbench is used to upgrade diamond gear into netherite gear, and the template item required is a netherite_ingot."
+    ],
+    "/vol/checkpoints/grpo-v4-step6": [
+      "You need 1 more iron ingot and 1 more stick to craft one iron pickaxe.",
+      "You need 4 logs. Use 2 logs to craft a crafting table, then use the table to craft a wooden pickaxe from 3 logs.",
+      "You must mine 10 cobblestone blocks in total.",
+      "You spend a total of 10 iron ingots: 9 ingots are used to craft 3 iron blocks (3 ingots per block), and 1 ingot is used to craft the anvil from the 3 iron blocks.",
+      "No. Breaking iron ore with a golden pickaxe drops an iron_ore block instead of raw iron.",
+      "The potion of healing (a splash potion of healing) can be used to immediately clear the Poison status effect.",
+      "The naturally generating block you break repeatedly to obtain flint for a flint and steel is gravel.",
+      "When you mine deepslate iron ore with a stone pickaxe (without Silk Touch), it drops 1 raw iron. To turn it into an iron ingot, smelt it in a furnace or blast furnace using any fuel (e.g., coal, charcoal, or wood).",
+      "If you cannot find coal ore underground, you can produce charcoal by smelting wood logs in a furnace. Place a wood log in the top slot of the furnace and fuel (such as another wood log or coal) in the bottom slot. Once the wood log is fully smelted, it will produce charcoal, which can be used as a fuel source in the furnace.",
+      "To craft a shield, you need 6 planks (any type) and 1 iron_ingot.",
+      "The minimum interior air dimensions of a valid Nether portal opening are 2 blocks wide by 3 blocks tall.",
+      "If you omit all four corner blocks of a 4x5 Nether portal frame, you would need 12 obsidian blocks to form the remaining frame.",
+      "No, crying obsidian cannot be used as part of the functional sides of a Nether portal frame. The Nether portal frame must be made entirely of obsidian blocks, and the portal must be lit with flint_and_steel.",
+      "The glowing Nether block used to charge a Respawn Anchor is Glowstone.",
+      "In the Nether, pouring a water bucket on the ground will cause the water to evaporate instantly, leaving behind a puddle of lava instead.",
+      "In the Nether or the End, right-clicking a bed does not set a spawn point and instead causes the bed to explode, dealing damage to the player and destroying the bed.",
+      "In the Overworld, the new Nether portal will link approximately 1,600 blocks away from the original portal.",
+      "In the Nether, adult Piglins will attack you on sight unless you are wearing at least one piece of gold armor. This includes any gold armor, such as a gold helmet, chestplate, leggings, or boots. If you are not wearing any gold armor, Piglins will consider you an enemy and will attack you.",
+      "Crafting a blaze rod yields 2 blaze powder items. To craft an Eye of Ender, combine 1 blaze powder with 1 ender pearl.",
+      "In a stronghold, 12 End Portal frame blocks surround the lava pool. If none are pre-filled, the maximum number of Eyes of Ender needed is 12.",
+      "The dedicated workstation that cooks raw meat and potatoes twice as fast as a regular furnace is the campfire.",
+      "A blast furnace smelts ores 2.5 times faster than a regular furnace and can cook raw beef.",
+      "Using a lava bucket as furnace fuel smelts 100 items, and the iron bucket is destroyed in the process.",
+      "Crafting 1 coal (or charcoal) with 1 stick produces 4 torches.",
+      "You need 3 wheat items to craft 1 loaf of bread.",
+      "A fully filled composter outputs 1 bone meal.",
+      "At least 15 bookshelves must be placed around an enchanting table to unlock the maximum level-30 enchantments.",
+      "You get 9 iron ingots back.",
+      "You need 5 wooden planks to craft a wooden boat, and you do not need a shovel.",
+      "Shears.",
+      "When a player stays submerged underwater and their oxygen meter reaches zero, they start taking damage. To stop taking damage, the player must surface and breathe air.",
+      "A player starts taking fall damage onto a normal solid block after falling 3 blocks.",
+      "You take 10 points of fall damage (5 hearts).",
+      "Below a hunger level of 4 drumsticks (8 food points) a player can no longer sprint.",
+      "In Minecraft 1.21, diamond ore becomes more common near Y=12, while deep in deepslate near Y=-58, it becomes less common.",
+      "In modern Minecraft (1.18\u20131.21), name one of the two elevation peaks where iron ore generates most abundantly.",
+      "In Minecraft 1.18\u20131.21, a block light level of 7 or higher is required to stop normal Overworld hostile mobs like zombies and skeletons from spawning.",
+      "1. Stand in water or rain, as Endermen are harmed by water and will not target players standing in it. 2. Keep a block of obsidian or a water bucket nearby to create a safe barrier or escape route, preventing the Enderman from reaching you.",
+      "The block is a soul sand.",
+      "The explosion damage is reduced by 50% if you are actively holding up a shield facing the Creeper.",
+      "No. In Minecraft, a solid block such as obsidian must be placed adjacent to at least one other block on one of its six faces. It cannot be placed floating in mid-air without any adjacent block touching any of its faces.",
+      "When you mine natural smooth stone with a standard unenchanted pickaxe, it drops 1 smooth stone.",
+      "Fill a 2x2 pit with water from two buckets, ensuring each corner of the pit has water. This creates an infinite water source.",
+      "No, the Fortune enchantment does not increase the amount of raw iron dropped from iron ore in Minecraft 1.21.",
+      "No. A Ghast fireball cannot destroy cobblestone or obsidian in the Nether.",
+      "You can use a fire charge to ignite a completed Nether portal frame.",
+      "An Ender Chest differs from a regular wooden chest in that it is a special block that allows you to store items in a shared inventory that can be accessed from any Ender Chest in the game. If you break an Ender Chest with a normal pickaxe without Silk Touch, it will drop as a regular wooden chest, and you will lose the special properties of the Ender Chest.",
+      "If you fall off the main End island into the Void below Y=-64, you will die and respawn at the End spawn point.",
+      "The player's built-in inventory crafting area is a 2x2 grid, while a placed crafting table provides a 3x3 grid.",
+      "In Minecraft 1.21, the workbench is used to upgrade diamond gear into netherite gear, and the template item required is a netherite_ingot."
+    ]
+  }
+}

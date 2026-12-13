@@ -212,15 +212,20 @@ class FakeBackend(BackendBase):
         world.take({block: 1})
         if block in _STATIONS:
             world.stations.add(block)
+        if block == "obsidian":
+            world.stats["world:obsidian_blocks"] += 1
         return ActionResult(True, f"placed {block}")
 
     def _do_use(self, world: _World, item, x=None, y=None, z=None, target=None) -> ActionResult:
         if world.inventory[item] < 1:
             return ActionResult(False, f"no {item} in the inventory")
         if item == "flint_and_steel" and world.dimension == "overworld":
-            if world.inventory["obsidian"] < 10:
+            if world.inventory["obsidian"] + world.stats["world:obsidian_blocks"] < 10:
                 return ActionResult(False, "a portal frame needs 10 obsidian")
-            world.take({"obsidian": 10})
+            need = max(0, 10 - world.stats["world:obsidian_blocks"])
+            if need:
+                world.take({"obsidian": need})
+            world.stats["world:nether_portal"] = 1
             world.enter("nether")
             return ActionResult(True, "lit a nether portal and went through")
         if item == "flint_and_steel" and world.dimension == "nether":
