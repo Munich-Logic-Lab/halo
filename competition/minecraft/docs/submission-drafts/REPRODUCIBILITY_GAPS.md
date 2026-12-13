@@ -15,7 +15,7 @@ All local-only paths (`/tmp/...`, `/vol/checkpoints/...`) have been parameterize
 bash competition/minecraft/deploy/reproduce_eval.sh --verify-local
 ```
 
-### Live 4-Task Minecraft 1.21.4 Evaluation (Modal 1x B200 + 12 Paper shards, ~55 min/model)
+### Live 4-Task Minecraft 1.21.4 Evaluation (Modal 1x H100 vLLM + 12 Paper shards, ~55 min/model)
 ```bash
 # Base model:
 bash competition/minecraft/deploy/reproduce_eval.sh \

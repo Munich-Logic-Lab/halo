@@ -1,0 +1,401 @@
+{
+  "protocol": "competition/minecraft/runs/greedy-portal-confirm-2026-12-13/FROZEN_PROTOCOL.json",
+  "separate_from_original_frozen_test": "competition/minecraft/runs/final-portal-test-2026-12-13",
+  "never_use_for_tuning": true,
+  "temperature": 0.0,
+  "hardware_eval": "Modal 1x H100 vLLM (modal_eval.py) + 6 CPU Paper 1.21.4 shards",
+  "disclosed_early_stop": "greedy-portal-base-bf16 (ap-iEg1WWt53cj0bFW9GXvlUb) was proactively stopped at $2.845 combined (settled $2.966 <= $3.20 hard ceiling) after 4/6 Base episodes completed (4000000, 4000002, 4000004, 4000005). Partial traces for 4000001 and 4000003 are preserved below.",
+  "modal_costs_usd": {
+    "greedy_portal_sft_verified_v5_4x": 0.992,
+    "greedy_portal_base_bf16": 1.974,
+    "pair_total": 2.966,
+    "hard_ceiling": 3.2
+  },
+  "matched_completed_seeds": [
+    4000000,
+    4000002,
+    4000004,
+    4000005
+  ],
+  "matched_completed_n": 4,
+  "matched_comparison": {
+    "base_bf16": {
+      "n": 4,
+      "solved_root_and_nether": 0,
+      "n_six_block_plus": 0,
+      "mean_objective": 0.0156,
+      "max_objective": 0.0625,
+      "mean_turns": 58.0,
+      "max_turns": 60,
+      "mean_step_events": 65.5,
+      "total_invalid_actions": 10,
+      "total_place_fails": 7
+    },
+    "sft_verified_v5_4x": {
+      "n": 4,
+      "solved_root_and_nether": 2,
+      "n_six_block_plus": 4,
+      "mean_objective": 0.5938,
+      "max_objective": 1.0,
+      "mean_turns": 38.5,
+      "max_turns": 60,
+      "mean_step_events": 39.5,
+      "total_invalid_actions": 1,
+      "total_place_fails": 15
+    }
+  },
+  "all_6_sft_verified_v5_4x": {
+    "n": 6,
+    "solved_root_and_nether": 3,
+    "n_six_block_plus": 6,
+    "mean_objective": 0.5938,
+    "max_objective": 1.0,
+    "mean_turns": 38.5,
+    "max_turns": 60,
+    "mean_step_events": 40.0,
+    "total_invalid_actions": 4,
+    "total_place_fails": 39
+  },
+  "key_diagnostic_finding_v5_4x": {
+    "summary": "All 3 misses (4000002, 4000003, 4000004, all obj=0.1875) hit overhanging oak_leaves or jungle_leaves on turn 12 while placing the last block of the second pillar. All 3 successes (4000000, 4000001, 4000005) placed turn 12 cleanly and crossed into the Nether in 17 game turns (crimson_forest, crimson_forest, soul_sand_valley).",
+    "turn12_by_seed": {
+      "4000000": "last action: ok: placed obsidian at 315393 72 -761854",
+      "4000001": "last action: ok: placed obsidian at -647167 74 1421314",
+      "4000002": "last action: failed: -1875964 74 -573441 holds oak_leaves; pick a free spot",
+      "4000003": "last action: failed: -1126399 67 -1613822 holds jungle_leaves; pick a free spot",
+      "4000004": "last action: failed: -106498 79 1241087 holds oak_leaves; pick a free spot",
+      "4000005": "last action: ok: placed obsidian at 40961 67 -77822"
+    }
+  },
+  "paired_per_seed": {
+    "4000000": {
+      "base_bf16": {
+        "seed": 4000000,
+        "timestamp": "20261213T173522Z",
+        "file": "portal_frame_drill_seed4000000_20261213T173522Z_ba89184b.steps.jsonl",
+        "episode_id": "ba89184bca66411191743a854f7acdc2",
+        "turns": 52,
+        "step_events": 67,
+        "done": false,
+        "objective": 0.0625,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [
+          "portal_obsidian_2"
+        ],
+        "invalid_actions": 5,
+        "deaths": 0,
+        "cobble_place_fails": 0,
+        "obsidian_place_fails": 5,
+        "turn12_obs_first_line": "last action: failed: missing stick 2 to craft 1 stone_pickaxe",
+        "final_obs_head": "Call exactly one tool to advance your goal."
+      },
+      "sft_verified_v5_4x": {
+        "seed": 4000000,
+        "timestamp": "20261213T173440Z",
+        "file": "portal_frame_drill_seed4000000_20261213T173440Z_2c1cb1c2.steps.jsonl",
+        "episode_id": "2c1cb1c2a4b443c79f2029063a50559e",
+        "turns": 17,
+        "step_events": 17,
+        "done": true,
+        "objective": 1.0,
+        "root_reached": true,
+        "verified_nether_obs": true,
+        "milestones_reached": [
+          "portal_obsidian_2",
+          "portal_obsidian_6",
+          "portal_obsidian_10",
+          "portal_lit",
+          "nether"
+        ],
+        "invalid_actions": 0,
+        "deaths": 0,
+        "cobble_place_fails": 0,
+        "obsidian_place_fails": 0,
+        "turn12_obs_first_line": "last action: ok: placed obsidian at 315393 72 -761854",
+        "final_obs_head": "last action: ok: went through the nether_portal into the nether | at 39410 71 -95224 in nether (crimson_forest), day"
+      }
+    },
+    "4000001": {
+      "base_bf16": {
+        "seed": 4000001,
+        "timestamp": "20261213T173519Z",
+        "file": "portal_frame_drill_seed4000001_20261213T173519Z_5d73cf2e.steps.jsonl",
+        "episode_id": "5d73cf2eac8d4f35a471146e469f850c",
+        "turns": 39,
+        "step_events": 40,
+        "done": false,
+        "objective": 0.0625,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [
+          "portal_obsidian_2"
+        ],
+        "invalid_actions": 3,
+        "deaths": 1,
+        "cobble_place_fails": 0,
+        "obsidian_place_fails": 10,
+        "turn12_obs_first_line": "last action: ok: placed obsidian at -647168 70 1421313",
+        "final_obs_head": "last action: ok: arrived at -185 42 367 | at -185 42 367 in overworld (birch_forest), day"
+      },
+      "sft_verified_v5_4x": {
+        "seed": 4000001,
+        "timestamp": "20261213T173437Z",
+        "file": "portal_frame_drill_seed4000001_20261213T173437Z_42e807db.steps.jsonl",
+        "episode_id": "42e807db6ceb4f1c81ee1d50714ea2ad",
+        "turns": 17,
+        "step_events": 17,
+        "done": true,
+        "objective": 1.0,
+        "root_reached": true,
+        "verified_nether_obs": true,
+        "milestones_reached": [
+          "portal_obsidian_2",
+          "portal_obsidian_6",
+          "portal_obsidian_10",
+          "portal_lit",
+          "nether"
+        ],
+        "invalid_actions": 0,
+        "deaths": 0,
+        "cobble_place_fails": 0,
+        "obsidian_place_fails": 0,
+        "turn12_obs_first_line": "last action: ok: placed obsidian at -647167 74 1421314",
+        "final_obs_head": "last action: ok: went through the nether_portal into the nether | at -80905 57 177674 in nether (crimson_forest), day"
+      }
+    },
+    "4000002": {
+      "base_bf16": {
+        "seed": 4000002,
+        "timestamp": "20261213T173530Z",
+        "file": "portal_frame_drill_seed4000002_20261213T173530Z_44723abc.steps.jsonl",
+        "episode_id": "44723abcd5494421abd9c0ff35f5840b",
+        "turns": 60,
+        "step_events": 65,
+        "done": true,
+        "objective": 0.0,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [],
+        "invalid_actions": 1,
+        "deaths": 0,
+        "cobble_place_fails": 0,
+        "obsidian_place_fails": 0,
+        "turn12_obs_first_line": "last action: failed: mined 0 of 8 obsidian; no more obsidian within 48 blocks",
+        "final_obs_head": "last action: failed: missing oak_planks 1 to craft 1 wooden_pickaxe | at -1875973 66 -573557 in overworld (sparse_jungle), day"
+      },
+      "sft_verified_v5_4x": {
+        "seed": 4000002,
+        "timestamp": "20261213T173443Z",
+        "file": "portal_frame_drill_seed4000002_20261213T173443Z_4bf68c25.steps.jsonl",
+        "episode_id": "4bf68c2520a0482ea2ca545f95052833",
+        "turns": 60,
+        "step_events": 63,
+        "done": true,
+        "objective": 0.1875,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [
+          "portal_obsidian_2",
+          "portal_obsidian_6"
+        ],
+        "invalid_actions": 0,
+        "deaths": 0,
+        "cobble_place_fails": 3,
+        "obsidian_place_fails": 10,
+        "turn12_obs_first_line": "last action: failed: -1875964 74 -573441 holds oak_leaves; pick a free spot",
+        "final_obs_head": "last action: failed: no obsidian in the inventory | at -1875961 71 -573439 in overworld (jungle), day"
+      }
+    },
+    "4000003": {
+      "base_bf16": {
+        "seed": 4000003,
+        "timestamp": "20261213T173522Z",
+        "file": "portal_frame_drill_seed4000003_20261213T173522Z_f30cfee2.steps.jsonl",
+        "episode_id": "f30cfee20345476f831d91273d3dcc90",
+        "turns": 33,
+        "step_events": 37,
+        "done": false,
+        "objective": 0.0,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [],
+        "invalid_actions": 1,
+        "deaths": 0,
+        "cobble_place_fails": 0,
+        "obsidian_place_fails": 0,
+        "turn12_obs_first_line": "last action: failed: mined 0 of 8 lava; no more lava within 48 blocks",
+        "final_obs_head": "last action: failed: use timed out after 120s | at -1126316 62 -1613714 in overworld (beach), day"
+      },
+      "sft_verified_v5_4x": {
+        "seed": 4000003,
+        "timestamp": "20261213T173447Z",
+        "file": "portal_frame_drill_seed4000003_20261213T173447Z_4bb61901.steps.jsonl",
+        "episode_id": "4bb619014d334d36baf7381123f6c27b",
+        "turns": 60,
+        "step_events": 65,
+        "done": true,
+        "objective": 0.1875,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [
+          "portal_obsidian_2",
+          "portal_obsidian_6"
+        ],
+        "invalid_actions": 3,
+        "deaths": 0,
+        "cobble_place_fails": 2,
+        "obsidian_place_fails": 22,
+        "turn12_obs_first_line": "last action: failed: -1126399 67 -1613822 holds jungle_leaves; pick a free spot",
+        "final_obs_head": "last action: failed: -1126405 65 -1613830 holds obsidian; pick a free spot | at -1126406 66 -1613830 in overworld (jungle), day"
+      }
+    },
+    "4000004": {
+      "base_bf16": {
+        "seed": 4000004,
+        "timestamp": "20261213T173517Z",
+        "file": "portal_frame_drill_seed4000004_20261213T173517Z_1ec69032.steps.jsonl",
+        "episode_id": "1ec690324f574d53acc2cafb2a0c53bf",
+        "turns": 60,
+        "step_events": 61,
+        "done": true,
+        "objective": 0.0,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [],
+        "invalid_actions": 3,
+        "deaths": 0,
+        "cobble_place_fails": 0,
+        "obsidian_place_fails": 0,
+        "turn12_obs_first_line": "last action: failed: missing oak_log 1 to craft 1 oak_planks",
+        "final_obs_head": "last action: ok: walked 60 blocks south | at -106485 64 1241233 in overworld (forest), day"
+      },
+      "sft_verified_v5_4x": {
+        "seed": 4000004,
+        "timestamp": "20261213T173436Z",
+        "file": "portal_frame_drill_seed4000004_20261213T173436Z_44e5a7f2.steps.jsonl",
+        "episode_id": "44e5a7f2ba024d6a824036dbb574832b",
+        "turns": 60,
+        "step_events": 61,
+        "done": true,
+        "objective": 0.1875,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [
+          "portal_obsidian_2",
+          "portal_obsidian_6"
+        ],
+        "invalid_actions": 1,
+        "deaths": 0,
+        "cobble_place_fails": 0,
+        "obsidian_place_fails": 1,
+        "turn12_obs_first_line": "last action: failed: -106498 79 1241087 holds oak_leaves; pick a free spot",
+        "final_obs_head": "last action: ok: arrived at -106499 80 1241085 | at -106499 80 1241085 in overworld (forest), day"
+      }
+    },
+    "4000005": {
+      "base_bf16": {
+        "seed": 4000005,
+        "timestamp": "20261213T173526Z",
+        "file": "portal_frame_drill_seed4000005_20261213T173526Z_67e82d83.steps.jsonl",
+        "episode_id": "67e82d830ea949edabc0d63d206433ae",
+        "turns": 60,
+        "step_events": 69,
+        "done": true,
+        "objective": 0.0,
+        "root_reached": false,
+        "verified_nether_obs": false,
+        "milestones_reached": [],
+        "invalid_actions": 1,
+        "deaths": 1,
+        "cobble_place_fails": 0,
+        "obsidian_place_fails": 2,
+        "turn12_obs_first_line": "last action: failed: mined 0 of 1 lava; no more lava within 48 blocks",
+        "final_obs_head": "last action: failed: missing stick 2, 3 of pale_oak_planks, cherry_planks, bamboo_planks, mangrove_planks, warped_planks, crimson_planks, dark_oak_planks, acacia_planks, jungle_planks, birch_planks, spruce_planks or oak_planks to craft 1 wooden_pickaxe | at -1 91 -3 in overworld (windswept_forest), day"
+      },
+      "sft_verified_v5_4x": {
+        "seed": 4000005,
+        "timestamp": "20261213T173441Z",
+        "file": "portal_frame_drill_seed4000005_20261213T173441Z_d9954a55.steps.jsonl",
+        "episode_id": "d9954a5549074467a504dbdb08f4bf54",
+        "turns": 17,
+        "step_events": 17,
+        "done": true,
+        "objective": 1.0,
+        "root_reached": true,
+        "verified_nether_obs": true,
+        "milestones_reached": [
+          "portal_obsidian_2",
+          "portal_obsidian_6",
+          "portal_obsidian_10",
+          "portal_lit",
+          "nether"
+        ],
+        "invalid_actions": 0,
+        "deaths": 0,
+        "cobble_place_fails": 1,
+        "obsidian_place_fails": 0,
+        "turn12_obs_first_line": "last action: ok: placed obsidian at 40961 67 -77822",
+        "final_obs_head": "last action: ok: went through the nether_portal into the nether | at 5124 82 -9734 in nether (soul_sand_valley), day"
+      }
+    }
+  },
+  "incomplete_base_traces_at_early_stop": {
+    "4000001": {
+      "seed": 4000001,
+      "timestamp": "20261213T173519Z",
+      "file": "portal_frame_drill_seed4000001_20261213T173519Z_5d73cf2e.steps.jsonl",
+      "episode_id": "5d73cf2eac8d4f35a471146e469f850c",
+      "turns": 39,
+      "step_events": 40,
+      "done": false,
+      "objective": 0.0625,
+      "root_reached": false,
+      "verified_nether_obs": false,
+      "milestones_reached": [
+        "portal_obsidian_2"
+      ],
+      "invalid_actions": 3,
+      "deaths": 1,
+      "cobble_place_fails": 0,
+      "obsidian_place_fails": 10,
+      "turn12_obs_first_line": "last action: ok: placed obsidian at -647168 70 1421313",
+      "final_obs_head": "last action: ok: arrived at -185 42 367 | at -185 42 367 in overworld (birch_forest), day"
+    },
+    "4000003": {
+      "seed": 4000003,
+      "timestamp": "20261213T173522Z",
+      "file": "portal_frame_drill_seed4000003_20261213T173522Z_f30cfee2.steps.jsonl",
+      "episode_id": "f30cfee20345476f831d91273d3dcc90",
+      "turns": 33,
+      "step_events": 37,
+      "done": false,
+      "objective": 0.0,
+      "root_reached": false,
+      "verified_nether_obs": false,
+      "milestones_reached": [],
+      "invalid_actions": 1,
+      "deaths": 0,
+      "cobble_place_fails": 0,
+      "obsidian_place_fails": 0,
+      "turn12_obs_first_line": "last action: failed: mined 0 of 8 lava; no more lava within 48 blocks",
+      "final_obs_head": "last action: failed: use timed out after 120s | at -1126316 62 -1613714 in overworld (beach), day"
+    }
+  },
+  "preserved_modal_videos": {
+    "greedy_portal_sft_verified_v5_4x": [
+      "2c1cb1c2a4b443c79f2029063a50559e.mp4",
+      "42e807db6ceb4f1c81ee1d50714ea2ad.mp4",
+      "44e5a7f2ba024d6a824036dbb574832b.mp4",
+      "4bb619014d334d36baf7381123f6c27b.mp4",
+      "4bf68c2520a0482ea2ca545f95052833.mp4",
+      "d9954a5549074467a504dbdb08f4bf54.mp4"
+    ],
+    "greedy_portal_base_bf16": [
+      "1ec690324f574d53acc2cafb2a0c53bf.mp4",
+      "44723abcd5494421abd9c0ff35f5840b.mp4",
+      "67e82d830ea949edabc0d63d206433ae.mp4",
+      "ba89184bca66411191743a854f7acdc2.mp4"
+    ]
+  }
+}

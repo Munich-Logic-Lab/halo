@@ -40,7 +40,7 @@ Scrubbed 17-turn tool/action + observation traces for both final Nether entries 
 
 ## 4. Platforms Used
 
-- **Modal (`partner_tracks: ["modal"]`):** Ran all Halo BF16 LoRA SFT jobs (`1× B200`, including `sft-v2-merged` and `sft-verified-v5-4x/checkpoint-246`, `$3.19`), all controlled parallel Paper 1.21.4 + Mineflayer gameplay and portal evaluations (`1× B200` vLLM + `6`–`12` CPU shards), frozen 50-QA rubric evaluations (`1× B200`), and persistent checkpoint/log volume storage (`halo-mc-sft`, `halo-mc-eval`).
+- **Modal (`partner_tracks: ["modal"]`):** Ran all Halo BF16 LoRA SFT jobs (`1× B200` in `modal_sft.py`, including `sft-v2-merged` and `sft-verified-v5-4x/checkpoint-246`, `$3.19`), all controlled parallel Paper 1.21.4 + Mineflayer gameplay and portal evaluations (`1× H100` vLLM in `modal_eval.py` + `6`–`12` CPU shards), frozen 50-QA rubric evaluations (`1× B200` in `modal_eval_qa_100.py`), and persistent checkpoint/log volume storage (`halo-mc-sft`, `halo-mc-eval`).
 - **HuggingFace Jobs:** Ran CPU-only live Paper 1.21.4 smoke tests and verified portal demonstration collection (`18` episodes across `14` biomes, `~$0.03`), plus earlier online environmental GRPO exploration (`rtx-pro-6000x2`).
 
 ## 5. Limitations & Honest Trade-Offs

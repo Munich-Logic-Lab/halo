@@ -14,7 +14,7 @@ We built a live Paper 1.21.4 + Mineflayer 15-tool Minecraft environment integrat
 
 ## Result
 
-Measured on Modal (1× B200 vLLM + Paper 1.21.4 shards, `--history-turns 0 --keep-last-observations 3`, fixed `level-seed=halo`, unaided) and on a frozen paraphrase-audited 50-question Minecraft QA rubric (`do_sample=False`, `reasoning_effort=low`):
+Measured on Modal (1× H100 vLLM in `modal_eval.py` + Paper 1.21.4 CPU shards, `--history-turns 0 --keep-last-observations 3`, fixed `level-seed=halo`, unaided; SFT training in `modal_sft.py` and frozen 50-QA rubric in `modal_eval_qa_100.py` ran on 1× B200):
 
 - **Frozen final `portal_frame_drill` (`3000000..3000005` × 2, provided kit `{obsidian: 12, cobblestone: 16, flint_and_steel: 1}`, no from-scratch claim):**
   - **Matched `n=11` first-completed pairs** (`Base` `3000003:r1` failed `[Errno 104]`): solve rate `0.0%` → `18.2%`, mean objective `0.0284` → `0.2557`, mean game turns `58.45` → `49.91`, invalid actions `84` → `35`.

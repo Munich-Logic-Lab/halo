@@ -1,0 +1,59 @@
+{
+  "model": "policy",
+  "provider": "vLLM on Modal serving /models/checkpoints/sft-verified-v5-4x/checkpoint-246",
+  "tasks": {
+    "portal_frame_drill": {
+      "episodes": 6,
+      "solved": 3,
+      "success_rate": 0.5,
+      "mean_objective": 0.59375,
+      "mean_turns": 38.5,
+      "mean_deaths": 0.0
+    }
+  },
+  "seeds": [
+    4000000,
+    4000001,
+    4000002,
+    4000003,
+    4000004,
+    4000005
+  ],
+  "repeats": 1,
+  "only": "portal_frame_drill:4000000:0,portal_frame_drill:4000001:0,portal_frame_drill:4000002:0,portal_frame_drill:4000003:0,portal_frame_drill:4000004:0,portal_frame_drill:4000005:0",
+  "history_turns": 0,
+  "keep_last_observations": 3,
+  "fresh_world": true,
+  "temperature": 0.0,
+  "failed": [],
+  "overall": {
+    "episodes": 6,
+    "solved": 3,
+    "success_rate": 0.5,
+    "mean_objective": 0.59375,
+    "mean_turns": 38.5,
+    "mean_deaths": 0.0
+  },
+  "per_repeat": {
+    "r0": {
+      "overall": {
+        "episodes": 6,
+        "solved": 3,
+        "success_rate": 0.5,
+        "mean_objective": 0.59375,
+        "mean_turns": 38.5,
+        "mean_deaths": 0.0
+      },
+      "tasks": {
+        "portal_frame_drill": {
+          "episodes": 6,
+          "solved": 3,
+          "success_rate": 0.5,
+          "mean_objective": 0.59375,
+          "mean_turns": 38.5,
+          "mean_deaths": 0.0
+        }
+      }
+    }
+  }
+}
