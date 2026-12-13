@@ -1,0 +1,34 @@
+{
+  "train_total": 3191,
+  "train_gameplay": 2204,
+  "train_qa": 715,
+  "train_verified_portal": 272,
+  "train_verified_portal_episodes": 16,
+  "train_templated_synthetic": 0,
+  "val_total": 54,
+  "val_qa": 20,
+  "val_verified_portal": 34,
+  "val_verified_portal_seeds": [
+    500044,
+    500045
+  ],
+  "portal_biomes": {
+    "savanna_plateau": 1,
+    "frozen_river": 1,
+    "windswept_forest": 1,
+    "meadow": 1,
+    "stony_shore": 1,
+    "forest": 1,
+    "plains": 2,
+    "jungle": 1,
+    "badlands": 1,
+    "desert": 1,
+    "taiga": 2,
+    "savanna": 3,
+    "snowy_taiga": 1,
+    "snowy_plains": 1
+  },
+  "zero_train_val_task_seed_overlap": true,
+  "zero_exact_eval_qa_leak": true,
+  "tools_count": 15
+}

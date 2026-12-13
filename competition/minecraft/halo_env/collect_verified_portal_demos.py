@@ -61,7 +61,7 @@ def plan_portal_from_pedestal(bx: int, by: int, bz: int, axis: str = "z") -> lis
     ]
 
 
-def _reset_with_retry(client: GameClient, task_id: str, seed: int, attempts: int = 3) -> dict:
+def _reset_with_retry(client: GameClient, task_id: str, seed: int, attempts: int = 5) -> dict:
     for attempt in range(1, attempts + 1):
         try:
             return client.reset([{"task": task_id, "seed": seed}])[0]
@@ -206,6 +206,7 @@ def main() -> None:
     ap.add_argument("--task", default="portal_frame_drill")
     ap.add_argument("--seeds", type=int, default=10)
     ap.add_argument("--start-seed", type=int, default=500001)
+    ap.add_argument("--target-episodes", type=int, default=0)
     ap.add_argument("--keep-last-observations", type=int, default=3)
     ap.add_argument("--require-mineflayer", action="store_true", default=True)
     ap.add_argument("--out", type=Path, required=True)
@@ -221,16 +222,23 @@ def main() -> None:
     kept_rows = 0
     with args.out.open("w") as f:
         for i in range(args.seeds):
+            if args.target_episodes and kept_eps >= args.target_episodes:
+                break
             seed = args.start_seed + i
-            solved, msgs = run_episode(client, args.task, seed)
-            print(f"seed={seed} verified_solved={solved} turns={len([m for m in msgs if m['role'] == 'assistant'])}")
+            try:
+                solved, msgs = run_episode(client, args.task, seed)
+            except Exception as exc:
+                print(f"seed={seed} skipped_error={exc}", flush=True)
+                continue
+            print(f"seed={seed} verified_solved={solved} turns={len([m for m in msgs if m['role'] == 'assistant'])}", flush=True)
             if solved:
                 rows = to_sft_rows(msgs, args.task, seed, keep_last_observations=args.keep_last_observations)
                 for row in rows:
                     f.write(json.dumps(row) + "\n")
+                f.flush()
                 kept_eps += 1
                 kept_rows += len(rows)
-    print(f"Collected {kept_eps}/{args.seeds} verified solved episodes ({kept_rows} SFT rows) -> {args.out}")
+    print(f"Collected {kept_eps} verified solved episodes ({kept_rows} SFT rows) -> {args.out}", flush=True)
 
 
 if __name__ == "__main__":
