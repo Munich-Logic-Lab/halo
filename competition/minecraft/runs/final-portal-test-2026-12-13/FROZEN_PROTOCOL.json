@@ -1,0 +1,46 @@
+{
+  "protocol_version": "frozen-final-portal-test-v1",
+  "frozen_before_execution": true,
+  "never_use_for_tuning": true,
+  "task": "portal_frame_drill",
+  "seeds": [3000000, 3000001, 3000002, 3000003, 3000004, 3000005],
+  "repeats": [0, 1],
+  "episodes_per_model": 12,
+  "disjoint_from": {
+    "sft_portal_demos": "500001..500045",
+    "controlled_4task_eval": "1000000..1000005",
+    "dev_portal_eval": "2000001..2000006"
+  },
+  "settings": {
+    "runner": "competition/minecraft/deploy/modal_eval.py",
+    "shards": 6,
+    "history_turns": 0,
+    "keep_last_observations": 3,
+    "fresh_world": true,
+    "scripted_assistance": false,
+    "paper_level_seed": "halo"
+  },
+  "models": {
+    "base_bf16": {
+      "run_name": "final-portal-base-bf16",
+      "serve": "unsloth/gpt-oss-20b-BF16"
+    },
+    "sft_verified_v5_4x": {
+      "run_name": "final-portal-sft-verified-v5-4x",
+      "serve": "/models/checkpoints/sft-verified-v5-4x/checkpoint-246"
+    }
+  },
+  "budget_cap_usd": 6.0,
+  "reported_metrics": [
+    "solved_rate (root_reached == true AND verified real Paper Nether dimension transition in .steps.jsonl)",
+    "mean_objective",
+    "max_objective",
+    "episodes_above_flat_line_control (objective > 0.0625)",
+    "milestone_counts (portal_obsidian_2, portal_obsidian_6, portal_obsidian_10, portal_lit, nether)",
+    "mean_turns",
+    "total_invalid_actions",
+    "first_action_counts_and_cobble_scans",
+    "paired_per_episode_outcomes (exact matched non-error pairs + all-12 raw reporting + infra error count)",
+    "exact_modal_cost_and_remaining_balance"
+  ]
+}
