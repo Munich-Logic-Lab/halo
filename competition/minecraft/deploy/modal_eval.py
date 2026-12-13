@@ -16,13 +16,10 @@ on one H100 for the length of the run, serving a hub id or a checkpoint path on 
 """
 
 import contextlib
-import json
 import logging
 import os
 import secrets
-import shutil
 import signal
-import socket
 import subprocess
 import sys
 import time
@@ -42,9 +39,6 @@ NODE_VERSION = "22.12.0"
 APP_DIR = "/app"
 RUNS_DIR = "/runs"
 SERVER_DIR = Path("/srv/mc")
-GAME_PORT = 8766
-SIDECAR_PORT = 8780
-SERVER_START_S = 240  # a fresh world generates its spawn area before the server answers
 VLLM_IMAGE = "public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0"
 VLLM_START_S = 1800  # a first start downloads the 41 GB checkpoint
 SERVED_MODEL = "policy"
@@ -86,72 +80,12 @@ volume = modal.Volume.from_name("halo-mc-eval", create_if_missing=True)
 models = modal.Volume.from_name("halo-mc-sft", create_if_missing=True)
 
 
-def _server_properties(rcon_password: str) -> str:
-    return "\n".join(
-        [
-            "online-mode=false",
-            "allow-flight=true",  # the paused player hangs where the action left it; Paper would kick it as flying
-            "enable-rcon=true",
-            "rcon.port=25575",
-            f"rcon.password={rcon_password}",
-            "level-seed=halo",
-            "difficulty=normal",
-            "view-distance=6",
-            "simulation-distance=6",
-            "spawn-protection=0",
-            "max-players=8",
-            "pause-when-empty-seconds=0",
-            "",
-        ]
-    )
-
-
-def _wait_for(url: str, seconds: float) -> None:
-    deadline = time.monotonic() + seconds
-    while time.monotonic() < deadline:
-        try:
-            with urllib.request.urlopen(url, timeout=2):
-                return
-        except OSError:
-            time.sleep(1)
-    raise TimeoutError(f"{url} did not answer within {seconds:.0f} s")
-
-
 def _answers(url: str) -> bool:
     try:
         with urllib.request.urlopen(url, timeout=2):
             return True
     except OSError:
         return False
-
-
-def _accepts(port: int) -> bool:
-    try:
-        with socket.create_connection(("127.0.0.1", port), timeout=2):
-            return True
-    except OSError:
-        return False
-
-
-def _start_world(rcon_password: str, log) -> subprocess.Popen:
-    """A fresh world: the old one is deleted, the server started and waited for until it accepts RCON."""
-    for name in ("world", "world_nether", "world_the_end"):
-        shutil.rmtree(SERVER_DIR / name, ignore_errors=True)
-    # The last server's log already says "Done", which would read as this one being ready before it listens.
-    latest = SERVER_DIR / "logs" / "latest.log"
-    latest.unlink(missing_ok=True)
-    server = subprocess.Popen(
-        ["java", "-Xms2G", "-Xmx3G", "-jar", "/opt/paper/paper.jar", "--nogui"],
-        cwd=SERVER_DIR, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-    )  # fmt: skip
-    deadline = time.monotonic() + SERVER_START_S
-    while time.monotonic() < deadline:
-        if latest.exists() and "Done (" in latest.read_text() and _accepts(25565) and _accepts(25575):
-            return server
-        if server.poll() is not None:
-            raise RuntimeError("the Minecraft server exited while starting; see its log")
-        time.sleep(1)
-    raise TimeoutError(f"the Minecraft server did not finish starting within {SERVER_START_S} s")
 
 
 def _stop(process: subprocess.Popen | None) -> None:
@@ -225,94 +159,24 @@ def play_shard(
     `llm_url` as our own vLLM server rather than OpenRouter."""
     sys.path.insert(0, APP_DIR)
     from agent.llm_client import OpenAIChatClient  # noqa: PLC0415 - exists only inside the image
-    from agent.loop import AgentConfig, run_episode  # noqa: PLC0415
-    from mcgame.client import GameClient  # noqa: PLC0415
+    from agent.shard import ShardLayout, play_jobs  # noqa: PLC0415
 
-    out = Path(RUNS_DIR) / run
-    (out / "logs").mkdir(parents=True, exist_ok=True)
-    SERVER_DIR.mkdir(parents=True, exist_ok=True)
-    rcon_password = secrets.token_hex(12)
-    (SERVER_DIR / "eula.txt").write_text("eula=true\n")
-    (SERVER_DIR / "server.properties").write_text(_server_properties(rcon_password))
-    shutil.copy(f"{APP_DIR}/mineflayer/server-config/bukkit.yml", SERVER_DIR / "bukkit.yml")
-    env = {**os.environ, "PYTHONPATH": APP_DIR, "RCON_PASSWORD": rcon_password,
-           "MC_WORLDS": "127.0.0.1:25565:25575", "SIDECAR_PORT": str(SIDECAR_PORT),
-           "VIEWER_PORT_BASE": "3100" if record else "", "VIEWER_PORTS": "1"}  # fmt: skip
-    logs = out / "shard-logs"
-    logs.mkdir(exist_ok=True)
-    shard = f"{jobs[0][0]}-{jobs[0][1]}-r{jobs[0][2]}"
-    results = []
-    with contextlib.ExitStack() as files:
-        service_log, recorder_log, server_log, side_log = (
-            files.enter_context((logs / f"{shard}.{name}.log").open("ab"))
-            for name in ("service", "recorder", "server", "sidecar")
-        )
-        service = subprocess.Popen(
-            [sys.executable, "-m", "mcgame.server", "--backend", "mineflayer", "--port", str(GAME_PORT)],
-            cwd=APP_DIR, env=env, stdout=service_log, stderr=subprocess.STDOUT,
+    if served:  # as Halo's rollouts ask: the level top-level, and the stop a raw gpt-oss server needs
+        client = OpenAIChatClient(
+            base_url=llm_url, model=model, api_key="unused", temperature=temperature, max_tokens=4096,
+            reasoning_effort="low",
         )  # fmt: skip
-        recorder = None
-        if record:
-            recorder = subprocess.Popen(
-                [sys.executable, f"{APP_DIR}/agent/record.py", "--sidecar", f"http://127.0.0.1:{SIDECAR_PORT}",
-                 "--out", str(out / "logs"), "--fps", "2"],
-                cwd=APP_DIR, env=env, stdout=recorder_log, stderr=subprocess.STDOUT,
-            )  # fmt: skip
-        _wait_for(f"http://127.0.0.1:{GAME_PORT}/v1/health", 60)
-        game = GameClient(f"http://127.0.0.1:{GAME_PORT}")
-        if served:  # as Halo's rollouts ask: the level top-level, and the stop a raw gpt-oss server needs
-            client = OpenAIChatClient(
-                base_url=llm_url, model=model, api_key="unused", temperature=temperature, max_tokens=4096,
-                reasoning_effort="low",
-            )  # fmt: skip
-        else:
-            client = OpenAIChatClient(
-                base_url=llm_url, model=model, api_key=os.environ["OPENROUTER_API_KEY"], temperature=temperature,
-                max_tokens=4096, stop=(), extra_body={"reasoning": {"effort": "low"},
-                **({"provider": {"ignore": ignore_providers}} if ignore_providers else {})},
-            )  # fmt: skip
-        server = sidecar = None
-        for task, seed, repeat in jobs:
-            try:
-                if server is None:
-                    server = _start_world(rcon_password, server_log)
-                    sidecar = subprocess.Popen(
-                        ["node", "src/server.js"], cwd=f"{APP_DIR}/mineflayer", env=env, stdout=side_log,
-                        stderr=subprocess.STDOUT,
-                    )  # fmt: skip
-                    _wait_for(f"http://127.0.0.1:{SIDECAR_PORT}/health", 60)
-                client.extra_body["seed"] = repeat
-                config = AgentConfig(
-                    task=task, seed=seed, task_max_turns=max_turns, task_time_budget_s=time_budget_s,
-                    history_turns=history_turns, keep_last_observations=keep_last_observations,
-                )  # fmt: skip
-                result = run_episode(game, client, config, log_dir=out / "logs" / f"r{repeat}")
-                if record:  # the recorder encodes once the episode has left the sidecar's overview
-                    video = out / "logs" / f"{result.episode_id}.mp4"
-                    deadline = time.monotonic() + 120
-                    while not video.exists() and time.monotonic() < deadline:
-                        time.sleep(2)
-                results.append({"task": task, "seed": seed, "repeat": repeat, "episode_id": result.episode_id,
-                                "turns": result.turns, "done": result.done, "score": result.score})  # fmt: skip
-                logger.warning("r%d %s seed %d: objective %.2f", repeat, task, seed, result.score["objective"])
-            except Exception as error:  # an infrastructure fault costs this episode, not the shard
-                results.append(
-                    {"task": task, "seed": seed, "repeat": repeat, "error": f"{type(error).__name__}: {error}"}
-                )
-                logger.warning("r%d %s seed %d: failed: %s", repeat, task, seed, error)
-                _stop(sidecar)  # a fault may have left the world or the sidecar broken: the next episode starts both
-                _stop(server)
-                server = sidecar = None
-            finally:
-                if fresh_world:
-                    _stop(sidecar)
-                    _stop(server)
-                    server = sidecar = None
-                volume.commit()
-        _stop(sidecar)
-        _stop(server)
-        _stop(recorder)
-        _stop(service)
+    else:
+        client = OpenAIChatClient(
+            base_url=llm_url, model=model, api_key=os.environ["OPENROUTER_API_KEY"], temperature=temperature,
+            max_tokens=4096, stop=(), extra_body={"reasoning": {"effort": "low"},
+            **({"provider": {"ignore": ignore_providers}} if ignore_providers else {})},
+        )  # fmt: skip
+    results = play_jobs(
+        jobs, Path(RUNS_DIR) / run, client, ShardLayout(Path(APP_DIR), SERVER_DIR, Path("/opt/paper/paper.jar")),
+        record=record, max_turns=max_turns, time_budget_s=time_budget_s, history_turns=history_turns,
+        keep_last_observations=keep_last_observations, fresh_world=fresh_world, after_episode=volume.commit,
+    )  # fmt: skip
     volume.commit()
     return results
 
@@ -374,18 +238,11 @@ def main(
     history (0 and 0 is the full history); `--no-fresh-world` reuses one world per container, for training data.
     `serve` plays against our own vLLM server of that model (a hub id or a path under /models) instead of `llm_url`."""
     sys.path.insert(0, str(_local))
-    from agent.evaluate import summarize  # noqa: PLC0415 - the local side imports the repo's code by path
-    from agent.loop import EpisodeResult  # noqa: PLC0415
+    from agent.shard import build_jobs, write_summary  # noqa: PLC0415 - the local side imports the repo's code by path
     from halo_env.build_dataset import TEST_SEED_OFFSET  # noqa: PLC0415
 
-    jobs = [
-        (task, seed, repeat)
-        for repeat in range(repeats)
-        for task in tasks.split(",")
-        for seed in range(TEST_SEED_OFFSET, TEST_SEED_OFFSET + seeds)
-    ]
-    if only:
-        jobs = [(task, int(seed), int(repeat)) for task, seed, repeat in (spec.split(":") for spec in only.split(","))]
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    jobs = build_jobs(tasks, seeds, repeats, only)
     skipped = [name for name in ignore_providers.split(",") if name]
     parts = [jobs[index::shards] for index in range(shards) if jobs[index::shards]]
     limits = (max_turns or None, time_budget_min * 60 or None)
@@ -396,37 +253,18 @@ def main(
         calls = ((run, part, model, llm_url, record, skipped, *limits, *history, bool(serve), temperature) for part in parts)
         players = play_shard if serve else play_shard.with_options(secrets=[modal.Secret.from_name("openrouter")])
         rows = [row for part in players.starmap(calls) for row in part]
-    played = [row for row in rows if "score" in row]
-    results = [
-        EpisodeResult(row["episode_id"], row["task"], row["seed"], row["turns"], row["done"], row["score"])
-        for row in played
-    ]
-    summary = {
-        "model": model,
-        "provider": f"vLLM on Modal serving {serve}" if serve else llm_url,
-        "tasks": sorted({t for t, _, _ in jobs}) if only else tasks.split(","),
-        "seeds": sorted({s for _, s, _ in jobs}) if only else list(range(TEST_SEED_OFFSET, TEST_SEED_OFFSET + seeds)),
-        "repeats": len({r for _, _, r in jobs}) if only else repeats,
+    write_summary(
+        rows, jobs, Path(out) / run,
+        model=model,
+        provider=f"vLLM on Modal serving {serve}" if serve else llm_url,
+        tasks=sorted({t for t, _, _ in jobs}) if only else tasks.split(","),
+        seeds=sorted({s for _, s, _ in jobs}) if only else list(range(TEST_SEED_OFFSET, TEST_SEED_OFFSET + seeds)),
+        repeats=len({r for _, _, r in jobs}) if only else repeats,
         **({"only": only} if only else {}),
         **({"max_turns": max_turns} if max_turns else {}),
         **({"time_budget_min": time_budget_min} if time_budget_min else {}),
-        "history_turns": history_turns,
-        "keep_last_observations": keep_last_observations,
-        "fresh_world": fresh_world,
-        "temperature": temperature,
-        "failed": [row for row in rows if "error" in row],
-        **summarize(results),
-        "per_repeat": {
-            f"r{n}": summarize([r for r, row in zip(results, played, strict=True) if row["repeat"] == n])
-            for n in sorted({r for _, _, r in jobs})
-        },  # fmt: skip
-    }
-    target = Path(out) / run
-    target.mkdir(parents=True, exist_ok=True)
-    (target / "summary.json").write_text(json.dumps(summary, indent=2))
-    (target / "episodes.json").write_text(json.dumps(rows, indent=2))
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
-    for task, numbers in summary["tasks"].items():
-        logger.info("%-10s solved %d/%d, mean objective %.2f", task, numbers["solved"], numbers["episodes"],
-                    numbers["mean_objective"])  # fmt: skip
-    logger.info("failed episodes: %d; summary -> %s", len(summary["failed"]), target / "summary.json")
+        history_turns=history_turns,
+        keep_last_observations=keep_last_observations,
+        fresh_world=fresh_world,
+        temperature=temperature,
+    )  # fmt: skip

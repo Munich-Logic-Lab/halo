@@ -35,14 +35,19 @@ Measured on Modal (1× H100 vLLM in `modal_eval.py` + Paper 1.21.4 CPU shards, `
 # Zero-GPU audit of committed controlled-eval, frozen 50-QA, and final portal artifacts
 bash competition/minecraft/deploy/reproduce_eval.sh --verify-local --python-bin python3.12
 
-# Live Modal frozen final portal_frame_drill suite (all 12 keys: 3000000..3000005 x 2, temp=1.0, ~20 min/model)
-bash competition/minecraft/deploy/reproduce_eval.sh \
+# Frozen final portal_frame_drill suite on one node, no account or token (all 12 keys: 3000000..3000005 x 2,
+# temp=1.0, ~20 min/model): Halo's public vLLM image serves the model on GPU 0, Paper 1.21.4 shards play beside it
+bash competition/minecraft/deploy/reproduce_eval.sh --backend local \
   --suite portal --model "unsloth/gpt-oss-20b-BF16" --run-name eval-base --out-dir /tmp/halo-mc-reproduce
 
-# Trained checkpoint (replace with public HF repo ID once published, or Modal volume path; add --suite all for portal+gameplay+qa50)
-bash competition/minecraft/deploy/reproduce_eval.sh \
-  --suite portal --model "/models/checkpoints/sft-verified-v5-4x/checkpoint-246" --run-name eval-v5-4x --out-dir /tmp/halo-mc-reproduce
+# Trained checkpoint (its public HF repo ID once published, or a local path under HALO_SCRATCH; --suite gameplay
+# runs the 4-task suite; --backend modal runs either on Modal, and is the only backend for --suite qa50)
+bash competition/minecraft/deploy/reproduce_eval.sh --backend local \
+  --suite portal --model "<checkpoint>" --run-name eval-v5-4x --out-dir /tmp/halo-mc-reproduce
 ```
+
+The local backend needs Docker with GPU access, one GPU with 48 GB or more, about 3 GB of RAM per shard (6 for the
+portal suite, 12 for the 4-task suite) and 60 GB of disk for the model.
 
 ## What it builds on
 
@@ -59,7 +64,7 @@ bash competition/minecraft/deploy/reproduce_eval.sh \
 
 - **Provided kit & no from-scratch Nether claim:** `portal_frame_drill` provides `{obsidian: 12, cobblestone: 16, flint_and_steel: 1}` to isolate portal construction, ignition, and entry; `sft-verified-v5-4x` is **untested** on from-scratch `into_the_nether` (the earlier `0/8` result was on older `sft-knowledge-v3`). The `n=11` matched portal subset applies only to our recorded comparison; `--suite portal` runs all 12 keys. All 18 verified portal demos align along the Z axis.
 - **Same-world & retry caveats:** Paper `level-seed` is fixed at `halo` (spawns test unseen locations, not independent world seeds). Both 4-task runs experienced automatic Modal shard retries (on 4-task invalid actions, returned `episodes.json` is `99` vs `27` while strict first-completed traces are `97` vs `27`; see `BASELINE_PARITY_AUDIT.md`). Frozen 50-QA dipped `62.0%` → `60.0%` and 4-task deaths rose `1` → `4`.
-- **Open submission blockers (private draft, `final_review: false`):** Public HF checkpoint/dataset, public writeup, and X post are not yet published; Modal eval requires credentials and runs `repeats=2` (~55 min/model for 4-task) rather than a single-node 30-min no-token judge runner.
+- **Open submission blockers (private draft, `final_review: false`):** Public HF checkpoint/dataset, public writeup, and X post are not yet published; the portal and 4-task suites rerun on one node with no token (`--backend local`), but take about 20 and 55 min per model, past a 30-min rerun budget, and run `repeats=2`; the 50-QA suite runs on Modal only.
 
 ## Acknowledgment
 
