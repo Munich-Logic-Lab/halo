@@ -1,0 +1,100 @@
+{
+  "model": "munichlogiclab/halo-minecraft-gpt-oss-20b-sft-v5",
+  "revision": "dae0824076daa93f6b1ad43dc8d9c681fceb88f7",
+  "commit": "795427807d476bbcdd1d24a0aeb20825b55b4762",
+  "temperature": 1.0,
+  "history_turns": 0,
+  "keep_last_observations": 3,
+  "fresh_world": true,
+  "record": true,
+  "seeds": [
+    3000000,
+    3000001,
+    3000002,
+    3000003,
+    3000004,
+    3000005
+  ],
+  "tasks": {
+    "portal_frame_drill": {
+      "episodes": 18,
+      "solved": 5,
+      "success_rate": 0.2777777777777778,
+      "mean_objective": 0.3368055555555556,
+      "mean_turns": 48.44444444444444,
+      "mean_deaths": 0.0
+    }
+  },
+  "repeats": 3,
+  "failed": [],
+  "overall": {
+    "episodes": 18,
+    "solved": 5,
+    "success_rate": 0.2777777777777778,
+    "mean_objective": 0.3368055555555556,
+    "mean_turns": 48.44444444444444,
+    "mean_deaths": 0.0
+  },
+  "per_repeat": {
+    "r0": {
+      "overall": {
+        "episodes": 6,
+        "solved": 1,
+        "success_rate": 0.16666666666666666,
+        "mean_objective": 0.21875,
+        "mean_turns": 52.833333333333336,
+        "mean_deaths": 0.0
+      },
+      "tasks": {
+        "portal_frame_drill": {
+          "episodes": 6,
+          "solved": 1,
+          "success_rate": 0.16666666666666666,
+          "mean_objective": 0.21875,
+          "mean_turns": 52.833333333333336,
+          "mean_deaths": 0.0
+        }
+      }
+    },
+    "r1": {
+      "overall": {
+        "episodes": 6,
+        "solved": 2,
+        "success_rate": 0.3333333333333333,
+        "mean_objective": 0.375,
+        "mean_turns": 46.666666666666664,
+        "mean_deaths": 0.0
+      },
+      "tasks": {
+        "portal_frame_drill": {
+          "episodes": 6,
+          "solved": 2,
+          "success_rate": 0.3333333333333333,
+          "mean_objective": 0.375,
+          "mean_turns": 46.666666666666664,
+          "mean_deaths": 0.0
+        }
+      }
+    },
+    "r2": {
+      "overall": {
+        "episodes": 6,
+        "solved": 2,
+        "success_rate": 0.3333333333333333,
+        "mean_objective": 0.4166666666666667,
+        "mean_turns": 45.833333333333336,
+        "mean_deaths": 0.0
+      },
+      "tasks": {
+        "portal_frame_drill": {
+          "episodes": 6,
+          "solved": 2,
+          "success_rate": 0.3333333333333333,
+          "mean_objective": 0.4166666666666667,
+          "mean_turns": 45.833333333333336,
+          "mean_deaths": 0.0
+        }
+      }
+    }
+  }
+}

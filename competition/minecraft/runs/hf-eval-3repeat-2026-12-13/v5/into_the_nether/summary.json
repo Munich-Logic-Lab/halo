@@ -1,0 +1,57 @@
+{
+  "model": "munichlogiclab/halo-minecraft-gpt-oss-20b-sft-v5",
+  "revision": "dae0824076daa93f6b1ad43dc8d9c681fceb88f7",
+  "commit": "795427807d476bbcdd1d24a0aeb20825b55b4762",
+  "temperature": 1.0,
+  "history_turns": 0,
+  "keep_last_observations": 3,
+  "fresh_world": true,
+  "record": true,
+  "seeds": [
+    5000000,
+    5000001,
+    5000002
+  ],
+  "tasks": {
+    "into_the_nether": {
+      "episodes": 3,
+      "solved": 0,
+      "success_rate": 0.0,
+      "mean_objective": 0.36936936936936937,
+      "mean_turns": 300.0,
+      "mean_deaths": 9.666666666666666
+    }
+  },
+  "repeats": 1,
+  "failed": [],
+  "overall": {
+    "episodes": 3,
+    "solved": 0,
+    "success_rate": 0.0,
+    "mean_objective": 0.36936936936936937,
+    "mean_turns": 300.0,
+    "mean_deaths": 9.666666666666666
+  },
+  "per_repeat": {
+    "r0": {
+      "overall": {
+        "episodes": 3,
+        "solved": 0,
+        "success_rate": 0.0,
+        "mean_objective": 0.36936936936936937,
+        "mean_turns": 300.0,
+        "mean_deaths": 9.666666666666666
+      },
+      "tasks": {
+        "into_the_nether": {
+          "episodes": 3,
+          "solved": 0,
+          "success_rate": 0.0,
+          "mean_objective": 0.36936936936936937,
+          "mean_turns": 300.0,
+          "mean_deaths": 9.666666666666666
+        }
+      }
+    }
+  }
+}

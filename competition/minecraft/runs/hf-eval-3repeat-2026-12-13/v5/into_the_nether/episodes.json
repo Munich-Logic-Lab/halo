@@ -1,0 +1,82 @@
+[
+  {
+    "task": "into_the_nether",
+    "seed": 5000000,
+    "repeat": 0,
+    "episode_id": "b0f4863dd7ba4b5a8e718a59c27b2380",
+    "turns": 300,
+    "done": true,
+    "score": {
+      "episode_id": "b0f4863dd7ba4b5a8e718a59c27b2380",
+      "turns": 300,
+      "task": "into_the_nether",
+      "objective": 0.1891891891891892,
+      "root_reached": false,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 7,
+      "deaths": 13
+    }
+  },
+  {
+    "task": "into_the_nether",
+    "seed": 5000001,
+    "repeat": 0,
+    "episode_id": "7ecf65ea224348b98c0ba5bb6b62060c",
+    "turns": 300,
+    "done": true,
+    "score": {
+      "episode_id": "7ecf65ea224348b98c0ba5bb6b62060c",
+      "turns": 300,
+      "task": "into_the_nether",
+      "objective": 0.4594594594594595,
+      "root_reached": false,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "raw_iron",
+        "iron_ingots"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 4,
+      "deaths": 5
+    }
+  },
+  {
+    "task": "into_the_nether",
+    "seed": 5000002,
+    "repeat": 0,
+    "episode_id": "d54a09a9d6b44c668888be7e89cb5136",
+    "turns": 300,
+    "done": true,
+    "score": {
+      "episode_id": "d54a09a9d6b44c668888be7e89cb5136",
+      "turns": 300,
+      "task": "into_the_nether",
+      "objective": 0.4594594594594595,
+      "root_reached": false,
+      "milestones_reached": [
+        "logs",
+        "planks",
+        "sticks",
+        "wooden_pickaxe",
+        "cobblestone",
+        "stone_pickaxe",
+        "raw_iron",
+        "iron_ingots"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 8,
+      "deaths": 11
+    }
+  }
+]

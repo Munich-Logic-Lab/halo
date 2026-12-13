@@ -1,0 +1,107 @@
+{
+  "model": "unsloth/gpt-oss-20b-BF16",
+  "revision": "5a6fe4c0c1a86147cb9dc1bb99486e61d12a3c9e",
+  "commit": "795427807d476bbcdd1d24a0aeb20825b55b4762",
+  "temperature": 1.0,
+  "history_turns": 0,
+  "keep_last_observations": 3,
+  "fresh_world": true,
+  "record": true,
+  "seeds": [
+    3000000,
+    3000001,
+    3000002,
+    3000003,
+    3000004,
+    3000005
+  ],
+  "tasks": {
+    "portal_frame_drill": {
+      "episodes": 17,
+      "solved": 0,
+      "success_rate": 0.0,
+      "mean_objective": 0.022058823529411766,
+      "mean_turns": 55.294117647058826,
+      "mean_deaths": 0.058823529411764705
+    }
+  },
+  "repeats": 3,
+  "failed": [
+    {
+      "task": "portal_frame_drill",
+      "seed": 3000000,
+      "repeat": 0,
+      "error": "TimeoutError: timed out"
+    }
+  ],
+  "overall": {
+    "episodes": 17,
+    "solved": 0,
+    "success_rate": 0.0,
+    "mean_objective": 0.022058823529411766,
+    "mean_turns": 55.294117647058826,
+    "mean_deaths": 0.058823529411764705
+  },
+  "per_repeat": {
+    "r0": {
+      "overall": {
+        "episodes": 5,
+        "solved": 0,
+        "success_rate": 0.0,
+        "mean_objective": 0.025,
+        "mean_turns": 60.0,
+        "mean_deaths": 0.0
+      },
+      "tasks": {
+        "portal_frame_drill": {
+          "episodes": 5,
+          "solved": 0,
+          "success_rate": 0.0,
+          "mean_objective": 0.025,
+          "mean_turns": 60.0,
+          "mean_deaths": 0.0
+        }
+      }
+    },
+    "r1": {
+      "overall": {
+        "episodes": 6,
+        "solved": 0,
+        "success_rate": 0.0,
+        "mean_objective": 0.010416666666666666,
+        "mean_turns": 51.0,
+        "mean_deaths": 0.0
+      },
+      "tasks": {
+        "portal_frame_drill": {
+          "episodes": 6,
+          "solved": 0,
+          "success_rate": 0.0,
+          "mean_objective": 0.010416666666666666,
+          "mean_turns": 51.0,
+          "mean_deaths": 0.0
+        }
+      }
+    },
+    "r2": {
+      "overall": {
+        "episodes": 6,
+        "solved": 0,
+        "success_rate": 0.0,
+        "mean_objective": 0.03125,
+        "mean_turns": 55.666666666666664,
+        "mean_deaths": 0.16666666666666666
+      },
+      "tasks": {
+        "portal_frame_drill": {
+          "episodes": 6,
+          "solved": 0,
+          "success_rate": 0.0,
+          "mean_objective": 0.03125,
+          "mean_turns": 55.666666666666664,
+          "mean_deaths": 0.16666666666666666
+        }
+      }
+    }
+  }
+}

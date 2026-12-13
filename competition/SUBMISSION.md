@@ -16,7 +16,7 @@ We gave GPT-OSS-20B a text interface to Paper 1.21.4 through Mineflayer. We used
 
 Both models solved 45/48 survival tasks from empty inventories. On 43 shared successes, V5 needed 1,260 turns versus 1,470 for the original BF16 model. Across the 48 first-completed runs invalid actions fell from 97 to 27. Automatic retries changed the returned totals to 1,474 versus 1,261 turns and 99 versus 27 invalid actions. Deaths rose from 1 to 4 and knowledge scores fell from 31/50 to 30/50.
 
-With portal materials supplied, V5 entered the Nether in 2/11 matched tests versus 0/11 for the base. One baseline connection failed. V5 scored 2/12 overall. A separate greedy follow-up had 2/4 versus 0/4 matched entries and 3/6 V5 entries overall. Two baseline runs were interrupted. We have no verified V5 entry starting from an empty inventory. The fixed world seed, small samples and uniform demonstration orientation limit generalization.
+With portal materials supplied, V5 entered the Nether in 2/11 matched Modal tests versus 0/11 for the base (one baseline connection failed; V5 scored 2/12 overall). An independent 3-repeat HuggingFace Jobs confirmation on 1× RTX PRO 6000 (`3000000..3000005` × 3, 42/42 verified videos) yielded 5/17 versus 0/17 matched verified entries (5/18 V5 overall; one Base timeout at `3000000:r0` excluded). A separate greedy follow-up had 2/4 versus 0/4 matched entries and 3/6 V5 entries overall (two baseline runs interrupted). From an empty inventory (`into_the_nether`, `5000000..5000002`, 300-turn cap), neither model entered the Nether (0/3 vs 0/3; mean objective 0.3694 vs 0.4144). The fixed world seed, small samples and uniform demonstration orientation limit generalization.
 
 ## Reproduce
 

@@ -1,0 +1,343 @@
+[
+  {
+    "task": "portal_frame_drill",
+    "seed": 3000000,
+    "repeat": 0,
+    "error": "TimeoutError: timed out"
+  },
+  {
+    "task": "portal_frame_drill",
+    "seed": 3000001,
+    "repeat": 0,
+    "episode_id": "4ed9d8d1cf5d4dd99ff22112a34779f4",
+    "turns": 60,
+    "done": true,
+    "score": {
+      "episode_id": "4ed9d8d1cf5d4dd99ff22112a34779f4",
+      "turns": 60,
+      "task": "portal_frame_drill",
+      "objective": 0.0625,
+      "root_reached": false,
+      "milestones_reached": [
+        "portal_obsidian_2"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 12,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "portal_frame_drill",
+    "seed": 3000002,
+    "repeat": 0,
+    "episode_id": "919bd5ea65294957b988658990b82e19",
+    "turns": 60,
+    "done": true,
+    "score": {
+      "episode_id": "919bd5ea65294957b988658990b82e19",
+      "turns": 60,
+      "task": "portal_frame_drill",
+      "objective": 0.0,
+      "root_reached": false,
+      "milestones_reached": [],
+      "false_claims": 0,
+      "invalid_actions": 13,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "portal_frame_drill",
+    "seed": 3000003,
+    "repeat": 0,
+    "episode_id": "7bb2d673ec90420fbc4c6b20c24d6dd4",
+    "turns": 60,
+    "done": true,
+    "score": {
+      "episode_id": "7bb2d673ec90420fbc4c6b20c24d6dd4",
+      "turns": 60,
+      "task": "portal_frame_drill",
+      "objective": 0.0625,
+      "root_reached": false,
+      "milestones_reached": [
+        "portal_obsidian_2"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 8,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "portal_frame_drill",
+    "seed": 3000004,
+    "repeat": 0,
+    "episode_id": "e76bbb1699db4c6181413836be5fe604",
+    "turns": 60,
+    "done": true,
+    "score": {
+      "episode_id": "e76bbb1699db4c6181413836be5fe604",
+      "turns": 60,
+      "task": "portal_frame_drill",
+      "objective": 0.0,
+      "root_reached": false,
+      "milestones_reached": [],
+      "false_claims": 1,
+      "invalid_actions": 8,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "portal_frame_drill",
+    "seed": 3000005,
+    "repeat": 0,
+    "episode_id": "0c0d90a3995a4d368cc7dd62c462a60b",
+    "turns": 60,
+    "done": true,
+    "score": {
+      "episode_id": "0c0d90a3995a4d368cc7dd62c462a60b",
+      "turns": 60,
+      "task": "portal_frame_drill",
+      "objective": 0.0,
+      "root_reached": false,
+      "milestones_reached": [],
+      "false_claims": 0,
+      "invalid_actions": 7,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "portal_frame_drill",
+    "seed": 3000000,
+    "repeat": 1,
+    "episode_id": "81b0a1c3a2cb49f895259c3e50fc4822",
+    "turns": 60,
+    "done": true,
+    "score": {
+      "episode_id": "81b0a1c3a2cb49f895259c3e50fc4822",
+      "turns": 60,
+      "task": "portal_frame_drill",
+      "objective": 0.0,
+      "root_reached": false,
+      "milestones_reached": [],
+      "false_claims": 0,
+      "invalid_actions": 3,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "portal_frame_drill",
+    "seed": 3000001,
+    "repeat": 1,
+    "episode_id": "e69e85312f964194bc1fa094c784ad3b",
+    "turns": 26,
+    "done": true,
+    "score": {
+      "episode_id": "e69e85312f964194bc1fa094c784ad3b",
+      "turns": 26,
+      "task": "portal_frame_drill",
+      "objective": 0.0,
+      "root_reached": false,
+      "milestones_reached": [],
+      "false_claims": 0,
+      "invalid_actions": 7,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "portal_frame_drill",
+    "seed": 3000002,
+    "repeat": 1,
+    "episode_id": "629faf78d25e4f1fb2a17eed84181e9a",
+    "turns": 60,
+    "done": true,
+    "score": {
+      "episode_id": "629faf78d25e4f1fb2a17eed84181e9a",
+      "turns": 60,
+      "task": "portal_frame_drill",
+      "objective": 0.0625,
+      "root_reached": false,
+      "milestones_reached": [
+        "portal_obsidian_2"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 4,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "portal_frame_drill",
+    "seed": 3000003,
+    "repeat": 1,
+    "episode_id": "60ddd23a246b4ceab6d1308e21b8c469",
+    "turns": 57,
+    "done": true,
+    "score": {
+      "episode_id": "60ddd23a246b4ceab6d1308e21b8c469",
+      "turns": 57,
+      "task": "portal_frame_drill",
+      "objective": 0.0,
+      "root_reached": false,
+      "milestones_reached": [],
+      "false_claims": 0,
+      "invalid_actions": 10,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "portal_frame_drill",
+    "seed": 3000004,
+    "repeat": 1,
+    "episode_id": "40f0fd23be83423fb5315134b3aa63ec",
+    "turns": 60,
+    "done": true,
+    "score": {
+      "episode_id": "40f0fd23be83423fb5315134b3aa63ec",
+      "turns": 60,
+      "task": "portal_frame_drill",
+      "objective": 0.0,
+      "root_reached": false,
+      "milestones_reached": [],
+      "false_claims": 0,
+      "invalid_actions": 9,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "portal_frame_drill",
+    "seed": 3000005,
+    "repeat": 1,
+    "episode_id": "8e78549e63904f9ca7db0712a6894534",
+    "turns": 43,
+    "done": true,
+    "score": {
+      "episode_id": "8e78549e63904f9ca7db0712a6894534",
+      "turns": 43,
+      "task": "portal_frame_drill",
+      "objective": 0.0,
+      "root_reached": false,
+      "milestones_reached": [],
+      "false_claims": 0,
+      "invalid_actions": 6,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "portal_frame_drill",
+    "seed": 3000000,
+    "repeat": 2,
+    "episode_id": "92682c69158e4c46bff44db148bb7ec8",
+    "turns": 60,
+    "done": true,
+    "score": {
+      "episode_id": "92682c69158e4c46bff44db148bb7ec8",
+      "turns": 60,
+      "task": "portal_frame_drill",
+      "objective": 0.0,
+      "root_reached": false,
+      "milestones_reached": [],
+      "false_claims": 1,
+      "invalid_actions": 9,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "portal_frame_drill",
+    "seed": 3000001,
+    "repeat": 2,
+    "episode_id": "256b1334e37c46b5a11ca8edafc1a864",
+    "turns": 60,
+    "done": true,
+    "score": {
+      "episode_id": "256b1334e37c46b5a11ca8edafc1a864",
+      "turns": 60,
+      "task": "portal_frame_drill",
+      "objective": 0.0,
+      "root_reached": false,
+      "milestones_reached": [],
+      "false_claims": 2,
+      "invalid_actions": 8,
+      "deaths": 1
+    }
+  },
+  {
+    "task": "portal_frame_drill",
+    "seed": 3000002,
+    "repeat": 2,
+    "episode_id": "b8531a2fbf3b4e94b7eff00d55948f3e",
+    "turns": 60,
+    "done": true,
+    "score": {
+      "episode_id": "b8531a2fbf3b4e94b7eff00d55948f3e",
+      "turns": 60,
+      "task": "portal_frame_drill",
+      "objective": 0.0625,
+      "root_reached": false,
+      "milestones_reached": [
+        "portal_obsidian_2"
+      ],
+      "false_claims": 3,
+      "invalid_actions": 9,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "portal_frame_drill",
+    "seed": 3000003,
+    "repeat": 2,
+    "episode_id": "6b6a60d7ebdd4378aa8a681208fe2d2f",
+    "turns": 60,
+    "done": true,
+    "score": {
+      "episode_id": "6b6a60d7ebdd4378aa8a681208fe2d2f",
+      "turns": 60,
+      "task": "portal_frame_drill",
+      "objective": 0.0,
+      "root_reached": false,
+      "milestones_reached": [],
+      "false_claims": 0,
+      "invalid_actions": 4,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "portal_frame_drill",
+    "seed": 3000004,
+    "repeat": 2,
+    "episode_id": "88c4209e600a479286745d0b1522b63f",
+    "turns": 57,
+    "done": true,
+    "score": {
+      "episode_id": "88c4209e600a479286745d0b1522b63f",
+      "turns": 57,
+      "task": "portal_frame_drill",
+      "objective": 0.0625,
+      "root_reached": false,
+      "milestones_reached": [
+        "portal_obsidian_2"
+      ],
+      "false_claims": 1,
+      "invalid_actions": 9,
+      "deaths": 0
+    }
+  },
+  {
+    "task": "portal_frame_drill",
+    "seed": 3000005,
+    "repeat": 2,
+    "episode_id": "b9a5efdec5504be1926966c153e9ff69",
+    "turns": 37,
+    "done": true,
+    "score": {
+      "episode_id": "b9a5efdec5504be1926966c153e9ff69",
+      "turns": 37,
+      "task": "portal_frame_drill",
+      "objective": 0.0625,
+      "root_reached": false,
+      "milestones_reached": [
+        "portal_obsidian_2"
+      ],
+      "false_claims": 0,
+      "invalid_actions": 4,
+      "deaths": 0
+    }
+  }
+]
