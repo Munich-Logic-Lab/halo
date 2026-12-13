@@ -1,0 +1,41 @@
+{
+  "protocol_version": "frozen-greedy-portal-confirmation-v1",
+  "frozen_before_execution": true,
+  "never_use_for_tuning": true,
+  "separate_from_original_frozen_test": "competition/minecraft/runs/final-portal-test-2026-12-13",
+  "task": "portal_frame_drill",
+  "kit": {"obsidian": 12, "cobblestone": 16, "flint_and_steel": 1},
+  "seeds": [4000000, 4000001, 4000002, 4000003, 4000004, 4000005],
+  "repeats": [0],
+  "episodes_per_model": 6,
+  "disjoint_from": {
+    "sft_portal_demos": "500001..500045",
+    "controlled_4task_eval": "1000000..1000005",
+    "dev_portal_eval": "2000001..2000006",
+    "original_final_portal_test": "3000000..3000005"
+  },
+  "settings": {
+    "runner": "competition/minecraft/deploy/modal_eval.py",
+    "shards": 6,
+    "history_turns": 0,
+    "keep_last_observations": 3,
+    "temperature": 0.0,
+    "fresh_world": true,
+    "record": true,
+    "scripted_assistance": false,
+    "paper_level_seed": "halo"
+  },
+  "models": {
+    "base_bf16": {
+      "run_name": "greedy-portal-base-bf16",
+      "serve": "unsloth/gpt-oss-20b-BF16"
+    },
+    "sft_verified_v5_4x": {
+      "run_name": "greedy-portal-sft-verified-v5-4x",
+      "serve": "/models/checkpoints/sft-verified-v5-4x/checkpoint-246"
+    }
+  },
+  "combined_hard_budget_ceiling_usd": 3.2,
+  "no_manual_retries": true,
+  "report_even_if_negative": true
+}
